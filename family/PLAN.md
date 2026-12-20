@@ -47,7 +47,8 @@ receives this history; `upstream` stays a plain remote.
   `ghcr.io/songburn/family-budget`, same pattern as Cards Editor.
 - Memory budget: web ≈ 350 MB, worker ≈ 300 MB, Postgres ≤ 512 MB, Redis ≤ 128 MB, all with
   `mem_limit`; no AI threads.
-- Backups: to be decided with the owner (see [Open questions](#open-questions)).
+- Backups: `sure-backup` daily on the NAS (consistent dump, short-term undo) plus an
+  rclone-encrypted copy in Cloudflare R2 (chosen by the owner, 2026-12-20).
 
 ## What Sure already has
 
@@ -101,8 +102,9 @@ Each entry: what to reuse, what to build, open points.
 - Build: pass Frankfurter v2's `providers=NBP` (env, e.g. `FRANKFURTER_PROVIDERS=NBP`); verified
   2026-12-20: EUR/PLN for 2026-12-18 = 4.4470, identical to `api.nbp.pl`. Rate of the
   transaction day.
-- Build: «exact PLN amount» input that stores the implied rate, so balances use it; fix reports to
-  honour the per-transaction rate (verify first; upstream issue #2417 is related).
+- Not doing (owner, 2026-12-20): an «exact PLN amount as charged by the bank» input. Foreign
+  amounts are entered as is and converted at the NBP rate of the day. Sure's existing
+  per-transaction rate stays available in the web form but is not part of our flows.
 
 ### 3. Auto-categories via rules
 
@@ -114,7 +116,7 @@ Each entry: what to reuse, what to build, open points.
 
 - Reuse: `POST /api/v1/transactions`, API keys, `external_id`.
 - Build: a thin fork endpoint (e.g. `POST /api/v1/quick_entries`) taking amount, currency,
-  merchant/description, date, card, optional exact PLN amount; account defaults to «Семья»;
+  merchant/description, date, card; account defaults to «Семья»;
   trip mode and rules apply on the server.
 - Cloudflare Access: service token headers `CF-Access-Client-Id` / `CF-Access-Client-Secret`.
 - Deliverable: step-by-step Shortcut build guide.
@@ -172,13 +174,10 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 
 ## Open questions
 
-1. **Backups:** the local `sure-backup` folder is only a consistent dump and a short-term undo
-   (bad update, accidental deletion); the real copy must leave the NAS. Off-site target to choose:
-   Hyper Backup (if already used on the NAS) or rclone (encrypted) to Cloudflare R2 / B2.
-2. **Repository:** public GitHub fork of we-promise/sure (owner open to it, 2026-12-20) vs a new
+1. **Repository:** public GitHub fork of we-promise/sure (owner open to it, 2026-12-20) vs a new
    private repo. A public fork must never contain personal data (exports, `.env`, real names).
-3. **Paid with**: storage and UI shape, decided at feature 1.
-4. **Preview flag:** Bills and some reports are preview-gated per user; turn the flag on for both
+2. **Paid with**: storage and UI shape, decided at feature 1.
+3. **Preview flag:** Bills and some reports are preview-gated per user; turn the flag on for both
    users or un-gate in the fork.
 
 ## Not doing

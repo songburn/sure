@@ -204,7 +204,7 @@ services:
       <<: *db_env
       POSTGRES_HOST: db
       BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-30 3 * * *}
-      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
       INSTANCE_ID: ${INSTANCE_ID:-family-budget}
     depends_on:
       db:
@@ -212,6 +212,48 @@ services:
     mem_limit: 256m
     networks:
       - sure_net
+
+  backup-offsite:
+    # Hourly encrypted copy of ./backups to Cloudflare R2 (rclone crypt: R2 sees only
+    # scrambled names and contents), pruning copies older than OFFSITE_KEEP_DAYS there.
+    #   docker compose --profile backup up -d backup backup-offsite
+    profiles:
+      - backup
+    image: rclone/rclone:1.71
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        : "$${RCLONE_CONFIG_R2_ENDPOINT:?set R2_ENDPOINT in .env}"
+        : "$${RCLONE_CONFIG_R2CRYPT_PASSWORD:?set R2_CRYPT_PASSWORD in .env}"
+        dest="r2crypt:$${INSTANCE_ID}"
+        while true; do
+          rclone copy /backups "$$dest" --exclude ".tmp-*/**" \
+            && rclone delete "$$dest" --min-age "$${OFFSITE_KEEP_DAYS}d" --include "/*/*-scheduled/**" \
+            && rclone rmdirs "$$dest" --leave-root \
+            && echo "backup-offsite: copied at $$(date -u +%FT%TZ)" \
+            || echo "backup-offsite: copy failed; retrying in an hour"
+          sleep 3600
+        done
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups:ro
+    environment:
+      INSTANCE_ID: ${INSTANCE_ID:-family-budget}
+      OFFSITE_KEEP_DAYS: ${OFFSITE_KEEP_DAYS:-30}
+      # Remote "r2": the bucket over the S3 API, with a token limited to that bucket.
+      RCLONE_CONFIG_R2_TYPE: s3
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      RCLONE_CONFIG_R2_ENDPOINT: ${R2_ENDPOINT:-}
+      RCLONE_CONFIG_R2_ACL: private
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+      # Remote "r2crypt": encryption on top of "r2". Passwords are rclone-obscured strings.
+      RCLONE_CONFIG_R2CRYPT_TYPE: crypt
+      RCLONE_CONFIG_R2CRYPT_REMOTE: r2:${R2_BUCKET:-family-budget-backups}
+      RCLONE_CONFIG_R2CRYPT_PASSWORD: ${R2_CRYPT_PASSWORD:-}
+      RCLONE_CONFIG_R2CRYPT_PASSWORD2: ${R2_CRYPT_SALT:-}
+    mem_limit: 128m
 
 volumes:
   app-storage:

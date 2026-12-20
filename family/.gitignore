@@ -1,0 +1,4 @@
+# Personal data never goes into this public repo: Money Lover exports, bank files, notes.
+private/
+*.csv
+*.xlsx

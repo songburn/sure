@@ -12,7 +12,8 @@ The fork's own image replaces it once the first feature lands (see [`../PLAN.md`
 | `worker` | same | 768 MB | Sidekiq, 2 threads + 1 idle AI thread |
 | `db` | `postgres:18` | 512 MB | `shared_buffers=128MB`, 40 connections |
 | `redis` | `redis:7-alpine` | 128 MB | `maxmemory 96mb`, `noeviction` |
-| `backup` | same as web | 256 MB | optional profile, daily `sure-backup` |
+| `backup` | same as web | 256 MB | profile `backup`, daily `sure-backup` to `./backups` |
+| `backup-offsite` | `rclone/rclone:1.71` | 128 MB | profile `backup`, hourly encrypted copy to Cloudflare R2 |
 
 Expected steady state is about 1 GB in total. Data lives in Docker named volumes
 (`family-budget_postgres-data`, `family-budget_app-storage`, `family-budget_redis-data`);
@@ -94,18 +95,56 @@ the cache for `budget.songburn.eu`.
 
 ## Backups
 
-Built in (`bin/sure-backup`): database dump, uploaded files, `.env` and `compose.yml`, plus a
-`restore.sh`, into `./backups/<version>/<timestamp>-<trigger>/`.
+Two layers:
+
+- **On the NAS** (`bin/sure-backup`, daily at 03:30, 7 days): a consistent database dump plus
+  uploaded files, `.env` and `compose.yml`, with a `restore.sh`, in
+  `./backups/<version>/<timestamp>-<trigger>/`. A live Postgres volume cannot be copied safely as
+  files, so this dump is the unit everything else copies; it is also the quick undo after a bad
+  update or an accidental deletion. It does not survive the loss of the NAS.
+- **Off the NAS** (`backup-offsite`, hourly): the same folder copied to Cloudflare R2 through
+  rclone crypt, so R2 stores only encrypted names and contents; kept 30 days. The data is tens of
+  megabytes, well inside R2's free 10 GB.
+
+### One-time R2 setup (Cloudflare dashboard)
+
+1. R2 → enable R2 (Cloudflare asks for a payment method even for the free tier) →
+   **Create bucket** `family-budget-backups`.
+2. R2 → **Manage API tokens** → Create token: permission **Object Read & Write**, limited to
+   that bucket. Note the Access Key ID, Secret Access Key and the S3 endpoint
+   `https://<account-id>.r2.cloudflarestorage.com`.
+
+### Add the R2 settings to `.env` on the NAS
 
 ```bash
-sudo docker compose run --rm backup create          # one now
-sudo docker compose --profile backup up -d backup   # daily at 03:30, keeps 14 days
+cd /volume1/docker/family-budget
+umask 077
+obscure() { sudo docker run --rm rclone/rclone:1.71 obscure "$(openssl rand -hex 24)"; }
+{
+  echo "R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com"
+  echo "R2_ACCESS_KEY_ID=<access key id>"
+  echo "R2_SECRET_ACCESS_KEY=<secret access key>"
+  echo "R2_CRYPT_PASSWORD=$(obscure)"
+  echo "R2_CRYPT_SALT=$(obscure)"
+} >> .env
+```
+
+Then store the whole `.env` in a password manager: `SECRET_KEY_BASE` and the two `R2_CRYPT_*`
+values are the only way to read the R2 copy, and `.env` itself sits inside the encrypted backup.
+
+### Run
+
+```bash
+sudo docker compose run --rm backup create                      # one dump now
+sudo docker compose --profile backup up -d backup backup-offsite
+sudo docker compose logs backup-offsite                         # "backup-offsite: copied at ..."
+sudo docker compose run --rm --entrypoint rclone backup-offsite ls r2crypt:family-budget
 sudo docker compose run --rm backup list
 ```
 
-An off-site copy is still to be chosen (Hyper Backup of `/volume1/docker/family-budget/backups`,
-or upstream's rclone service to Cloudflare R2 / Backblaze B2). Backups contain `.env`, so the
-off-site target must be private and preferably encrypted.
+Restore from R2 onto a new machine: copy back with
+`rclone copy r2crypt:family-budget ./backups` (same `.env`), then follow upstream
+`docs/hosting/docker.md`, "Restore into a new folder or onto a new machine".
 
 ## Updating
 
