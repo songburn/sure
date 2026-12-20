@@ -1,0 +1,223 @@
+# Family budget (Sure) on the Synology NAS.
+#
+# Folder on the NAS: /volume1/docker/family-budget (this file and .env next to it).
+# The app listens on 127.0.0.1:8791 only; cloudflared (host networking) serves it as
+# https://budget.songburn.eu behind Cloudflare Access. See README.md in this folder.
+#
+# Based on upstream compose.example.yml, tuned for a 6 GB DS220+: memory limits,
+# no AI threads, Redis capped, Postgres trimmed, loopback-only port.
+name: family-budget
+
+x-db-image: &db_image postgres:18
+
+x-sure-image: &sure_image ghcr.io/we-promise/sure:${SURE_IMAGE_TAG:-2026.12.9}
+
+x-db-env: &db_env
+  POSTGRES_USER: ${POSTGRES_USER:-sure_user}
+  POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+  POSTGRES_DB: ${POSTGRES_DB:-sure_production}
+
+# Only variables listed here reach the app; putting them in .env alone does nothing.
+x-rails-env: &rails_env
+  <<: *db_env
+  SECRET_KEY_BASE: "${SECRET_KEY_BASE:?Set SECRET_KEY_BASE in .env (openssl rand -hex 64). Never change it once the app has data.}"
+  SELF_HOSTED: "true"
+  # Cloudflare terminates TLS; the tunnel talks plain HTTP to the app.
+  RAILS_FORCE_SSL: "false"
+  RAILS_ASSUME_SSL: "true"
+  APP_DOMAIN: ${APP_DOMAIN:-budget.songburn.eu}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-budget.songburn.eu,localhost}
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://budget.songburn.eu}
+  # open | invite_only | closed. A value saved in Settings > Self-Hosting wins over this.
+  ONBOARDING_STATE: ${ONBOARDING_STATE:-open}
+  DB_HOST: db
+  DB_PORT: 5432
+  REDIS_URL: redis://redis:6379/1
+  # Puma 1 worker x 3 threads; Sidekiq gets all 3 threads, none reserved for AI.
+  WEB_CONCURRENCY: 1
+  RAILS_MAX_THREADS: 3
+  RAILS_AI_MAX_THREADS: 0
+  # Market data: keyless providers. Setting these disables the choice in the UI.
+  EXCHANGE_RATE_PROVIDER: ${EXCHANGE_RATE_PROVIDER:-frankfurter}
+  SECURITIES_PROVIDERS: ${SECURITIES_PROVIDERS:-yahoo_finance,binance_public}
+  MARKET_DATA_SYNC_TIME: ${MARKET_DATA_SYNC_TIME:-23:00}
+  MARKET_DATA_SYNC_TIMEZONE: ${MARKET_DATA_SYNC_TIMEZONE:-Europe/Warsaw}
+  # Let a job missed while Docker was down run once when the worker is back (1 day).
+  SIDEKIQ_CRON_GRACE_PERIOD_SECONDS: ${SIDEKIQ_CRON_GRACE_PERIOD_SECONDS:-86400}
+  # Optional email (password reset, invitations). Leave empty to copy invite links by hand.
+  SMTP_ADDRESS: ${SMTP_ADDRESS:-}
+  SMTP_PORT: ${SMTP_PORT:-}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_TLS_ENABLED: ${SMTP_TLS_ENABLED:-}
+  EMAIL_SENDER: ${EMAIL_SENDER:-}
+
+services:
+  web:
+    image: *sure_image
+    restart: unless-stopped
+    ports:
+      # Loopback only: not reachable from the LAN, only through the tunnel.
+      - "127.0.0.1:${PORT:-8791}:3000"
+    volumes:
+      - app-storage:/rails/storage
+    environment:
+      <<: *rails_env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    mem_limit: 768m
+    networks:
+      - sure_net
+
+  worker:
+    image: *sure_image
+    command: bundle exec sidekiq
+    restart: unless-stopped
+    volumes:
+      - app-storage:/rails/storage
+    environment:
+      <<: *rails_env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    # Raise for a very large first import, then lower again.
+    mem_limit: 768m
+    networks:
+      - sure_net
+
+  db-version-check:
+    # Runs before `db` and stops with instructions if the volume holds another
+    # PostgreSQL major version (copied from upstream compose.example.yml).
+    image: *db_image
+    restart: "no"
+    user: "0"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        want=$$PG_MAJOR
+        if [ -f /pgdata/.sure-upgrade-incomplete ]; then
+          echo "ERROR: a 'sure-backup upgrade-postgres' run did not finish. Your data is safe."
+          echo "Run it again for the steps to put the data back: sh sure-backup upgrade-postgres"
+          exit 1
+        fi
+        root=""
+        if [ -f /pgdata/PG_VERSION ]; then root=$$(cat /pgdata/PG_VERSION)
+        elif [ -f /pgdata/data/PG_VERSION ]; then root=$$(cat /pgdata/data/PG_VERSION)
+        fi
+        have=""
+        other=""
+        for f in /pgdata/*/docker/PG_VERSION; do
+          [ -f "$$f" ] || continue
+          if [ "$$(cat "$$f")" = "$$want" ]; then have=1; else other=$$(cat "$$f"); fi
+        done
+        if [ "$$want" -ge 18 ]; then
+          if [ -z "$$root" ] && { [ -n "$$have" ] || [ -z "$$other" ]; }; then ok=1; fi
+        else
+          if [ "$$root" = "$$want" ] || { [ -z "$$root" ] && [ -z "$$have$$other" ]; }; then ok=1; fi
+        fi
+        if [ -n "$${ok:-}" ]; then
+          echo "db-version-check: OK"
+          exit 0
+        fi
+        found=$${root:-$${other:-$$want}}
+        echo "ERROR: the database volume holds PostgreSQL $$found data, but this setup runs PostgreSQL $$want."
+        echo "Nothing was changed and your data is safe."
+        echo "Details: https://github.com/we-promise/sure/blob/main/docs/hosting/docker.md#postgresql-major-version-upgrades"
+        exit 1
+    volumes:
+      - postgres-data:/pgdata:ro
+
+  db:
+    image: *db_image
+    restart: unless-stopped
+    depends_on:
+      db-version-check:
+        condition: service_completed_successfully
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=384MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=40
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    environment:
+      <<: *db_env
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+    shm_size: 128m
+    networks:
+      - sure_net
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Sidekiq must never lose keys: cap memory but refuse writes instead of evicting.
+    command: ["redis-server", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction", "--save", "60", "100"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 128m
+    networks:
+      - sure_net
+
+  backup:
+    # Full-instance backups (database, uploaded files, .env and compose.yml) into ./backups.
+    #   Daily (BACKUP_SCHEDULE): docker compose --profile backup up -d backup
+    #   Right now:               docker compose run --rm backup create
+    profiles:
+      - backup
+    image: *sure_image
+    user: "0"
+    entrypoint: ["bin/sure-backup"]
+    restart: unless-stopped
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - app-storage:/rails/storage
+      - .:/config:ro
+    environment:
+      <<: *db_env
+      POSTGRES_HOST: db
+      BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-30 3 * * *}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      INSTANCE_ID: ${INSTANCE_ID:-family-budget}
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 256m
+    networks:
+      - sure_net
+
+volumes:
+  app-storage:
+  postgres-data:
+  redis-data:
+
+networks:
+  sure_net:
+    driver: bridge

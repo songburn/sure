@@ -1,0 +1,2 @@
+# The root .gitignore ignores compose.yml (a local copy of the example); this one is ours.
+!compose.yml
