@@ -86,9 +86,11 @@ Each entry: what to reuse, what to build, open points.
 
 - Reuse: one manual account «Семья» (PLN) owned by the owner, shared with the wife as
   `full_control`; family `default_account_sharing: shared`.
-- Build: **who** on a transaction (new column on `entries` or a side table, defaulting to the
-  current user; filter and report by it); **paid with** (card / cash) as a label that does not
-  touch balances (candidates: a dedicated small model + select, or tags; decide with the owner).
+- Build: **paid with** (card / cash) as a label that does not touch balances (candidates: a
+  dedicated small model + select, or tags; decide with the owner).
+- Deferred (owner, 2026-12-20): **who** entered a transaction. Not important now; revisit later
+  (a cheap stand-in is a tag per person).
+- Dropped: bulk selection on mobile (owner never uses it).
 - Russian: bring in PR #4436 (or its final merged version) plus our own missing keys.
 - Hide budgets and goals.
 - Keep debts possible later (do not change account/transfer semantics).
@@ -97,8 +99,8 @@ Each entry: what to reuse, what to build, open points.
 
 - Reuse: entry currency + per-transaction rate, Frankfurter provider.
 - Build: pass Frankfurter v2's `providers=NBP` (env, e.g. `FRANKFURTER_PROVIDERS=NBP`); verified
-  2026-12-20: EUR/PLN for 2026-12-18 = 4.4470, identical to `api.nbp.pl`. Decide whether to use
-  the NBP rate of the transaction day or of the previous business day (tax rule) for investments.
+  2026-12-20: EUR/PLN for 2026-12-18 = 4.4470, identical to `api.nbp.pl`. Rate of the
+  transaction day.
 - Build: «exact PLN amount» input that stores the implied rate, so balances use it; fix reports to
   honour the per-transaction rate (verify first; upstream issue #2417 is related).
 
@@ -143,8 +145,10 @@ Each entry: what to reuse, what to build, open points.
 - Configure: providers Yahoo (US, Xetra `.DE`, test GPW `.WA`) + Binance public (crypto);
   set accounts to FIFO.
 - Build as needed: GPW mapping or Stooq; daily crypto prices including weekends (CoinGecko or a
-  weekend job); per-position PnL in PLN and in the security currency with price vs FX split;
-  realized gains in PLN by NBP rates (basis for a later PIT-38 helper).
+  weekend job); per-position PnL in PLN and in the security currency with price vs FX split.
+- Approximate prices are fine (owner): no paid providers for GPW unless Yahoo fails completely.
+- Not doing: tax-grade realized gains (NBP rate of the previous business day). The owner computes
+  taxes in another app.
 
 ### 8. Reports
 
@@ -154,8 +158,9 @@ Each entry: what to reuse, what to build, open points.
 
 ### Later (not MVP)
 
-- PIT-38 helper (brokerage account; IKE exempt when conditions are met).
 - Debts and loans.
+- «Who» on a transaction.
+- Far back burner: PIT-38 helper / tax-grade FX for realized gains (taxes are done elsewhere).
 
 ## Core changes
 
@@ -167,13 +172,12 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 
 ## Open questions
 
-1. **Backups:** built-in daily `sure-backup` to `/volume1/docker/family-budget/backups`, plus an
-   off-site copy: Synology Hyper Backup of that folder, or the bundled rclone service to
-   Cloudflare R2 / Backblaze B2. Owner to choose.
-2. **FIFO and tax currency:** Sure has FIFO lots, but converts realized gains at the sale-date
-   rate. Polish rules: cost and proceeds each in PLN at the NBP rate of the business day before
-   the trade. Discuss before feature 6.
-3. **Who** and **paid with**: storage and UI shape, decided at feature 1.
+1. **Backups:** the local `sure-backup` folder is only a consistent dump and a short-term undo
+   (bad update, accidental deletion); the real copy must leave the NAS. Off-site target to choose:
+   Hyper Backup (if already used on the NAS) or rclone (encrypted) to Cloudflare R2 / B2.
+2. **Repository:** public GitHub fork of we-promise/sure (owner open to it, 2026-12-20) vs a new
+   private repo. A public fork must never contain personal data (exports, `.env`, real names).
+3. **Paid with**: storage and UI shape, decided at feature 1.
 4. **Preview flag:** Bills and some reports are preview-gated per user; turn the flag on for both
    users or un-gate in the fork.
 
