@@ -33,10 +33,10 @@ x-rails-env: &rails_env
   DB_HOST: db
   DB_PORT: 5432
   REDIS_URL: redis://redis:6379/1
-  # Puma 1 worker x 3 threads; Sidekiq gets all 3 threads, none reserved for AI.
+  # Puma 1 worker x 3 threads; Sidekiq 2 default threads + 1 idle AI thread.
+  # (RAILS_AI_MAX_THREADS=0 is accepted only from releases after 2026.12.9.)
   WEB_CONCURRENCY: 1
   RAILS_MAX_THREADS: 3
-  RAILS_AI_MAX_THREADS: 0
   # Market data: keyless providers. Setting these disables the choice in the UI.
   EXCHANGE_RATE_PROVIDER: ${EXCHANGE_RATE_PROVIDER:-frankfurter}
   SECURITIES_PROVIDERS: ${SECURITIES_PROVIDERS:-yahoo_finance,binance_public}

@@ -49,7 +49,13 @@ receives this history; `upstream` stays a plain remote.
   `mem_limit`; no AI threads.
 - Backups: to be decided with the owner (see [Open questions](#open-questions)).
 
-## What Sure already has (checked 2026-12-20 on upstream HEAD 72b37660e)
+## What Sure already has
+
+Researched on upstream `main` (72b37660e, 2026-12-20); the headline items (FIFO lots, Frankfurter
+v2, category-rule CTA, Bills/recurring, account shares, env vars used by the deploy) were
+re-checked on the stable tag v2026.12.9 that the fork is based on. Details may differ slightly
+between the two; anything found missing at the tag arrives with the next stable tag.
+Known difference: `RAILS_AI_MAX_THREADS=0` works only after 2026.12.9.
 
 | Topic | Status in Sure | Gap for us |
 | --- | --- | --- |

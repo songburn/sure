@@ -9,7 +9,7 @@ The fork's own image replaces it once the first feature lands (see [`../PLAN.md`
 | Service | Image | Memory limit | Notes |
 | --- | --- | --- | --- |
 | `web` | `ghcr.io/we-promise/sure` | 768 MB | Puma 1×3, published on `127.0.0.1:8791` only |
-| `worker` | same | 768 MB | Sidekiq, 3 threads, no AI lane |
+| `worker` | same | 768 MB | Sidekiq, 2 threads + 1 idle AI thread |
 | `db` | `postgres:18` | 512 MB | `shared_buffers=128MB`, 40 connections |
 | `redis` | `redis:7-alpine` | 128 MB | `maxmemory 96mb`, `noeviction` |
 | `backup` | same as web | 256 MB | optional profile, daily `sure-backup` |
@@ -60,6 +60,9 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8791/up   # 200
 
 Database migrations run on start. Memory check: `sudo docker stats --no-stream`.
 
+A 403 through the tunnel while `/up` answers 200 locally means the `Host` is not in
+`ALLOWED_HOSTS`; a 502 from Cloudflare means the tunnel cannot reach `localhost:8791`.
+
 ## 3. Cloudflare
 
 In the Zero Trust dashboard:
@@ -82,9 +85,10 @@ the cache for `budget.songburn.eu`.
 2. Settings → Preferences: language **Русский**, currency **PLN**, date format `DD.MM.YYYY`,
    turn **off** «investment contributions count as spending».
 3. Add the main account: a manual cash/checking account «Семья» in PLN.
-4. Invite your wife (Settings → members). Without SMTP no email is sent: copy the invitation link
-   and send it yourself. After she joins, share «Семья» with her as **full control** (otherwise
-   she can tag and categorize but not add or delete transactions).
+4. Invite your wife (Settings → Profile, household members). Without SMTP no email is sent: copy
+   the invitation link and send it yourself. After she joins, share «Семья» with her as
+   **full control** from the account's menu (otherwise she can tag and categorize but not add or
+   delete transactions).
 5. Settings → Self-Hosting → Onboarding: **Closed**.
 6. iPhone: open the site in Safari → Share → **Add to Home Screen**.
 
