@@ -123,17 +123,38 @@ Two layers:
 
 ### Add the R2 settings to `.env` on the NAS
 
+Enter the three values with `read`, so the secret never lands in shell history. Paste each
+`read` line on its own and answer its prompt before pasting the next: pasted together, `read`
+takes the following lines as its answers. The account ID is the part of the S3 endpoint before
+`.r2.cloudflarestorage.com` (use the default endpoint unless the bucket has a jurisdiction).
+
 ```bash
 cd <folder>
+read -rp 'Account ID: ' R2ACC
+```
+
+```bash
+read -rp 'Access Key ID: ' R2KID
+```
+
+```bash
+read -rsp 'Secret Access Key: ' R2SEC; echo
+```
+
+Then, as one block:
+
+```bash
 umask 077
 obscure() { sudo docker run --rm rclone/rclone:1.71 obscure "$(openssl rand -hex 24)"; }
 {
-  echo "R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com"
-  echo "R2_ACCESS_KEY_ID=<access key id>"
-  echo "R2_SECRET_ACCESS_KEY=<secret access key>"
+  echo "R2_ENDPOINT=https://${R2ACC}.r2.cloudflarestorage.com"
+  echo "R2_ACCESS_KEY_ID=${R2KID}"
+  echo "R2_SECRET_ACCESS_KEY=${R2SEC}"
   echo "R2_CRYPT_PASSWORD=$(obscure)"
   echo "R2_CRYPT_SALT=$(obscure)"
 } >> .env
+unset R2ACC R2KID R2SEC
+grep -c '^R2_' .env    # 5
 ```
 
 Then store the whole `.env` in a password manager: `SECRET_KEY_BASE` and the two `R2_CRYPT_*`
