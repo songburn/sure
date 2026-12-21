@@ -1,7 +1,11 @@
 # Deploying the family budget on the Synology NAS
 
-Phase 1: the stock upstream Sure image (`ghcr.io/we-promise/sure:2026.12.9`), reachable at
-`https://budget.songburn.eu` through the existing Cloudflare Tunnel and Cloudflare Access.
+Phase 1: the stock upstream Sure image (`ghcr.io/we-promise/sure:2026.12.9`), reachable on your
+own domain through an existing Cloudflare Tunnel and Cloudflare Access.
+
+Real names stay out of this public repo. Below, `budget.example.com` stands for your domain,
+`<folder>` for the compose folder on the NAS (e.g. under `/volume1/docker/`) and `<nas>` for its
+SSH address; the real values live only in `.env` on the NAS.
 The fork's own image replaces it once the first feature lands (see [`../PLAN.md`](../PLAN.md)).
 
 ## What runs
@@ -21,19 +25,19 @@ backups go to `./backups` in the compose folder.
 
 ## 1. Files on the NAS
 
-Folder: `/volume1/docker/family-budget`, holding `compose.yml` (from this folder) and `.env`.
+Folder: `<folder>`, holding `compose.yml` (from this folder) and `.env`.
 
 From the Mac, in the repo folder (Synology needs the legacy protocol, hence `-O`):
 
 ```bash
-ssh <nas> 'mkdir -p /volume1/docker/family-budget/backups'
-scp -O family/deploy/compose.yml <nas>:/volume1/docker/family-budget/compose.yml
+ssh <nas> 'mkdir -p <folder>/backups'
+scp -O family/deploy/compose.yml <nas>:<folder>/compose.yml
 ```
 
 Then on the NAS, create `.env` with fresh secrets (readable only by you):
 
 ```bash
-cd /volume1/docker/family-budget
+cd <folder>
 umask 077
 {
   echo "SECRET_KEY_BASE=$(openssl rand -hex 64)"
@@ -41,6 +45,9 @@ umask 077
   echo "SURE_IMAGE_TAG=2026.12.9"
   echo "PORT=8791"
   echo "ONBOARDING_STATE=open"
+  echo "APP_DOMAIN=budget.example.com"
+  echo "ALLOWED_HOSTS=budget.example.com,localhost"
+  echo "ALLOWED_ORIGINS=https://budget.example.com"
 } > .env
 ```
 
@@ -51,7 +58,7 @@ cannot be restored.
 ## 2. Start
 
 ```bash
-cd /volume1/docker/family-budget
+cd <folder>
 sudo docker compose pull
 sudo docker compose up -d
 sudo docker compose ps
@@ -69,25 +76,25 @@ A 403 through the tunnel while `/up` answers 200 locally means the `Host` is not
 In the Zero Trust dashboard:
 
 1. **Tunnel.** Networks → Tunnels → the existing tunnel → Public Hostname → Add:
-   subdomain `budget`, domain `songburn.eu`, service `HTTP` `localhost:8791`.
+   your subdomain and domain, service `HTTP` `localhost:8791`.
 2. **Access application.** Access → Applications → Add → Self-hosted:
-   domain `budget.songburn.eu`, session duration 1 month (the home-screen PWA re-authenticates
+   domain `budget.example.com`, session duration 1 month (the home-screen PWA re-authenticates
    less often), policy **Allow** with both family emails.
 3. **Later, for the Shortcut (feature 4):** create a service token and add a second policy with
    action **Service Auth** that includes it. Nothing to do now.
 
 Cloudflare does not cache HTML by default; if a page ever looks stale after an update, purge
-the cache for `budget.songburn.eu`.
+the cache for `budget.example.com`.
 
 ## 4. First run in the browser
 
-1. Open `https://budget.songburn.eu`, pass Access, **Create account**. The first user becomes
+1. Open `https://budget.example.com`, pass Access, **Create account**. The first user becomes
    the instance super admin.
 2. Settings → Preferences: language **Русский**, currency **PLN**, date format `DD.MM.YYYY`,
    turn **off** «investment contributions count as spending».
 3. Add the main account: a manual cash/checking account «Семья» in PLN.
-4. Invite your wife (Settings → Profile, household members). Without SMTP no email is sent: copy
-   the invitation link and send it yourself. After she joins, share «Семья» with her as
+4. Invite the second family member (Settings → Profile, household members). Without SMTP no email is sent: copy
+   the invitation link and send it yourself. After they join, share «Семья» with them as
    **full control** from the account's menu (otherwise she can tag and categorize but not add or
    delete transactions).
 5. Settings → Self-Hosting → Onboarding: **Closed**.
@@ -117,7 +124,7 @@ Two layers:
 ### Add the R2 settings to `.env` on the NAS
 
 ```bash
-cd /volume1/docker/family-budget
+cd <folder>
 umask 077
 obscure() { sudo docker run --rm rclone/rclone:1.71 obscure "$(openssl rand -hex 24)"; }
 {
@@ -151,7 +158,7 @@ Restore from R2 onto a new machine: copy back with
 Only to a stable tag checked for this setup. Take a backup first:
 
 ```bash
-cd /volume1/docker/family-budget
+cd <folder>
 sudo docker compose run --rm backup create
 # set SURE_IMAGE_TAG in .env to the new tag
 sudo docker compose pull && sudo docker compose up -d

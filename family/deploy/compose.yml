@@ -1,10 +1,10 @@
 # Family budget (Sure) on the Synology NAS.
 #
-# Folder on the NAS: /volume1/docker/family-budget (this file and .env next to it).
-# The app listens on 127.0.0.1:8791 only; cloudflared (host networking) serves it as
-# https://budget.songburn.eu behind Cloudflare Access. See README.md in this folder.
+# This file and .env sit together in one folder on the NAS. The app listens on
+# 127.0.0.1:8791 only; cloudflared (host networking) serves it on the domain set in .env,
+# behind Cloudflare Access. See README.md in this folder.
 #
-# Based on upstream compose.example.yml, tuned for a 6 GB DS220+: memory limits,
+# Based on upstream compose.example.yml, tuned for a 6 GB Synology: memory limits,
 # no AI threads, Redis capped, Postgres trimmed, loopback-only port.
 name: family-budget
 
@@ -25,9 +25,10 @@ x-rails-env: &rails_env
   # Cloudflare terminates TLS; the tunnel talks plain HTTP to the app.
   RAILS_FORCE_SSL: "false"
   RAILS_ASSUME_SSL: "true"
-  APP_DOMAIN: ${APP_DOMAIN:-budget.songburn.eu}
-  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-budget.songburn.eu,localhost}
-  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://budget.songburn.eu}
+  # The public name lives only in .env, e.g. budget.example.com.
+  APP_DOMAIN: "${APP_DOMAIN:?Set APP_DOMAIN in .env}"
+  ALLOWED_HOSTS: "${ALLOWED_HOSTS:?Set ALLOWED_HOSTS in .env (the domain plus localhost)}"
+  ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS in .env (https:// plus the domain)}"
   # open | invite_only | closed. A value saved in Settings > Self-Hosting wins over this.
   ONBOARDING_STATE: ${ONBOARDING_STATE:-open}
   DB_HOST: db

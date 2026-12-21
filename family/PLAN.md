@@ -23,10 +23,13 @@ Last updated: 2026-12-20.
 | Remote | What | Push |
 | --- | --- | --- |
 | `upstream` | `github.com/we-promise/sure`, read-only source of updates | disabled locally (`DISABLED` push URL) |
-| `origin` | the owner's private repo (to be created) | only with the owner's approval |
+| `origin` | `github.com/songburn/sure`, the owner's **public** GitHub fork | only with the owner's approval |
 
-GitHub does not allow a private fork of a public repo, so `origin` is a new private repo that
-receives this history; `upstream` stays a plain remote.
+The fork is public (decided 2026-12-21). Nothing personal goes into it: no exports or bank files
+(`family/.gitignore` blocks `private/`, CSV, XLSX), no `.env`, no real domain, paths or names.
+Commits use the GitHub noreply address (repo-local `user.email`). Never press GitHub's
+«Sync fork»: it would pull upstream's alpha `main`. Actions stay disabled until our own image
+workflow exists.
 
 - `main` is the fork. It starts at upstream's stable tag **v2026.12.9**
   (image `ghcr.io/we-promise/sure:2026.12.9`, the same digest as `:stable` on 2026-12-20).
@@ -39,12 +42,13 @@ receives this history; `upstream` stays a plain remote.
 
 ## Deployment
 
-- Synology DS220+ (6 GB RAM), Docker via Container Manager, folder `/volume1/docker/family-budget`.
-- Public URL `https://budget.songburn.eu` through the existing Cloudflare Tunnel; Cloudflare Access
-  in front (owner and wife by email; a service token for the Shortcut).
+- Synology DS220+ (6 GB RAM), Docker via Container Manager, one compose folder.
+- The owner's own domain through the existing Cloudflare Tunnel; Cloudflare Access in front
+  (both users by email; a service token for the Shortcut). Domain and paths live only in `.env`
+  on the NAS, never in this public repo.
 - Phase 1 (step 2): the stock upstream image, compose in [`family/deploy`](deploy/README.md).
 - Phase 2 (from the first feature on): our own image built by GitHub Actions to
-  `ghcr.io/songburn/family-budget`, same pattern as Cards Editor.
+  `ghcr.io/songburn/sure` (public, so the NAS pulls without a login).
 - Memory budget: web ≈ 350 MB, worker ≈ 300 MB, Postgres ≤ 512 MB, Redis ≤ 128 MB, all with
   `mem_limit`; no AI threads.
 - Backups: `sure-backup` daily on the NAS (consistent dump, short-term undo) plus an
@@ -62,7 +66,7 @@ Known difference: `RAILS_AI_MAX_THREADS=0` works only after 2026.12.9.
 | --- | --- | --- |
 | i18n | Rails I18n everywhere; `ru` ≈ 80 % of `en` keys, English fallback; user locale in Settings → Preferences | Missing keys (dashboard, rules CTA, imports, settings); English month names in d3 charts. Upstream PR #4436 «Complete Russian localization» is open |
 | Mobile / PWA | Manifest (`standalone`), apple-touch-icon, service worker (offline page + push), bottom tab bar, add/edit/delete in a responsive drawer, inline category change | Bulk selection is hidden below `lg`; not yet seen on a real phone |
-| Family / users | `User belongs_to :family`, roles guest/member/admin/super_admin, invitations; account owner + `AccountShare` (full_control / read_write / read_only) | No "who" on a transaction. Wife needs `full_control` on the «Семья» account to add/delete |
+| Family / users | `User belongs_to :family`, roles guest/member/admin/super_admin, invitations; account owner + `AccountShare` (full_control / read_write / read_only) | No "who" on a transaction. The second user needs `full_control` on the «Семья» account to add/delete |
 | API & keys | `/api/v1`, `X-Api-Key` (read / read_write) from Settings → API Keys; `POST /api/v1/transactions` with `external_id` idempotency; no rate limit when self-hosted | No card field, no exact PLN amount, category/merchant only by UUID |
 | Rules | Conditions on name, amount, merchant, category, tags, notes, account; operators contains/starts/ends/regex; actions: category, tags, merchant, name, notes, exclude, Bayes and LLM categorize. Per-rule «apply immediately» runs on every create/update (UI and API) | `apply_immediately` defaults to off. Merchant condition is by id (use name rules) |
 | Learning from edits | Built in: after a manual category change a CTA offers «Create rule» (prefilled with the full name) | Untranslated; condition uses the full name instead of a shorter substring |
@@ -85,7 +89,7 @@ Each entry: what to reuse, what to build, open points.
 
 ### 1. One family pot
 
-- Reuse: one manual account «Семья» (PLN) owned by the owner, shared with the wife as
+- Reuse: one manual account «Семья» (PLN) owned by the owner, shared with the second user as
   `full_control`; family `default_account_sharing: shared`.
 - Build: **paid with** (card / cash) as a label that does not touch balances (candidates: a
   dedicated small model + select, or tags; decide with the owner).
@@ -174,10 +178,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 
 ## Open questions
 
-1. **Repository:** public GitHub fork of we-promise/sure (owner open to it, 2026-12-20) vs a new
-   private repo. A public fork must never contain personal data (exports, `.env`, real names).
-2. **Paid with**: storage and UI shape, decided at feature 1.
-3. **Preview flag:** Bills and some reports are preview-gated per user; turn the flag on for both
+1. **Paid with**: storage and UI shape, decided at feature 1.
+2. **Preview flag:** Bills and some reports are preview-gated per user; turn the flag on for both
    users or un-gate in the fork.
 
 ## Not doing
