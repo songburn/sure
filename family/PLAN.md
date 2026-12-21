@@ -47,6 +47,10 @@ workflow exists.
   (both users by email; a service token for the Shortcut). Domain and paths live only in `.env`
   on the NAS, never in this public repo.
 - Phase 1 (step 2): the stock upstream image, compose in [`family/deploy`](deploy/README.md).
+  Running since 2026-12-21. First boot on the NAS took a few minutes with an empty web log
+  before `/up` answered.
+- Onboarding «Closed» also blocks sign-up by invitation (`RegistrationsController#ensure_signup_open`),
+  so it is closed only after every family member has joined.
 - Phase 2 (from the first feature on): our own image built by GitHub Actions to
   `ghcr.io/songburn/sure` (public, so the NAS pulls without a login).
 - Memory budget: web ≈ 350 MB, worker ≈ 300 MB, Postgres ≤ 512 MB, Redis ≤ 128 MB, all with
@@ -98,6 +102,16 @@ Each entry: what to reuse, what to build, open points.
 - Dropped: bulk selection on mobile (owner never uses it).
 - Russian: bring in PR #4436 (or its final merged version) plus our own missing keys.
 - Hide budgets and goals.
+- Home-screen app (iPhone, owner's first look 2026-12-21), core layout fixes:
+  - the top edge is blurred: iOS 26/27 blurs the top of a standalone web app unless a
+    full-width sticky or fixed box with a solid background covers it. Sure's mobile top bar
+    (`layouts/application.html.erb`, the `lg:hidden` nav) sits in the normal flow; make it
+    `sticky top-0` with `bg-surface` (same fix as Shorts Editor `140f0a9`);
+  - the bottom drawer stops short of the screen edge: `DS::Dialog` pads the `<dialog>` itself
+    with `env(safe-area-inset-bottom)`; move that padding inside the drawer panel so the panel
+    reaches the edge and only its content clears the home indicator.
+  Both are small core edits; list them under Core changes and offer them upstream.
+- Settings screens have many untranslated strings; the main screens are mostly translated.
 - Keep debts possible later (do not change account/transfer semantics).
 
 ### 2. Multi-currency
@@ -192,4 +206,5 @@ Debts and loans not now, but the model must allow them later.
 - Reports and the per-transaction exchange rate.
 - Recurring matching for manual and API entries.
 - Yahoo prices for `.WA` tickers.
-- Mobile UX on the owner's iPhone (PWA, Access login, drawer editing).
+- Mobile UX on the owner's iPhone (PWA, Access login, drawer editing): first look done,
+  see feature 1 for the two layout fixes; Access re-login frequency still to watch.
