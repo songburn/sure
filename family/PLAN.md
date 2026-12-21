@@ -152,6 +152,13 @@ the export); most notes empty, Apple Pay notes look like `Apple Pay - <merchant>
 Stock Sure's CSV import cannot read it as is (comma or semicolon only, UTF-8), so a trial
 import goes through a converted file kept in `family/private/`.
 
+Trial import (2026-12-22): the converted file's total matched Money Lover, but Sure showed a
+balance about 14k too high. Cause: the account was created before the import with the default
+opening date (today − 2 years), and stock CSV import does not move the opening anchor, so
+everything before that date was cut off. `Account#ensure_opening_anchor_precedes_entries`
+exists but CSV import does not call it. The preset must create the account with its opening
+date before the first entry (or call that method after import); worth an upstream PR.
+
 - Reuse: CSV import flow and mappings; `RuleImport`.
 - Build: a Money Lover preset (columns, date/number format, signs, wallets → accounts, events →
   trips/tags) and a «merchant → category» rule generator from history (needs the export file).
