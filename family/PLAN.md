@@ -95,8 +95,8 @@ Each entry: what to reuse, what to build, open points.
 
 - Reuse: one manual account «Семья» (PLN) owned by the owner, shared with the second user as
   `full_control`; family `default_account_sharing: shared`.
-- Build: **paid with** (card / cash) as a label that does not touch balances (candidates: a
-  dedicated small model + select, or tags; decide with the owner).
+- Dropped (owner, 2026-12-21): **paid with** (card / cash). The owner does not use it; the
+  Money Lover export has a single wallet.
 - Deferred (owner, 2026-12-20): **who** entered a transaction. Not important now; revisit later
   (a cheap stand-in is a tag per person).
 - Dropped: bulk selection on mobile (owner never uses it).
@@ -138,8 +138,19 @@ Each entry: what to reuse, what to build, open points.
   trip mode and rules apply on the server.
 - Cloudflare Access: service token headers `CF-Access-Client-Id` / `CF-Access-Client-Secret`.
 - Deliverable: step-by-step Shortcut build guide.
+- First pass (2026-12-21): a Shortcut on the stock API, before any fork code: categories fetched
+  from `GET /api/v1/categories?per_page=100` (max 100 per page), account id fixed, amount sent
+  with `nature: expense`, rules marked «apply immediately» run on it (`apply_immediate_rules_later`).
+  The fork endpoint is built only for what this pass shows missing (category by name, defaults).
 
 ### 9. Import from Money Lover
+
+Export facts (owner's file, 2026-12-21): UTF-16 LE, tab-separated, CRLF; columns
+`Id, Дата, Категория, Сумма, Валюта, Примечание, Кошелёк`; dates `DD/MM/YYYY`; signed amounts
+with a dot (expenses negative); one wallet, PLN only; 77 flat categories (no parent groups in
+the export); most notes empty, Apple Pay notes look like `Apple Pay - <merchant>[ - <amount> zł]`.
+Stock Sure's CSV import cannot read it as is (comma or semicolon only, UTF-8), so a trial
+import goes through a converted file kept in `family/private/`.
 
 - Reuse: CSV import flow and mappings; `RuleImport`.
 - Build: a Money Lover preset (columns, date/number format, signs, wallets → accounts, events →
@@ -192,8 +203,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 
 ## Open questions
 
-1. **Paid with**: storage and UI shape, decided at feature 1.
-2. **Preview flag:** Bills and some reports are preview-gated per user; turn the flag on for both
+1. **Preview flag:** Bills and some reports are preview-gated per user; turn the flag on for both
    users or un-gate in the fork.
 
 ## Not doing
