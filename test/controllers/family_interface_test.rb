@@ -14,6 +14,14 @@ class FamilyInterfaceTest < ActionDispatch::IntegrationTest
     [ budgets_path, plan_path, goals_path ].each { |path| assert_select "nav a[href=?]", path, count: 0 }
   end
 
+  test "the page does not ask for the status bar that iOS blurs" do
+    get root_url
+
+    assert_response :success
+    assert_select "meta[name=?]", "apple-mobile-web-app-capable"
+    assert_select "meta[name=?]", "apple-mobile-web-app-status-bar-style", count: 0
+  end
+
   test "the reports page shows no budget card while no budget is set up" do
     @user.family.budgets.destroy_all
 

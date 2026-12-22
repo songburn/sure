@@ -123,10 +123,12 @@ Each entry: what to reuse, what to build, open points.
 - Budgets and goals are hidden: no menu entry, no report card while no budget is set up. The
   pages still open by address, and Preferences still has their settings.
 - Home-screen app (iPhone, owner's first look 2026-12-21), core layout fixes:
-  - the top edge is blurred: iOS 26/27 blurs the top of a standalone web app unless a
-    full-width sticky or fixed box with a solid background covers it. Sure's mobile top bar
-    (`layouts/application.html.erb`, the `lg:hidden` nav) sits in the normal flow; make it
-    `sticky top-0` with `bg-surface` (same fix as Shorts Editor `140f0a9`);
+  - the top edge is blurred: iOS 26.1+ blurs the top of a home-screen app that asks for the
+    `black-translucent` status bar, and nothing on the page can stop it (WebKit bug 317153: remove
+    the key). A sticky solid top bar, tried first, did not help on the owner's iPhone; it stays,
+    since iOS takes the status bar's colour from it. The tag is gone from `_head.html.erb`. iOS
+    reads it when the icon is added, so each phone needs the icon deleted and added again, before
+    notifications are turned on there;
   - the bottom drawer stops short of the screen edge: `DS::Dialog` pads the `<dialog>` itself
     with `env(safe-area-inset-bottom)`; move that padding inside the drawer panel so the panel
     reaches the edge and only its content clears the home indicator.
@@ -281,6 +283,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `config/routes.rb` | one line: `resources :quick_entries, only: :create` in `api/v1` (feature 4) |
 | `.github/workflows/family-image.yml` | a new file, but in an upstream folder: GitHub reads workflows only from there |
 | `app/views/layouts/application.html.erb` | budgets and goals left out of the menus; sticky top bar on phones (feature 1) |
+| `app/views/layouts/shared/_head.html.erb` | no `black-translucent` status bar, which iOS blurs (feature 1) |
 | `app/views/layouts/settings.html.erb` | the same sticky top bar (feature 1) |
 | `app/components/DS/dialog.{rb,html.erb}` | on phones a sheet reaches the bottom edge (feature 1) |
 | `app/views/reports/_summary_dashboard.html.erb`, `app/controllers/reports_controller.rb` | no budget card for a month without a budget (feature 1) |
