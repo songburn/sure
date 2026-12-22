@@ -115,8 +115,12 @@ Each entry: what to reuse, what to build, open points.
 - Deferred (owner, 2026-12-20): **who** entered a transaction. Not important now; revisit later
   (a cheap stand-in is a tag per person).
 - Dropped: bulk selection on mobile (owner never uses it).
-- Russian: bring in PR #4436 (or its final merged version) plus our own missing keys.
-- Hide budgets and goals.
+- Russian (2026-12-22): the 1,700 strings missing at our tag are in `config/locales/family/ru.yml`,
+  taken from the still open PR #4436 without its code changes. Upstream files load later and win,
+  so the file can go once a stable tag contains the PR. Left for that PR: country and language
+  names, «декабря 2026» instead of «декабрь 2026», some hard-coded English.
+- Budgets and goals are hidden: no menu entry, no report card while no budget is set up. The
+  pages still open by address, and Preferences still has their settings.
 - Home-screen app (iPhone, owner's first look 2026-12-21), core layout fixes:
   - the top edge is blurred: iOS 26/27 blurs the top of a standalone web app unless a
     full-width sticky or fixed box with a solid background covers it. Sure's mobile top bar
@@ -249,6 +253,11 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | --- | --- |
 | `config/routes.rb` | one line: `resources :quick_entries, only: :create` in `api/v1` (feature 4) |
 | `.github/workflows/family-image.yml` | a new file, but in an upstream folder: GitHub reads workflows only from there |
+| `app/views/layouts/application.html.erb` | budgets and goals left out of the menus; sticky top bar on phones (feature 1) |
+| `app/views/layouts/settings.html.erb` | the same sticky top bar (feature 1) |
+| `app/components/DS/dialog.{rb,html.erb}` | on phones a sheet reaches the bottom edge (feature 1) |
+| `app/views/reports/_summary_dashboard.html.erb`, `app/controllers/reports_controller.rb` | no budget card for a month without a budget (feature 1) |
+| `test/controllers/budgets_controller_test.rb` | one assertion about the budgets menu entry removed (feature 1) |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
 
 ## Owner's complaints to work on

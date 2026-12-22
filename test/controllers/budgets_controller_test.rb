@@ -163,7 +163,6 @@ class BudgetsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "a[href=?]", plan_path, count: 0
-    assert_select "a[href=?]", budgets_path, minimum: 1
   end
   # --- Lot A3: cash on hand ---
 

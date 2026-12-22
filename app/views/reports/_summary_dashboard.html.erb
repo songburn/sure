@@ -1,4 +1,4 @@
-<div class="grid grid-cols-1 @lg:grid-cols-2 @6xl:grid-cols-4 gap-4">
+<div class="grid grid-cols-1 @lg:grid-cols-2 <%= metrics[:budget_percent] ? "@6xl:grid-cols-4" : "@6xl:grid-cols-3" %> gap-4">
   <%# Total Income Card %>
   <div class="bg-container rounded-xl shadow-border-xs p-6">
     <div class="flex items-start justify-between mb-3">
@@ -95,7 +95,8 @@
     </div>
   </div>
 
-  <%# Budget Performance Card %>
+  <%# Budget Performance Card, only for a month with a budget %>
+  <% if metrics[:budget_percent] %>
   <div class="bg-container rounded-xl shadow-border-xs p-6">
     <div class="flex items-start justify-between mb-3">
       <div class="flex items-center gap-2">
@@ -107,26 +108,21 @@
     </div>
 
     <div class="space-y-2">
-      <% if metrics[:budget_percent] %>
-        <p class="text-2xl font-semibold text-primary privacy-sensitive">
-          <%= metrics[:budget_percent] %>%
-        </p>
+      <p class="text-2xl font-semibold text-primary privacy-sensitive">
+        <%= metrics[:budget_percent] %>%
+      </p>
 
-        <div class="space-y-1.5">
-          <div class="h-2 bg-surface-inset rounded-full overflow-hidden">
-            <div class="h-full <%= metrics[:budget_percent] >= 100 ? "bg-destructive" : metrics[:budget_percent] >= 80 ? "bg-warning" : "bg-success" %> rounded-full transition-all"
-                 style="width: <%= [metrics[:budget_percent], 100].min %>%"></div>
-          </div>
-
-          <p class="text-sm text-subdued">
-            <%= t("reports.summary.of_budget_used") %>
-          </p>
+      <div class="space-y-1.5">
+        <div class="h-2 bg-surface-inset rounded-full overflow-hidden">
+          <div class="h-full <%= metrics[:budget_percent] >= 100 ? "bg-destructive" : metrics[:budget_percent] >= 80 ? "bg-warning" : "bg-success" %> rounded-full transition-all"
+               style="width: <%= [metrics[:budget_percent], 100].min %>%"></div>
         </div>
-      <% else %>
-        <p class="text-base text-subdued">
-          <%= t("reports.summary.no_budget_data") %>
+
+        <p class="text-sm text-subdued">
+          <%= t("reports.summary.of_budget_used") %>
         </p>
-      <% end %>
+      </div>
     </div>
   </div>
+  <% end %>
 </div>

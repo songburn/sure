@@ -1,0 +1,48 @@
+require "test_helper"
+
+# What the fork hides or translates for our family (family/PLAN.md, feature 1).
+class FamilyInterfaceTest < ActionDispatch::IntegrationTest
+  setup do
+    sign_in @user = users(:family_admin)
+  end
+
+  test "the menus have no budgets or goals" do
+    get root_url
+
+    assert_response :success
+    assert_select "nav a[href=?]", transactions_path
+    [ budgets_path, plan_path, goals_path ].each { |path| assert_select "nav a[href=?]", path, count: 0 }
+  end
+
+  test "the reports page shows no budget card while no budget is set up" do
+    @user.family.budgets.destroy_all
+
+    get reports_url(period_type: :monthly)
+
+    assert_response :success
+    assert_select "h3", text: I18n.t("reports.summary.total_income")
+    assert_select "h3", text: I18n.t("reports.summary.budget_performance"), count: 0
+  end
+
+  # Upstream translations load after ours and win, so ours may only fill gaps.
+  test "our Russian strings use the same placeholders as the English ones" do
+    ours = leaves(YAML.load_file(Rails.root.join("config/locales/family/ru.yml")).fetch("ru"))
+
+    assert_not_empty ours
+    ours.each do |key, value|
+      english = I18n.t(key.sub(/\.(one|few|many|other)\z/, ""), locale: :en, default: nil)
+      english = english[:other] if english.is_a?(Hash)
+      allowed = english.to_s.scan(/%\{\w+\}/) + [ "%{count}" ]
+
+      assert_empty value.to_s.scan(/%\{\w+\}/) - allowed, "unknown placeholder in #{key}"
+    end
+  end
+
+  private
+    def leaves(node, path = nil)
+      node.flat_map do |key, value|
+        full = [ path, key ].compact.join(".")
+        value.is_a?(Hash) ? leaves(value, full).to_a : [ [ full, value ] ]
+      end.to_h
+    end
+end

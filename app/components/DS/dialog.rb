@@ -99,7 +99,7 @@ class DS::Dialog < DesignSystemComponent
 
   def dialog_outer_classes
     variant_classes = if responsive?
-      "items-center justify-center lg:items-end lg:justify-end"
+      "items-end justify-center lg:justify-end"
     elsif drawer?
       "items-end justify-end"
     else
@@ -127,6 +127,8 @@ class DS::Dialog < DesignSystemComponent
     class_names(
       "flex flex-col bg-container rounded-xl shadow-border-xs mx-3 lg:mx-0 w-full",
       variant_classes,
+      # On phones a sheet reaches the bottom edge, and only its content clears the home indicator.
+      ("pb-[env(safe-area-inset-bottom)] max-lg:rounded-b-none lg:pb-0" if sheet?),
       content_class
     )
   end
@@ -159,6 +161,11 @@ class DS::Dialog < DesignSystemComponent
 
   def responsive?
     @responsive
+  end
+
+  # Opens from the side on desktop and from the bottom edge on phones.
+  def sheet?
+    drawer? || responsive?
   end
 
   # Shown at every width: responsive dialogs use it as their only close
