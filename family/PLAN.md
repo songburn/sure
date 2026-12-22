@@ -272,20 +272,23 @@ import, which can then load the history in the new shape.
   share of spending each area takes (2026-12-22). Money Lover's export drops its main categories,
   so everything arrived flat. Sure has two levels and already rolls subcategories up in charts and
   reports: no code needed, only the structure. The proposed mapping (77 → 13 groups) is in
-  `family/private/category_groups.json`, waiting for the owner's final approval. Investments
-  become a transfer, not spending (agreed).
+  `family/private/category_groups.json`, settled point by point with the owner. Investments
+  become a transfer, not spending (agreed). `family/private/sure-categories.csv` puts the existing
+  categories under the 13 groups through Sure's own category import (tested locally with all 77
+  names, twice in a row); it merges and moves no operations, that waits for the final import.
 - Trips and categories (owner, 2026-12-22): «food on trips» and «transport on trips» existed only
   for lack of a trip mode, so they go into the ordinary categories, and a trip is a separate mark
   on operations of any category. Analysis must show what each trip cost. At the final import, mark
   operations from the old travel categories first, or the information is lost; their dates group
   into past trips. There is only one «Жилье» in Money Lover, under travel, so all of
   its rows are trips.
-- Bikes stay two categories: renting one is transport, buying bikes and gear is sport. Some
-  purchases sit in the rental category; the exceptions are listed in the private mapping file.
+- Bikes: the two old categories are mixed up, so the split is by amount. Under 60 zł is «Аренда
+  авто и велосипедов» (transport), the rest is bikes and gear (sport).
 - «Кэмпинг» holds gear, not places to stay, so it goes under leisure, not trips.
-- Proposed, not agreed yet: search words for a category («парикмахерская» finds «Услуги»). The
+- Declined for now (2026-12-22): search words for a category («парикмахерская» finds «Услуги»). The
   pickers filter by name only. Needs a text column on `categories`, a field in the category form
   and the words added to `data-filter-name` in the pickers. The old Money Lover names can fill it.
+  Until then a longer name does the job («Услуги: парикмахерская, ногти»).
 - Tags: not happy with them as they are; ask what exactly before designing.
 - A name has to be typed for every operation entered by hand: make it optional.
 
