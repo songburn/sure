@@ -196,8 +196,9 @@ the owner confirmed the balance on 2026-12-22. The preset must create the accoun
 date before the first entry (or call that method after import); worth an upstream PR.
 
 Until the final import the owner records in both apps (2026-12-22), so nothing is lost from Money
-Lover. The final export will therefore contain payments that Sure already has: the import needs a
-cut-off date or a duplicate check against the entries recorded in Sure.
+Lover. **Final import (owner's decision, 2026-12-22):** delete the operations in Sure and load
+everything again from Money Lover, so no duplicate check is needed. Before deleting: a backup, a
+fresh export checked against Sure for entries that exist only there, and the owner's explicit go.
 
 - Reuse: CSV import flow and mappings; `RuleImport`.
 - Build: a Money Lover preset (columns, date/number format, signs, wallets → accounts, events →
@@ -249,6 +250,15 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `config/routes.rb` | one line: `resources :quick_entries, only: :create` in `api/v1` (feature 4) |
 | `.github/workflows/family-image.yml` | a new file, but in an upstream folder: GitHub reads workflows only from there |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
+
+## Owner's complaints to work on
+
+Collected 2026-12-22; the owner wants the other features first. Settle them before the final
+import, which can then load the history in the new shape.
+
+- Categories are somewhat chaotic: tidy the list and its grouping.
+- Tags: not happy with them as they are; ask what exactly before designing.
+- A name has to be typed for every operation entered by hand: make it optional.
 
 ## Open questions
 
