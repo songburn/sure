@@ -174,7 +174,9 @@ Each entry: what to reuse, what to build, open points.
   passed 2026-12-22, and the owner has built the automation on the iPhone. The owner finds 45 actions too heavy: the feature 4 endpoint should take the
   raw Wallet text and default date and account, so the shortcut is one request.
 - Short shortcut «Sure Pay» (2026-12-22): 6 actions, of which 3 hold the keys, one request, one
-  notification with the server's `message`. Built and signed; not yet tested on the iPhone.
+  notification with the server's `message` and no title (iOS already shows the shortcut's name).
+  On the owner's iPhone the keys and the request work (2026-12-22), and the Wallet automation
+  calls it; the first real payment through it is still to be confirmed.
 
 ### 9. Import from Money Lover
 
@@ -192,6 +194,10 @@ everything before that date was cut off. `Account#ensure_opening_anchor_precedes
 exists but CSV import does not call it. Fixed on the trial account by moving its opening date;
 the owner confirmed the balance on 2026-12-22. The preset must create the account with its opening
 date before the first entry (or call that method after import); worth an upstream PR.
+
+Until the final import the owner records in both apps (2026-12-22), so nothing is lost from Money
+Lover. The final export will therefore contain payments that Sure already has: the import needs a
+cut-off date or a duplicate check against the entries recorded in Sure.
 
 - Reuse: CSV import flow and mappings; `RuleImport`.
 - Build: a Money Lover preset (columns, date/number format, signs, wallets → accounts, events →
