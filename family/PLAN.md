@@ -147,8 +147,9 @@ Each entry: what to reuse, what to build, open points.
   rules. The shortcut is generated from a script and signed with `shortcuts sign`; the
   automation is made by hand on the iPhone. Pitfalls found: the API reads `amount` with `to_f`
   (send a dot, a comma drops the cents); Shortcuts' Calculate reads "12.50" as 12 in a Russian
-  locale; euro payments are converted at a fixed × 4.36 as in Money Lover (feature 2 replaces
-  this with the NBP rate).
+  locale; foreign payments go in their own currency (€/$/£ from the Wallet text). Live test
+  passed 2026-12-22. The owner finds 45 actions too heavy: the feature 4 endpoint should take the
+  raw Wallet text and default date and account, so the shortcut is one request.
 
 ### 9. Import from Money Lover
 
