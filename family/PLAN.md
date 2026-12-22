@@ -14,7 +14,8 @@ Last updated: 2026-12-22.
 - **Reuse first.** Before each feature, check Sure and its open PRs; take what exists.
 - **Fork-only files** live under `family/` (docs, deploy files) and in new files elsewhere.
 - **Russian UI**, Sure's design language, mobile web fully usable.
-- **One feature at a time.** After each feature the owner reviews it; only then the next one.
+- **One feature at a time.** Before starting one, go through its scope with the owner and get a
+  yes: this plan may lag behind what the owner now wants. After it the owner reviews the result.
 - **No push** without the owner's approval; design changes need a screenshot and an explicit OK.
 - Commit messages and docs in English.
 
