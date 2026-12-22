@@ -196,6 +196,8 @@ class RuleImport < Import
       end
 
       rule.active = row.active || false
+      # The file has no column for this. A rule already here keeps its own setting.
+      rule.apply_immediately = true if rule.new_record?
       rule.effective_date = parse_date(row.effective_date)
       # A file without the group column leaves the rule's group as it is.
       rule.rule_group = find_or_create_rule_group(row.rule_group) unless row.rule_group.nil?

@@ -25,6 +25,7 @@ class RulesController < ApplicationController
   def new
     @rule = Current.family.rules.build(
       resource_type: params[:resource_type].presence_in(Rule::SUPPORTED_RESOURCE_TYPES) || "transaction",
+      apply_immediately: true
     )
 
     if params[:name].present?

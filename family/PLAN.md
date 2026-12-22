@@ -150,11 +150,14 @@ Each entry: what to reuse, what to build, open points.
 - Reuse: rules, `apply_immediately`, the category-rule CTA.
 - Build: default `apply_immediately` on for new rules; CTA proposes a shortened substring
   (merchant-like part of the name) and lets the user edit it; translations.
-- Rules from history (agreed 2026-12-22): one rule per category, «name contains any of» short
-  merchant words, drafted in `family/private/category_rules.json`; the owner approves the list
-  first. Loaded with `RuleImport`, which cannot switch on «apply immediately», so the default
-  above has to cover imported rules. Set `effective_date`, or the run after each sync also
-  goes over the old operations.
+- Done 2026-12-22 (branch `feature/instant-rules`): rules from the form, the categorize wizard and
+  `RuleImport` start with «apply immediately» on. An existing rule keeps its setting on a new
+  import, so load the owner's file only after the NAS runs this version.
+- Rules from history (list approved by the owner): one rule per category, «name contains any of»
+  short merchant words, 11 rules in `family/private/sure-rules.csv` (source
+  `category_rules.json`). They start on 2026-12-22, so the history stays as it is. A category
+  set by hand is locked and rules leave it alone.
+- Not done: the shortened substring in the «create a rule?» prompt.
 
 ### 4. Apple Shortcuts endpoint
 
@@ -265,6 +268,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/layouts/settings.html.erb` | the same sticky top bar (feature 1) |
 | `app/components/DS/dialog.{rb,html.erb}` | on phones a sheet reaches the bottom edge (feature 1) |
 | `app/views/reports/_summary_dashboard.html.erb`, `app/controllers/reports_controller.rb` | no budget card for a month without a budget (feature 1) |
+| `app/controllers/rules_controller.rb`, `app/models/rule.rb`, `app/models/rule_import.rb` | one line each: new rules apply immediately (feature 3) |
 | `test/controllers/budgets_controller_test.rb` | one assertion about the budgets menu entry removed (feature 1) |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
 
@@ -289,6 +293,9 @@ import, which can then load the history in the new shape.
   its rows are trips.
 - Bikes: the two old categories are mixed up, so the split is by amount. Under 60 zł is «Аренда
   авто и велосипедов» (transport), the rest is bikes and gear (sport).
+- Food has a third kind between groceries and cafés, «Перекусы и пекарни» (bakeries, takeaway).
+  Convenience shops stay in groceries; the owner moves single payments by hand. Older operations carry no
+  merchant, so only those since May 2026 can be split.
 - «Кэмпинг» holds gear, not places to stay, so it goes under leisure, not trips.
 - Declined for now (2026-12-22): search words for a category («парикмахерская» finds «Услуги»). The
   pickers filter by name only. Needs a text column on `categories`, a field in the category form
