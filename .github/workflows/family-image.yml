@@ -1,0 +1,125 @@
+# The fork's own image for the NAS (family/PLAN.md, "Deployment"): tests, then
+# ghcr.io/<owner>/sure for amd64. The upstream publish.yml stays disabled in the fork's Actions
+# settings: it would build every push a second time, for two platforms.
+name: Family image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    # Skip what the running app does not use. family/deploy reaches the NAS by git pull; the
+    # onboarding guide is shown in the app (Settings::GuidesController). The last match wins.
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!charts/**'
+      - '!desktop/**'
+      - '!docs/**'
+      - '!family/**'
+      - '!mobile/**'
+      - 'docs/onboarding/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: family-image
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        shard: [1, 2]
+    env:
+      PLAID_CLIENT_ID: foo
+      PLAID_SECRET: bar
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432 # pipelock:ignore
+      REDIS_URL: redis://localhost:6379
+      RAILS_ENV: test
+    services:
+      # The same major versions as family/deploy/compose.yml.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=3
+    steps:
+      - run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips postgresql-client libpq-dev
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+      - run: bin/rails db:create db:schema:load
+      - name: Tests
+        env:
+          SHARD: ${{ strategy.job-index }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          # The files a plain `bin/rails test` runs, split between the jobs (as in upstream ci.yml).
+          mapfile -t files < <(find test -name '*_test.rb' -not -path 'test/system/*' -not -path 'test/dummy/*' -not -path 'test/fixtures/*' \
+            | LC_ALL=C sort | awk -v n="$SHARDS" -v i="$SHARD" '(NR - 1) % n == i')
+          [ "${#files[@]}" -gt 0 ]
+          bin/rails test:prepare
+          bin/rails test "${files[@]}"
+
+  image:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      # <upstream stable tag>.<run number>, e.g. 2026.12.9.14. sure-backup records it as the image
+      # tag to restore with, so the version inside the image and the tag must be the same.
+      - name: Version
+        id: version
+        run: |
+          git fetch --quiet --filter=blob:none https://github.com/we-promise/sure.git '+refs/tags/v20*:refs/tags/v20*'
+          base="$(git describe --tags --abbrev=0 --match 'v20*' --exclude '*-*')"
+          version="${base#v}.${GITHUB_RUN_NUMBER}"
+          printf '%s\n' "$version" > .sure-version
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd # v4.0.0
+      - uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 # v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7.1.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: BUILD_COMMIT_SHA=${{ github.sha }}
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }}
+            ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.licenses=AGPL-3.0
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

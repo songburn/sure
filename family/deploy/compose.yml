@@ -10,7 +10,9 @@ name: family-budget
 
 x-db-image: &db_image postgres:18
 
-x-sure-image: &sure_image ghcr.io/we-promise/sure:${SURE_IMAGE_TAG:-2026.12.9}
+# The fork's own image, built from main by .github/workflows/family-image.yml. Set SURE_IMAGE
+# in .env only to hold or roll back a version.
+x-sure-image: &sure_image ${SURE_IMAGE:-ghcr.io/songburn/sure:latest}
 
 x-db-env: &db_env
   POSTGRES_USER: ${POSTGRES_USER:-sure_user}
@@ -92,6 +94,8 @@ services:
     dns:
       - 1.1.1.1
       - 8.8.8.8
+    # Sidekiq needs up to 25 s to hand running jobs back to the queue; Docker's default is 10.
+    stop_grace_period: 40s
     # Raise for a very large first import, then lower again.
     mem_limit: 768m
     networks:
@@ -207,6 +211,8 @@ services:
       BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-30 3 * * *}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
       INSTANCE_ID: ${INSTANCE_ID:-family-budget}
+      # Recorded in each backup as the image to restore with.
+      SURE_IMAGE_REPO: ghcr.io/songburn/sure
     depends_on:
       db:
         condition: service_healthy

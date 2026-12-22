@@ -28,8 +28,8 @@ Last updated: 2026-12-22.
 The fork is public (decided 2026-12-21). Nothing personal goes into it: no exports or bank files
 (`family/.gitignore` blocks `private/`, CSV, XLSX), no `.env`, no real domain, paths or names.
 Commits use the GitHub noreply address (repo-local `user.email`). Never press GitHub's
-«Sync fork»: it would pull upstream's alpha `main`. Actions stay disabled until our own image
-workflow exists.
+«Sync fork»: it would pull upstream's alpha `main`. In the Actions settings the upstream workflow
+«Publish Docker image» stays disabled: it would build every push a second time.
 
 - `main` is the fork. It starts at upstream's stable tag **v2026.12.9**
   (image `ghcr.io/we-promise/sure:2026.12.9`, the same digest as `:stable` on 2026-12-20).
@@ -62,8 +62,12 @@ the test cluster in `tmp/testdb` (git-ignored).
   before `/up` answered.
 - Onboarding «Closed» also blocks sign-up by invitation (`RegistrationsController#ensure_signup_open`),
   so it is closed only after every family member has joined.
-- Phase 2 (from the first feature on): our own image built by GitHub Actions to
-  `ghcr.io/songburn/sure` (public, so the NAS pulls without a login).
+- Phase 2 (prepared 2026-12-22, not yet running on the NAS): our own image, built by
+  `.github/workflows/family-image.yml` on a push to `main` after the tests, to
+  `ghcr.io/songburn/sure` (public, so the NAS pulls without a login). The NAS updates itself with
+  [`family/deploy/update.sh`](deploy/README.md#updating) every 15 minutes, modelled on Shorts
+  Editor (owner's choice). Added for Sure: a backup before each update, because a new version may
+  migrate the database.
 - Memory budget: web ≈ 350 MB, worker ≈ 300 MB, Postgres ≤ 512 MB, Redis ≤ 128 MB, all with
   `mem_limit`; no AI threads.
 - Backups: `sure-backup` daily on the NAS (consistent dump, short-term undo) plus an
@@ -235,6 +239,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | File | Why |
 | --- | --- |
 | `config/routes.rb` | one line: `resources :quick_entries, only: :create` in `api/v1` (feature 4) |
+| `.github/workflows/family-image.yml` | a new file, but in an upstream folder: GitHub reads workflows only from there |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
 
 ## Open questions

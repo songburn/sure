@@ -1,18 +1,18 @@
 # Deploying the family budget on the Synology NAS
 
-Phase 1: the stock upstream Sure image (`ghcr.io/we-promise/sure:2026.12.9`), reachable on your
-own domain through an existing Cloudflare Tunnel and Cloudflare Access.
+The fork's own image (`ghcr.io/songburn/sure`), reachable on your own domain through an existing
+Cloudflare Tunnel and Cloudflare Access. New versions arrive by themselves, see
+[Updating](#updating).
 
 Real names stay out of this public repo. Below, `budget.example.com` stands for your domain,
 `<folder>` for the compose folder on the NAS (e.g. under `/volume1/docker/`) and `<nas>` for its
 SSH address; the real values live only in `.env` on the NAS.
-The fork's own image replaces it once the first feature lands (see [`../PLAN.md`](../PLAN.md)).
 
 ## What runs
 
 | Service | Image | Memory limit | Notes |
 | --- | --- | --- | --- |
-| `web` | `ghcr.io/we-promise/sure` | 768 MB | Puma 1×3, published on `127.0.0.1:8791` only |
+| `web` | `ghcr.io/songburn/sure` | 768 MB | Puma 1×3, published on `127.0.0.1:8791` only |
 | `worker` | same | 768 MB | Sidekiq, 2 threads + 1 idle AI thread |
 | `db` | `postgres:18` | 512 MB | `shared_buffers=128MB`, 40 connections |
 | `redis` | `redis:7-alpine` | 128 MB | `maxmemory 96mb`, `noeviction` |
@@ -25,7 +25,8 @@ backups go to `./backups` in the compose folder.
 
 ## 1. Files on the NAS
 
-Folder: `<folder>`, holding `compose.yml` (from this folder) and `.env`.
+Folder: `<folder>`, holding `compose.yml` (from this folder), `.env`, `backups/` and later `repo/`,
+the clone that updates come from.
 
 From the Mac, in the repo folder (Synology needs the legacy protocol, hence `-O`):
 
@@ -42,7 +43,6 @@ umask 077
 {
   echo "SECRET_KEY_BASE=$(openssl rand -hex 64)"
   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
-  echo "SURE_IMAGE_TAG=2026.12.9"
   echo "PORT=8791"
   echo "ONBOARDING_STATE=open"
   echo "APP_DOMAIN=budget.example.com"
@@ -176,14 +176,63 @@ Restore from R2 onto a new machine: copy back with
 
 ## Updating
 
-Only to a stable tag checked for this setup. Take a backup first:
+A push to `main` runs the tests and builds `ghcr.io/songburn/sure:latest` for amd64
+(`.github/workflows/family-image.yml`), tagged also with its version `<upstream tag>.<build>`
+(e.g. `2026.12.9.14`) and `sha-<commit>`. `update.sh` brings it to the NAS: DSM Task Scheduler
+runs it every 15 minutes as root. It
+
+1. pulls the clone and copies a changed `compose.yml` to `<folder>` (never edit that copy);
+2. pulls the image;
+3. if something changed and no background job (import, sync) is running: makes a backup, replaces
+   the containers and waits until the app answers. Without a backup it does not update.
+
+The app is away for a minute or more while it restarts; an Apple Pay payment made in that moment
+is not recorded. The log is `<folder>/update.log`; a failure ends with a non-zero exit code, so DSM
+can e-mail about it.
+
+### Setting it up
+
+On the NAS, as the normal user (the fork is public, no key needed; only this folder of it is
+checked out):
 
 ```bash
 cd <folder>
-sudo docker compose run --rm backup create
-# set SURE_IMAGE_TAG in .env to the new tag
-sudo docker compose pull && sudo docker compose up -d
+git clone --depth 1 --filter=blob:none --sparse -c core.fileMode=false https://github.com/songburn/sure.git repo
+git -C repo sparse-checkout set family/deploy
 ```
 
-Rollback: `sudo docker compose run --rm backup restore latest` with the previous tag
-(see upstream `docs/hosting/docker.md`, "Roll back an upgrade").
+First run by hand:
+
+```bash
+sudo bash <folder>/repo/family/deploy/update.sh --now
+```
+
+Then DSM → Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script: user
+`root`, every day, every 15 minutes, e-mail only on abnormal termination, command
+
+```
+bash <folder>/repo/family/deploy/update.sh
+```
+
+If the pull says `unauthorized` or `denied`, the package is still private: GitHub → Packages →
+`sure` → Package settings → Change visibility → Public.
+
+### Rolling back
+
+A newer version may have changed the database, so go back to the old image together with the
+backup made right before the update.
+
+1. Disable the task in DSM.
+2. `sudo docker compose run --rm backup list`: pick the backup in the old version's folder.
+3. Set `SURE_IMAGE=ghcr.io/songburn/sure:<old version>` in `.env`.
+4. Stop the app, restore, start:
+
+```bash
+cd <folder>
+sudo docker compose stop web worker
+sudo docker compose run --rm backup restore <version/name>
+sudo docker compose --profile backup up -d
+```
+
+Everything entered after that backup is lost. When a fixed version is out, empty `SURE_IMAGE` and
+enable the task again.
