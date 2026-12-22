@@ -62,7 +62,7 @@ the test cluster in `tmp/testdb` (git-ignored).
   before `/up` answered.
 - Onboarding «Closed» also blocks sign-up by invitation (`RegistrationsController#ensure_signup_open`),
   so it is closed only after every family member has joined.
-- Phase 2 (prepared 2026-12-22, not yet running on the NAS): our own image, built by
+- Phase 2 (running on the NAS since 2026-12-22, first version `2026.12.9.1`): our own image, built by
   `.github/workflows/family-image.yml` on a push to `main` after the tests, to
   `ghcr.io/songburn/sure` (public, so the NAS pulls without a login). The NAS updates itself with
   [`family/deploy/update.sh`](deploy/README.md#updating) every 15 minutes, modelled on Shorts
@@ -173,6 +173,8 @@ Each entry: what to reuse, what to build, open points.
   locale; foreign payments go in their own currency (€/$/£ from the Wallet text). Live test
   passed 2026-12-22, and the owner has built the automation on the iPhone. The owner finds 45 actions too heavy: the feature 4 endpoint should take the
   raw Wallet text and default date and account, so the shortcut is one request.
+- Short shortcut «Sure Pay» (2026-12-22): 6 actions, of which 3 hold the keys, one request, one
+  notification with the server's `message`. Built and signed; not yet tested on the iPhone.
 
 ### 9. Import from Money Lover
 
