@@ -282,6 +282,10 @@ import, which can then load the history in the new shape.
   its rows are trips.
 - Bikes stay two categories: renting one is transport, buying bikes and gear is sport. Some
   purchases sit in the rental category; the exceptions are listed in the private mapping file.
+- «Кэмпинг» holds gear, not places to stay, so it goes under leisure, not trips.
+- Proposed, not agreed yet: search words for a category («парикмахерская» finds «Услуги»). The
+  pickers filter by name only. Needs a text column on `categories`, a field in the category form
+  and the words added to `data-filter-name` in the pickers. The old Money Lover names can fill it.
 - Tags: not happy with them as they are; ask what exactly before designing.
 - A name has to be typed for every operation entered by hand: make it optional.
 
