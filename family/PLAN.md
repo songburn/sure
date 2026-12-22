@@ -216,6 +216,8 @@ Lover. **Final import (owner's decision, 2026-12-22):** delete the operations in
 everything again from Money Lover, so no duplicate check is needed. Before deleting: a backup, a
 fresh export checked against Sure for entries that exist only there, and the owner's explicit go.
 
+- Wrong amounts found in the history are listed in `family/private/import_corrections.json`. Apply
+  a correction only if the fresh export still has the wrong amount and the owner has confirmed it.
 - Reuse: CSV import flow and mappings; `RuleImport`.
 - Build: a Money Lover preset (columns, date/number format, signs, wallets → accounts, events →
   trips/tags) and a «merchant → category» rule generator from history (needs the export file).
