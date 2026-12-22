@@ -7,20 +7,9 @@
     </p>
   </div>
   <div class="flex items-center gap-2">
-    <%= render DS::Button.new(
-      text: t("transactions.show.mark_recurring"),
-      variant: "outline",
-      icon: "repeat",
-      href: @mark_recurring_href,
-      method: :post,
-      frame: "_top",
-      disabled: @mark_recurring_disabled,
-      title: @mark_recurring_title,
-      class: @mark_recurring_button_class
-    ) %>
-
-    <%# The declare dialog is part of the preview-gated bills surface, so the
-        action only appears for someone who has opted into it. %>
+    <%# One action for one job: the dialog does all that the one-click button does and asks for
+        the type, schedule and automatic recording. It belongs to the preview-gated bills, so
+        without them the button stays. %>
     <% if preview_features_enabled? %>
       <%# A link, not DS::Button: button_to POSTs, and the dialog is GET only. %>
       <%= render DS::Link.new(
@@ -29,6 +18,18 @@
         icon: "receipt",
         href: new_recurring_transaction_path(entry_id: entry.id),
         frame: :modal
+      ) %>
+    <% else %>
+      <%= render DS::Button.new(
+        text: t("transactions.show.mark_recurring"),
+        variant: "outline",
+        icon: "repeat",
+        href: @mark_recurring_href,
+        method: :post,
+        frame: "_top",
+        disabled: @mark_recurring_disabled,
+        title: @mark_recurring_title,
+        class: @mark_recurring_button_class
       ) %>
     <% end %>
   </div>

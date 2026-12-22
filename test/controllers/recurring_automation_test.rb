@@ -39,4 +39,53 @@ class RecurringAutomationTest < ActionDispatch::IntegrationTest
     assert_not bill.reload.auto_record? || bill.remind
     assert_equal [ "NFLX" ], bill.matcher_hints["name_aliases"]
   end
+
+  test "a subscription is recorded automatically unless switched off" do
+    subscribe = ->(name, **attrs) do
+      post recurring_transactions_path, params: { recurring_transaction: {
+        name: name, amount: "10", account_id: accounts(:depository).id, first_due_on: Date.current.iso8601,
+        frequency_preset: "monthly", bill_type: "subscription", **attrs
+      } }
+      @family.recurring_transactions.find_by!(name: name)
+    end
+
+    assert subscribe.("Music").auto_record?
+    assert_not subscribe.("Films", auto_record: "0").auto_record?
+    assert_not subscribe.("Rent", bill_type: "bill").auto_record?
+  end
+
+  test "becoming a subscription switches recording on, and switched off it stays off" do
+    bill = recurring_transactions(:netflix_subscription)
+    bill.update_columns(bill_type: "bill", status: "active", matcher_hints: {})
+
+    bill.reload.update!(bill_type: "subscription")
+    assert bill.auto_record?
+
+    patch recurring_transaction_path(bill), params: { recurring_transaction: { auto_record: "0" } }
+    bill = RecurringTransaction.find(bill.id)
+    bill.update!(notes: "Family plan")
+    bill.update!(status: "inactive")
+    bill.update!(status: "active")
+    assert_not bill.auto_record?
+  end
+
+  test "a suggested subscription is recorded once confirmed" do
+    bill = recurring_transactions(:netflix_subscription)
+    bill.update_columns(bill_type: "subscription", status: "suggested", matcher_hints: {})
+
+    post confirm_recurring_transaction_path(bill)
+    assert bill.reload.auto_record?
+  end
+
+  test "the operation window offers one way to create a bill" do
+    entry = entries(:transaction)
+
+    get transaction_path(entry)
+    assert_select "a[href=?]", new_recurring_transaction_path(entry_id: entry.id)
+    assert_select "form[action=?]", mark_as_recurring_transaction_path(entry.transaction), count: 0
+
+    @user.update!(preferences: @user.preferences.merge("preview_features_enabled" => false))
+    get transaction_path(entry)
+    assert_select "form[action=?]", mark_as_recurring_transaction_path(entry.transaction)
+  end
 end

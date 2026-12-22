@@ -230,8 +230,9 @@ Steps 2 and 3 are one command (approved and built 2026-12-22): `family_history:p
 change and saves nothing, `family_history:apply` carries it out (`Family::HistoryCorrection`,
 `family/deploy/README.md`, «Correcting the history»). The plan it reads is
 `family/private/history.json`. Rules and bills follow a merged category. Tried on a copy of the
-history: 5,288 operations, none lost or left without a category. Remove the class, the task, its
-texts and tests once the owner has run it.
+history: 5,288 operations, none lost or left without a category. The owner ran it on the NAS on
+2026-12-22. Remove the class, the task, its
+texts and tests once the owner has looked through the result.
 
 Not needed any more: a Money Lover preset for the CSV import.
 
@@ -253,8 +254,15 @@ separate one is built. Built the same day:
   with notifications on. It names the bill, the amount and the date. Needs the VAPID keys on the
   NAS (`family/deploy/README.md`, «Phone notifications»).
 - Both run in `RecurringAutomationJob`, daily at 7:30 UTC, and are stored in existing columns
-  (`matcher_hints`, `notify_days_before`): no migration.
+  (`matcher_hints`, `notify_days_before`): no schema change.
 - A new bill can be created as a subscription right away (upstream: only after saving).
+- Automatic recording is on by default for subscriptions (owner, 2026-12-22): for a new one, for a
+  bill turned into a subscription and for a confirmed suggestion. Once switched off it stays off.
+  Rent and other bills start without it. A migration switched it on for the active subscriptions
+  that have an account; it writes nothing from the past.
+- The operation window has one button for all this, «Регулярный платёж → Создать». Upstream
+  shows «Отметить как регулярную» beside it, which made the same bill in one tap without asking for the
+  type, schedule or recording. That button stays only for users without preview features.
 
 ### 7. Trip mode
 
@@ -324,6 +332,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/models/recurring_transaction.rb` | one line: includes `Automation` (feature 5) |
 | `app/models/recurring_transaction/{declared_bill,identifier,price_change_detector}.rb` | a new bill takes a type and the two switches; detection leaves automatically recorded bills alone (feature 5) |
 | `app/controllers/recurring_transactions_controller.rb`, `app/views/recurring_transactions/_form.html.erb`, `app/helpers/bills_helper.rb` | the switches and the type in the form, a note in the list (feature 5) |
+| `app/views/transactions/_mark_recurring.html.erb`, `config/locales/views/transactions/ru.yml` | one button instead of two, and three shorter texts for it (feature 5) |
 | `app/models/web_push/client.rb`, `app/views/pwa/service-worker.js` | a longer lifetime for reminders; a tap opens `/bills` (feature 5) |
 | `config/schedule.yml` | one entry: `recurring_automation` (feature 5) |
 | `test/javascript/web_push_service_worker_test.mjs` | one test for the same link (feature 5) |

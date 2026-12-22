@@ -327,8 +327,8 @@ ru:
       keep_both: Нет, оставить обе
       loan_payment: Платеж по кредиту
       mark_recurring: Отметить как регулярную
-      mark_recurring_subtitle: Отслеживайте это как регулярную операцию. Разница в сумме автоматически рассчитывается на основе последних 6 месяцев аналогичных операций.
-      mark_recurring_title: Регулярная операция
+      mark_recurring_subtitle: Подписка, аренда или другой платёж, который повторяется.
+      mark_recurring_title: Регулярный платёж
       memo: Заметка
       merchant_label: Продавец
       merge_duplicate: Да, объединить их
@@ -360,7 +360,7 @@ ru:
       transfer_matcher_description: Свяжите эту операцию с ее аналогом на другом счете.
       transfer_or_debt_payment: Перевод или платеж по долгу?
       uncategorized: "(без категории)"
-      create_bill: Создать регулярный платёж
+      create_bill: Создать
       applied_to_title: Платежи, оплаченные этой операцией
       applied_to_detail: '%{amount} в счёт платежа со сроком %{date}'
       applied_to_unreviewed: Требует проверки

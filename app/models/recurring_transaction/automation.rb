@@ -2,7 +2,7 @@ class RecurringTransaction
   # Two switches on a bill (family/PLAN.md, feature 5): write the payment into the ledger on
   # its due date, and send a push a few days before it.
   #
-  # Both live in existing columns, so the fork carries no migration of its own:
+  # Both live in existing columns:
   # `matcher_hints["auto_record_from"]` holds the day recording was switched on, and
   # `notify_days_before` is how long before the due date to remind.
   module Automation
@@ -11,6 +11,7 @@ class RecurringTransaction
     REMIND_DAYS_BEFORE = 7
 
     included do
+      before_validation :auto_record_new_subscription
       before_validation :default_account_for_auto_record, if: :auto_record?
       validate :auto_record_possible, if: :auto_record?
       before_save :restart_auto_record, if: -> { auto_record? && status_changed?(to: "active") }
@@ -26,6 +27,7 @@ class RecurringTransaction
     alias_method :auto_record?, :auto_record
 
     def auto_record=(value)
+      @auto_record_chosen = !value.nil?
       hints = matcher_hints.to_h.except("auto_record_from")
       if ActiveModel::Type::Boolean.new.cast(value)
         hints["auto_record_from"] = matcher_hints.to_h["auto_record_from"] || Date.current.iso8601
@@ -49,6 +51,15 @@ class RecurringTransaction
     end
 
     private
+      # A subscription is charged to a card on file and nothing else reports it, so recording is
+      # on from the start. Only then: once switched off, it stays off.
+      def auto_record_new_subscription
+        return if @auto_record_chosen || auto_record? || !(active? && typed_subscription?) || destination_account_id
+        return unless new_record? || bill_type_changed? || status_was == "suggested"
+
+        self.auto_record = true if account || Current.user&.default_account_for_transactions
+      end
+
       # "Any account" is fine for matching a payment, but a new one has to go somewhere.
       def default_account_for_auto_record
         self.account ||= Current.user&.default_account_for_transactions

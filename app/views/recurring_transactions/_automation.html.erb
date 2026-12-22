@@ -1,11 +1,11 @@
 <%# locals: (f:) %>
-<div class="space-y-4">
+<div class="space-y-4" data-controller="auto-record-default" data-auto-record-default-type-field-value="<%= f.field_name(:bill_type) %>">
   <div class="flex items-start justify-between gap-4">
     <div>
       <p class="text-sm font-medium text-primary"><%= t("recurring_automation.form.auto_record") %></p>
       <p class="text-xs text-secondary"><%= t("recurring_automation.form.auto_record_hint") %></p>
     </div>
-    <%= f.toggle :auto_record %>
+    <%= f.toggle :auto_record, data: { auto_record_default_target: "toggle", action: "auto-record-default#choose" } %>
   </div>
 
   <div class="flex items-start justify-between gap-4">
