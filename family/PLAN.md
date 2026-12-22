@@ -150,6 +150,11 @@ Each entry: what to reuse, what to build, open points.
 - Reuse: rules, `apply_immediately`, the category-rule CTA.
 - Build: default `apply_immediately` on for new rules; CTA proposes a shortened substring
   (merchant-like part of the name) and lets the user edit it; translations.
+- Rules from history (agreed 2026-12-22): one rule per category, «name contains any of» short
+  merchant words, drafted in `family/private/category_rules.json`; the owner approves the list
+  first. Loaded with `RuleImport`, which cannot switch on «apply immediately», so the default
+  above has to cover imported rules. Set `effective_date`, or the run after each sync also
+  goes over the old operations.
 
 ### 4. Apple Shortcuts endpoint
 
