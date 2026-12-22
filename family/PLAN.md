@@ -142,6 +142,13 @@ Each entry: what to reuse, what to build, open points.
   from `GET /api/v1/categories?per_page=100` (max 100 per page), account id fixed, amount sent
   with `nature: expense`, rules marked «apply immediately» run on it (`apply_immediate_rules_later`).
   The fork endpoint is built only for what this pass shows missing (category by name, defaults).
+- What the owner actually uses (2026-12-22): no questions at all. A Wallet «Транзакция»
+  automation fires on each Apple Pay payment and passes amount and merchant; category comes from
+  rules. The shortcut is generated from a script and signed with `shortcuts sign`; the
+  automation is made by hand on the iPhone. Pitfalls found: the API reads `amount` with `to_f`
+  (send a dot, a comma drops the cents); Shortcuts' Calculate reads "12.50" as 12 in a Russian
+  locale; euro payments are converted at a fixed × 4.36 as in Money Lover (feature 2 replaces
+  this with the NBP rate).
 
 ### 9. Import from Money Lover
 
