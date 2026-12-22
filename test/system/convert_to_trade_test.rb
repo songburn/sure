@@ -19,7 +19,7 @@ class ConvertToTradeTest < ApplicationSystemTestCase
   # that form, so Cancel on a filled-in dialog created the trade.
   test "cancel closes a filled-in convert dialog without converting" do
     visit transaction_path(@entry)
-    find("summary", text: /#{I18n.t("transactions.show.settings")}/i).click
+    find("summary", text: /#{I18n.t("transactions.window.more")}/i).click
     click_on I18n.t("transactions.show.convert")
 
     conversion_form = "form[action='#{create_trade_from_transaction_transaction_path(@entry.entryable)}']"

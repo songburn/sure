@@ -1,0 +1,15 @@
+<%# locals: (transaction:, can_upload:, can_delete:) %>
+<%= render DS::Disclosure.new(variant: :inline) do |disclosure| %>
+  <% disclosure.with_summary_content do %>
+    <div class="flex items-center justify-between p-3 text-sm text-primary">
+      <span>
+        <%= t("transactions.show.attachments") %>
+        <% if transaction.attachments.any? %>
+          <span class="text-secondary"><%= transaction.attachments.size %></span>
+        <% end %>
+      </span>
+      <%= icon "chevron-down", class: "[details[open]>summary_&]:rotate-180 motion-safe:transition-transform motion-safe:duration-150" %>
+    </div>
+  <% end %>
+  <%= render "transactions/attachments", transaction: transaction, can_upload: can_upload, can_delete: can_delete %>
+<% end %>

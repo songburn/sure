@@ -1,0 +1,16 @@
+<%# locals: (entry:, can_annotate:) %>
+<%= styled_form_with model: entry,
+      url: transaction_path(entry),
+      data: { controller: "auto-submit-form" } do |f| %>
+  <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
+  <%= f.fields_for :entryable do |ef| %>
+    <%= render DS::TagSelect.new(
+          form: ef,
+          tags: Current.family.tags.alphabetically,
+          selected_ids: ef.object.tag_ids,
+          disabled: !can_annotate,
+          auto_submit: true,
+          update_url: tags_transaction_path(entry)
+        ) %>
+  <% end %>
+<% end %>

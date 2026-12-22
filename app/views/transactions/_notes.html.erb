@@ -7,7 +7,7 @@
     <%= f.text_area :notes,
             label: t("transactions.show.note_label"),
             placeholder: t("transactions.show.note_placeholder"),
-            rows: 5,
+            rows: (entry.notes.to_s.length / 40 + 1).clamp(2, 5),
             disabled: !can_annotate,
             "data-auto-submit-form-target": "auto" %>
   <% end %>

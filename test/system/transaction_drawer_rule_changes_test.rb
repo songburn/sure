@@ -39,7 +39,6 @@ class TransactionDrawerRuleChangesTest < ApplicationSystemTestCase
     transaction.update!(tag_ids: [ tags(:one).id, rule_tag.id ])
 
     within "turbo-frame#drawer", visible: :all do
-      find("summary", text: /details/i).click
       find("[data-controller='tag-select'] [data-tag-select-target='button']").click
       find("[data-tag-select-target='option'][data-tag-id='#{tags(:two).id}']").click
     end
@@ -57,7 +56,6 @@ class TransactionDrawerRuleChangesTest < ApplicationSystemTestCase
     open_drawer(entry)
 
     within "turbo-frame#drawer", visible: :all do
-      find("summary", text: /details/i).click
       find("[data-controller='tag-select'] [data-tag-select-target='button']").click
       option = find("[data-tag-select-target='option'][data-tag-id='#{tags(:two).id}']")
       option.click
@@ -82,7 +80,6 @@ class TransactionDrawerRuleChangesTest < ApplicationSystemTestCase
     Rule.stubs(:apply_immediately_later).raises(RuntimeError, "queue down").then.returns(nil)
 
     within "turbo-frame#drawer", visible: :all do
-      find("summary", text: /details/i).click
       find("[data-controller='tag-select'] [data-tag-select-target='button']").click
       option = find("[data-tag-select-target='option'][data-tag-id='#{tags(:two).id}']")
       option.click
@@ -113,7 +110,6 @@ class TransactionDrawerRuleChangesTest < ApplicationSystemTestCase
     @user.sessions.destroy_all
 
     within "turbo-frame#drawer", visible: :all do
-      find("summary", text: /details/i).click
       find("[data-controller='tag-select'] [data-tag-select-target='button']").click
       find("[data-tag-select-target='option'][data-tag-id='#{tags(:two).id}']").click
       wait_for_tag_saves
@@ -136,7 +132,6 @@ class TransactionDrawerRuleChangesTest < ApplicationSystemTestCase
     JS
 
     within "turbo-frame#drawer", visible: :all do
-      find("summary", text: /details/i).click
       find("[data-controller='tag-select'] [data-tag-select-target='button']").click
       find("[data-tag-select-target='option'][data-tag-id='#{tags(:two).id}']").click
       wait_for_tag_saves

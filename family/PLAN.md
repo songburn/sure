@@ -4,7 +4,7 @@ A private fork of [Sure](https://github.com/we-promise/sure) (AGPL-3.0) that rep
 for one family: two users, one shared money pot, PLN as the main currency, a home-screen PWA on
 iPhone. This file is the living plan: update it as decisions are made and features land.
 
-Last updated: 2026-12-22.
+Last updated: 2026-12-23.
 
 ## Ground rules
 
@@ -336,7 +336,9 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/models/recurring_transaction.rb` | one line: includes `Automation` (feature 5) |
 | `app/models/recurring_transaction/{declared_bill,identifier,price_change_detector}.rb` | a new bill takes a type and the two switches; detection leaves automatically recorded bills alone (feature 5) |
 | `app/controllers/recurring_transactions_controller.rb`, `app/views/recurring_transactions/_form.html.erb`, `app/helpers/bills_helper.rb` | the switches and the type in the form, a note in the list (feature 5) |
-| `app/views/transactions/_mark_recurring.html.erb`, `config/locales/views/transactions/ru.yml` | one button instead of two, and three shorter texts for it (feature 5) |
+| `app/views/transactions/_mark_recurring.html.erb`, `config/locales/views/transactions/ru.yml` | one button instead of two, shorter texts for it and for «Не учитывать в отчётах» (feature 5, complaints) |
+| `app/views/transactions/show.html.erb`, `app/views/transactions/_notes.html.erb` | the short operation window; on a merge conflict keep ours and port what upstream added (complaints) |
+| `test/system/transaction_drawer_rule_changes_test.rb`, `test/system/convert_to_trade_test.rb` | they open the sections that moved (complaints) |
 | `app/models/web_push/client.rb`, `app/views/pwa/service-worker.js` | a longer lifetime for reminders; a tap opens `/bills` (feature 5) |
 | `config/schedule.yml` | one entry: `recurring_automation` (feature 5) |
 | `test/javascript/web_push_service_worker_test.mjs` | one test for the same link (feature 5) |
@@ -378,12 +380,16 @@ Collected 2026-12-22; the owner wants the other features first.
   Until then a longer name does the job («Услуги: парикмахерская, ногти»).
 - Tags: not happy with them as they are; ask what exactly before designing.
 - A name has to be typed for every operation entered by hand: make it optional.
-- The operation window (the sheet that opens from the bottom on a tap) is overloaded (owner,
-  2026-12-22): cut it down hard and hide what is not used all the time, or at least make it
-  visually smaller. Today it has Overview, Details, Attachments and Settings; Settings alone holds
-  exclude, one-time, split, transfer matcher, convert to trade, create a bill and delete.
-  Proposal to settle with the owner, with a screenshot first: keep name, amount, date, category
-  and notes in sight, move the rest behind one «More», drop what does not fit the account.
+- The operation window (the sheet that opens from the bottom on a tap) was overloaded. Shortened
+  2026-12-23, scope from the owner: name, date, type, amount and category in sight, everything else
+  under one «Ещё», «Удалить» at the bottom.
+  - Tags, notes and files move out of «Ещё» once they hold something. The owner rarely writes
+    notes and uses the merchant only to clarify: Apple Pay puts the shop into the name.
+  - Splitting and matching a transfer are gone from the window; the category menu in the list
+    has both.
+  - «Исключить» is now «Не учитывать в отчётах». «Разовая» did nearly the same (Reports still list
+    it among the biggest expenses), so it shows only where it is already on.
+  - The account, which cannot be changed there, shows only when there are several active ones.
 
 ## Open questions
 

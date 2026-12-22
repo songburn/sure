@@ -321,9 +321,8 @@ ru:
       delete_title: Удалить операцию
       description: Описание
       details: Детали
-      exclude: Исключить
-      exclude_description: Исключённые операции не будут учитываться в расчётах бюджета
-        и отчётах.
+      exclude: Не учитывать в отчётах
+      exclude_description: В списке и в балансе операция останется.
       keep_both: Нет, оставить обе
       loan_payment: Платеж по кредиту
       mark_recurring: Отметить как регулярную
