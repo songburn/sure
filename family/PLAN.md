@@ -219,6 +219,7 @@ fresh export checked against Sure for entries that exist only there, and the own
 
 ### 7. Trip mode
 
+- See also «Trips and categories» in the owner's complaints below: no travel copies of categories.
 - Build: `Trip` model (name, dates, default currency, active flag); while active, new entries
   get the trip and its currency by default; «assign all entries in these dates» button;
   trip report (PLN and trip currency, by category).
@@ -271,8 +272,14 @@ import, which can then load the history in the new shape.
   share of spending each area takes (2026-12-22). Money Lover's export drops its main categories,
   so everything arrived flat. Sure has two levels and already rolls subcategories up in charts and
   reports: no code needed, only the structure. The proposed mapping (77 → 13 groups) is in
-  `family/private/category_groups.json`, waiting for the owner's approval. Investments must
-  become a transfer, not spending.
+  `family/private/category_groups.json`, waiting for the owner's final approval. Investments
+  become a transfer, not spending (agreed).
+- Trips and categories (owner, 2026-12-22): «food on trips» and «transport on trips» existed only
+  for lack of a trip mode, so they go into the ordinary categories, and a trip is a separate mark
+  on operations of any category. Analysis must show what each trip cost. At the final import, mark
+  operations from the old travel categories first, or the information is lost; their dates group
+  into past trips. The export merges two Money Lover categories named «Жилье» (home and travel);
+  nearly all of its rows are travel.
 - Tags: not happy with them as they are; ask what exactly before designing.
 - A name has to be typed for every operation entered by hand: make it optional.
 
