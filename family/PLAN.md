@@ -328,6 +328,12 @@ import, which can then load the history in the new shape.
   Until then a longer name does the job («Услуги: парикмахерская, ногти»).
 - Tags: not happy with them as they are; ask what exactly before designing.
 - A name has to be typed for every operation entered by hand: make it optional.
+- The operation window (the sheet that opens from the bottom on a tap) is overloaded (owner,
+  2026-12-22): cut it down hard and hide what is not used all the time, or at least make it
+  visually smaller. Today it has Overview, Details, Attachments and Settings; Settings alone holds
+  exclude, one-time, split, transfer matcher, convert to trade, create a bill and delete.
+  Proposal to settle with the owner, with a screenshot first: keep name, amount, date, category
+  and notes in sight, move the rest behind one «More», drop what does not fit the account.
 
 ## Open questions
 
