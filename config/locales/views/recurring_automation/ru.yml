@@ -1,0 +1,29 @@
+---
+ru:
+  activerecord:
+    errors:
+      models:
+        recurring_transaction:
+          attributes:
+            base:
+              auto_record_needs_account: Выберите счёт, в который записывать платежи.
+              auto_record_transfer: Переводы нельзя записывать автоматически.
+  number:
+    nth: # the due day in the list: «день: 29», not «день: 29th»
+      ordinalized: "%{number}"
+      ordinals: ""
+  recurring_automation:
+    form:
+      auto_record: Записывать автоматически
+      auto_record_hint: В день списания платёж сам появится в операциях с этим названием, суммой и категорией.
+      remind:
+        one: Напомнить за %{count} день
+        few: Напомнить за %{count} дня
+        many: Напомнить за %{count} дней
+        other: Напомнить за %{count} дня
+      remind_hint: Уведомление на телефоны, где в «Предпочтениях» включены уведомления.
+    chip: Авто
+    reminder:
+      title: "Скоро списание: %{name}"
+      body: "%{amount} · %{date}"
+      date_format: "%-d %B"

@@ -189,7 +189,7 @@ class RecurringTransactionsController < ApplicationController
   end
 
   def update
-    @recurring_transaction.assign_attributes(recurring_transaction_params)
+    @recurring_transaction.assign_attributes(recurring_transaction_params.merge(automation_params))
     apply_editable_identity
     apply_frequency_preset
 
@@ -409,11 +409,15 @@ class RecurringTransactionsController < ApplicationController
       )
     end
 
+    def automation_params
+      params.require(:recurring_transaction).permit(:bill_type, :auto_record, :remind)
+    end
+
     def build_declared_bill
       RecurringTransaction::DeclaredBill.new(
         family: Current.family,
         user: Current.user,
-        attrs: new_recurring_transaction_params
+        attrs: new_recurring_transaction_params.merge(automation_params)
       ).build
     end
 

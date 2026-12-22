@@ -1,0 +1,23 @@
+---
+en:
+  activerecord:
+    errors:
+      models:
+        recurring_transaction:
+          attributes:
+            base:
+              auto_record_needs_account: Choose the account to record the payments in.
+              auto_record_transfer: Transfers cannot be recorded automatically.
+  recurring_automation:
+    form:
+      auto_record: Record automatically
+      auto_record_hint: On the due date the payment appears in your transactions by itself, with this name, amount and category.
+      remind:
+        one: Remind me %{count} day before
+        other: Remind me %{count} days before
+      remind_hint: A notification on phones that have notifications turned on in Preferences.
+    chip: Auto
+    reminder:
+      title: "Coming up: %{name}"
+      body: "%{amount} · %{date}"
+      date_format: "%B %-d"

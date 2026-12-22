@@ -24,7 +24,8 @@ class RecurringTransaction
 
       # Load each batch's recent paid occurrences (and their allocations) in
       # one query instead of one per series, which was an N+1.
-      family.recurring_transactions.active.where("amount > 0").find_in_batches do |batch|
+      # Payments the app wrote itself repeat the bill's old price and prove nothing about a new one.
+      family.recurring_transactions.active.not_auto_recorded.where("amount > 0").find_in_batches do |batch|
         recent_by_series = recent_paid_occurrences_for(batch.map(&:id))
 
         batch.each do |series|

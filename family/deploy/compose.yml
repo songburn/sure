@@ -47,6 +47,10 @@ x-rails-env: &rails_env
   MARKET_DATA_SYNC_TIMEZONE: ${MARKET_DATA_SYNC_TIMEZONE:-Europe/Warsaw}
   # Let a job missed while Docker was down run once when the worker is back (1 day).
   SIDEKIQ_CRON_GRACE_PERIOD_SECONDS: ${SIDEKIQ_CRON_GRACE_PERIOD_SECONDS:-86400}
+  # Phone notifications (README, "Phone notifications"). Empty: notifications stay off.
+  WEB_PUSH_VAPID_PUBLIC_KEY: ${WEB_PUSH_VAPID_PUBLIC_KEY:-}
+  WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
+  WEB_PUSH_VAPID_SUBJECT: "https://${APP_DOMAIN}"
   # Optional email (password reset, invitations). Leave empty to copy invite links by hand.
   SMTP_ADDRESS: ${SMTP_ADDRESS:-}
   SMTP_PORT: ${SMTP_PORT:-}

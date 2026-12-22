@@ -25,13 +25,13 @@ class WebPush::Client
     false
   end
 
-  def deliver(subscription:, payload:)
+  def deliver(subscription:, payload:, ttl: 300)
     return :rejected unless WebPushSubscription.allowed_endpoint?(subscription.endpoint)
 
     WebPush.payload_send(
       endpoint: subscription.endpoint, p256dh: subscription.p256dh, auth: subscription.auth,
       message: payload.to_json, vapid: self.class.vapid,
-      ttl: 300, urgency: "normal", open_timeout: 5, read_timeout: 10, ssl_timeout: 5
+      ttl: ttl, urgency: "normal", open_timeout: 5, read_timeout: 10, ssl_timeout: 5
     )
     :accepted
   rescue WebPush::InvalidSubscription, WebPush::ExpiredSubscription

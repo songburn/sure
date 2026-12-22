@@ -2,7 +2,7 @@
 # (bill / subscription / installment / income), payment and pay-run attributes,
 # schedule pinning, and the payable scopes the Bills pages read.
 class RecurringTransaction < ApplicationRecord
-  include Monetizable
+  include Monetizable, Automation
 
   # Ceiling on how many occurrence rows one save can create: the generator
   # materialises a finite plan whole.

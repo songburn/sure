@@ -40,7 +40,7 @@ class RecurringTransaction
       recurring = family.recurring_transactions.new(
         name: attrs[:name],
         amount: amount,
-        bill_type: is_income ? "income" : "bill",
+        bill_type: is_income ? "income" : (attrs[:bill_type].presence_in(%w[bill subscription]) || "bill"),
         # A paycheck is not spend, so it carries no category. Ownership of the
         # id is checked by the model's category_belongs_to_family validation.
         category_id: is_income ? nil : attrs[:category_id].presence,
@@ -51,6 +51,8 @@ class RecurringTransaction
         notes: attrs[:notes],
         bank_reference: (attrs[:bank_reference] unless is_income),
         reference_only: (attrs[:reference_only] unless is_income),
+        auto_record: attrs[:auto_record],
+        remind: attrs[:remind],
         status: "active",
         manual: true,
         occurrence_count: 0

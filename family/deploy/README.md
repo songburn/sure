@@ -100,6 +100,19 @@ the cache for `budget.example.com`.
 5. Settings → Self-Hosting → Onboarding: **Closed**.
 6. iPhone: open the site in Safari → Share → **Add to Home Screen**.
 
+### Phone notifications
+
+Reminders before a payment (Bills → a bill → «Remind me») need a key pair. Once, in the NAS folder
+that holds `.env`; the keys go straight into the file and are not shown:
+
+```bash
+sudo docker compose exec -T web bundle exec ruby -rweb-push -e 'k = WebPush.generate_key; puts "", "WEB_PUSH_VAPID_PUBLIC_KEY=#{k.public_key}", "WEB_PUSH_VAPID_PRIVATE_KEY=#{k.private_key}"' | sudo tee -a .env > /dev/null
+```
+
+The next automatic update picks the keys up (or `sudo docker compose up -d`). Then on each phone, in
+the app opened from the home screen: Settings → Preferences → turn on the preview features →
+Browser notifications → **Enable this device** → **Test this device**.
+
 ## Backups
 
 Two layers:

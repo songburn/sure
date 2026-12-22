@@ -80,6 +80,14 @@ test("notification clicks only open the same-origin insights page", async () => 
   }
 });
 
+test("notification clicks open the bills page for a bill reminder", async () => {
+  const state = worker();
+  await dispatch(state, "notificationclick", {
+    notification: { data: { path: "/bills" }, close: () => {} },
+  });
+  assert.deepEqual(state.opened, ["https://sure.example/bills"]);
+});
+
 test("notification clicks retain the valid insight anchor", async () => {
   const state = worker();
   const path = "/insights#insight_123e4567-e89b-12d3-a456-426614174000";

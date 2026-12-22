@@ -125,6 +125,8 @@ class RecurringTransaction
         identity = pattern_identity(pattern)
         candidates = existing_by_identity[identity] || []
         claimed = nearest_within_tolerance(candidates, pattern[:expected_amount_avg])
+        # After a price edit the older payments of an automatically recorded bill look like another bill.
+        next if claimed.nil? && candidates.any?(&:auto_record?)
 
         if claimed
           # Manual rows are refreshed by the dedicated variance pass; ended

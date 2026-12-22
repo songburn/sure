@@ -91,8 +91,8 @@ Known difference: `RAILS_AI_MAX_THREADS=0` works only after 2026.12.9.
 | Rules | Conditions on name, amount, merchant, category, tags, notes, account; operators contains/starts/ends/regex; actions: category, tags, merchant, name, notes, exclude, Bayes and LLM categorize. Per-rule «apply immediately» runs on every create/update (UI and API) | `apply_immediately` defaults to off. Merchant condition is by id (use name rules) |
 | Learning from edits | Built in: after a manual category change a CTA offers «Create rule» (prefilled with the full name) | Untranslated; condition uses the full name instead of a shorter substring |
 | Multi-currency | Entry currency may differ from the account; rate at entry date; per-transaction `exchange_rate` override honoured by balances | No NBP provider (but Frankfurter v2 can serve NBP, see feature 2). Reports seem to ignore the override (one file read, to verify) |
-| Recurring / subscriptions | Large «Bills» subsystem: detection from history, manual items, `bill_type` subscription, frequency, next date, `notify_days_before`, matching to transactions, ICS feed | Behind the per-user *preview* flag. Matching of manual/API entries may only run after a sync (to verify). No push reminders before renewal |
-| Web push | Implemented (VAPID in Settings → Hosting, service worker handler), used for insights | Not wired to bills/subscriptions |
+| Recurring / subscriptions | Large «Bills» subsystem: detection from history, manual items, `bill_type` subscription, frequency, next date, `notify_days_before`, matching to transactions, ICS feed | Behind the per-user *preview* flag. Manual and API entries are matched after the account's sync (about 30 s). Never writes a transaction itself; no push before a payment: both added in feature 5 |
+| Web push | Implemented (VAPID keys in the environment, service worker handler), used for insights | Bills wired in feature 5 |
 | Transfers | Kinds incl. `investment_contribution`; Reports section «investment flows» | Contributions count as spending by default: turn off `investment_contributions_as_spending` in Preferences |
 | Investments | Account subtypes `ike`, `ikze`, `brokerage`, crypto `exchange`; trades with fee; holding lots; **FIFO or average cost per account**; realized gains from lot disposals; portfolio-level FX effect; net worth series | Realized gains converted at sale-date rate (not the Polish NBP method); no per-position price-vs-FX split; Yahoo has no `.WA`/XWAR mapping (to test); market data Mon–Fri only, so crypto has no weekend prices |
 | Price providers | Twelve Data, Yahoo, Tiingo, EODHD, Alpha Vantage, Binance public (crypto), MOEX, … ; FX: Twelve Data, Yahoo, MOEX, Frankfurter | No Stooq / CoinGecko; add only if Yahoo/Binance fall short |
@@ -220,10 +220,26 @@ fresh export checked against Sure for entries that exist only there, and the own
 
 ### 5. Subscriptions (MVP)
 
-- Reuse: Bills / `RecurringTransaction` (`bill_type: subscription`), matching, ICS feed, web push.
-- Build: Russian subscriptions screen (list, PLN monthly/yearly totals), make sure manual/API
-  entries are matched immediately, push reminders N days before renewal for selected items.
-- Needs the preview flag or un-gating Bills for our users.
+Agreed with the owner on 2026-12-22: Sure's own Bills section is the subscriptions screen, no
+separate one is built. Built the same day:
+
+- Reused as is: detection from history, the list with monthly and yearly totals (All bills → type
+  «Подписка»), calendar, history of price changes. Each user turns the preview features on in
+  Preferences; that also brings Insights and, on desktop, Portfolio.
+- **Record automatically**, a switch on a bill: on the due date the payment is written into the
+  ledger with the bill's name, amount and category, and the bill is marked paid. Subscriptions are
+  charged to a card on file, so Apple Pay never reports them. A missed day is caught up; the time
+  before the switch and pauses are not filled in; a payment entered by hand under the same name is
+  not written twice; a deleted one does not come back. To change a price, edit the bill: detection
+  no longer touches the amount or the day of such a bill.
+- **Remind 7 days before**, a switch meant for rare payments: one push per due date to every phone
+  with notifications on. It names the bill, the amount and the date. Needs the VAPID keys on the
+  NAS (`family/deploy/README.md`, «Phone notifications»).
+- Both run in `RecurringAutomationJob`, daily at 7:30 UTC, and are stored in existing columns
+  (`matcher_hints`, `notify_days_before`): no migration.
+- A new bill can be created as a subscription right away (upstream: only after saving).
+- Final import (feature 9): deleting the operations keeps the bills, and paid months are not
+  written again. Money Lover's own copies of the same payments come with the import.
 
 ### 7. Trip mode
 
@@ -270,6 +286,12 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/reports/_summary_dashboard.html.erb`, `app/controllers/reports_controller.rb` | no budget card for a month without a budget (feature 1) |
 | `app/controllers/rules_controller.rb`, `app/models/rule.rb`, `app/models/rule_import.rb` | one line each: new rules apply immediately (feature 3) |
 | `test/controllers/budgets_controller_test.rb` | one assertion about the budgets menu entry removed (feature 1) |
+| `app/models/recurring_transaction.rb` | one line: includes `Automation` (feature 5) |
+| `app/models/recurring_transaction/{declared_bill,identifier,price_change_detector}.rb` | a new bill takes a type and the two switches; detection leaves automatically recorded bills alone (feature 5) |
+| `app/controllers/recurring_transactions_controller.rb`, `app/views/recurring_transactions/_form.html.erb`, `app/helpers/bills_helper.rb` | the switches and the type in the form, a note in the list (feature 5) |
+| `app/models/web_push/client.rb`, `app/views/pwa/service-worker.js` | a longer lifetime for reminders; a tap opens `/bills` (feature 5) |
+| `config/schedule.yml` | one entry: `recurring_automation` (feature 5) |
+| `test/javascript/web_push_service_worker_test.mjs` | one test for the same link (feature 5) |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
 
 ## Owner's complaints to work on

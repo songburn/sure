@@ -57,11 +57,12 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// Only notification links into the insight feed are accepted. Provider payloads
+// Only notification links into the insight feed and the bills page are accepted. Provider payloads
 // never grant an arbitrary URL permission to open or navigate a browser window.
 function insightNotificationPath(value) {
   try {
     const url = new URL(value, self.location.origin);
+    if (url.origin === self.location.origin && url.pathname === "/bills") return "/bills";
     if (url.origin === self.location.origin && url.pathname === "/insights") {
       const anchor = /^#insight_[0-9a-f-]{36}$/i.test(url.hash) ? url.hash : "";
       return `/insights${anchor}`;

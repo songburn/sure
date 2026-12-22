@@ -95,6 +95,13 @@ generate_recurring_occurrences:
   queue: "scheduled"
   description: "Materializes the rolling window of recurring-transaction occurrences for every family"
 
+recurring_automation:
+  cron: "30 7 * * *" # daily at 7:30 AM UTC, morning in Europe: it sends reminders to phones
+  class: "RecurringAutomationJob"
+  active_job: true
+  queue: "scheduled"
+  description: "Records the due payments of bills set to automatic recording and sends bill reminders"
+
 
 weekly_cleanup:
   cron: "0 7 * * 1" # Mondays at 7:00 AM UTC, after the nightly jobs

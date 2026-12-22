@@ -1,0 +1,20 @@
+<%# locals: (f:) %>
+<div class="space-y-4">
+  <div class="flex items-start justify-between gap-4">
+    <div>
+      <p class="text-sm font-medium text-primary"><%= t("recurring_automation.form.auto_record") %></p>
+      <p class="text-xs text-secondary"><%= t("recurring_automation.form.auto_record_hint") %></p>
+    </div>
+    <%= f.toggle :auto_record %>
+  </div>
+
+  <div class="flex items-start justify-between gap-4">
+    <div>
+      <p class="text-sm font-medium text-primary">
+        <%= t("recurring_automation.form.remind", count: f.object.notify_days_before || RecurringTransaction::Automation::REMIND_DAYS_BEFORE) %>
+      </p>
+      <p class="text-xs text-secondary"><%= t("recurring_automation.form.remind_hint") %></p>
+    </div>
+    <%= f.toggle :remind %>
+  </div>
+</div>

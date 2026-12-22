@@ -193,6 +193,9 @@
     <%# Edit shows category beside kind; a new bill has no kind to pick yet,
         but a bill started from a transaction arrives with its category. %>
     <% if recurring_transaction.new_record? && !income %>
+      <%= f.select :bill_type,
+            %w[bill subscription].map { |type| [ t("bills.all.types.#{type}"), type ] },
+            { label: t(".bill_type_label") } %>
       <%= render DS::CategorySelect.new(
             form: f,
             categories: Current.family.categories.alphabetically_by_hierarchy.to_a,
@@ -201,6 +204,8 @@
             locked: Current.family.categories_locked?
           ) %>
     <% end %>
+
+    <%= render "recurring_transactions/automation", f: f unless recurring_transaction.transfer? %>
 
     <%= render DS::Disclosure.new(title: t(".more_options")) do %>
       <div class="space-y-4 pt-2">

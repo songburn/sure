@@ -16,7 +16,7 @@ module BillsHelper
   # or an income still reads as one now that the list has no Type column.
   def bills_series_subline(series)
     kind = t("bills.all.types.#{series.bill_type}") unless series.typed_bill?
-    [ kind, frequency_label(series) ].compact.join(" · ")
+    [ (t("recurring_automation.chip") if series.auto_record?), kind, frequency_label(series) ].compact.join(" · ")
   end
 
   # Only a live series is owed or expected, so only a live one carries full
