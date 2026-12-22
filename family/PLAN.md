@@ -136,12 +136,13 @@ Each entry: what to reuse, what to build, open points.
 
 ### 2. Multi-currency
 
-- Reuse: entry currency + per-transaction rate, Frankfurter provider.
-- Build: pass Frankfurter v2's `providers=NBP` (env, e.g. `FRANKFURTER_PROVIDERS=NBP`); verified
-  2026-12-20: EUR/PLN for 2026-12-18 = 4.4470, identical to `api.nbp.pl`. Rate of the
-  transaction day.
+- Nothing to build (owner, 2026-12-22): Sure's own source is close enough. Entry currency and the
+  rate of the transaction day already work, through Frankfurter's blend of central banks.
+  Compared with NBP on the 64 NBP days from 2026-09-22 to 2026-12-21: EUR differs by 0.09 % on
+  average (0.34 % at most), USD 0.14 % (0.46 %), GBP 0.12 % (0.27 %), CZK 0.07 % (0.29 %).
+- Dropped: pinning the source to NBP (`providers=NBP` in Frankfurter v2 would do it).
 - Not doing (owner, 2026-12-20): an «exact PLN amount as charged by the bank» input. Foreign
-  amounts are entered as is and converted at the NBP rate of the day. Sure's existing
+  amounts are entered as is and converted at the rate of the day. Sure's existing
   per-transaction rate stays available in the web form but is not part of our flows.
 
 ### 3. Auto-categories via rules
