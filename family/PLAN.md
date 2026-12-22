@@ -278,8 +278,10 @@ import, which can then load the history in the new shape.
   for lack of a trip mode, so they go into the ordinary categories, and a trip is a separate mark
   on operations of any category. Analysis must show what each trip cost. At the final import, mark
   operations from the old travel categories first, or the information is lost; their dates group
-  into past trips. The export merges two Money Lover categories named «Жилье» (home and travel);
-  nearly all of its rows are travel.
+  into past trips. There is only one «Жилье» in Money Lover, under travel, so all of
+  its rows are trips.
+- Bikes stay two categories: renting one is transport, buying bikes and gear is sport. Some
+  purchases sit in the rental category; the exceptions are listed in the private mapping file.
 - Tags: not happy with them as they are; ask what exactly before designing.
 - A name has to be typed for every operation entered by hand: make it optional.
 
