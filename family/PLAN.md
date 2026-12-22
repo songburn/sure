@@ -194,7 +194,7 @@ Each entry: what to reuse, what to build, open points.
   On the owner's iPhone the keys and the request work (2026-12-22), and the Wallet automation
   calls it; the first real payment through it is still to be confirmed.
 
-### 9. Import from Money Lover
+### 9. History from Money Lover
 
 Export facts (owner's file, 2026-12-21): UTF-16 LE, tab-separated, CRLF; columns
 `Id, Дата, Категория, Сумма, Валюта, Примечание, Кошелёк`; dates `DD/MM/YYYY`; signed amounts
@@ -211,16 +211,25 @@ exists but CSV import does not call it. Fixed on the trial account by moving its
 the owner confirmed the balance on 2026-12-22. The preset must create the account with its opening
 date before the first entry (or call that method after import); worth an upstream PR.
 
-Until the final import the owner records in both apps (2026-12-22), so nothing is lost from Money
-Lover. **Final import (owner's decision, 2026-12-22):** delete the operations in Sure and load
-everything again from Money Lover, so no duplicate check is needed. Before deleting: a backup, a
-fresh export checked against Sure for entries that exist only there, and the owner's explicit go.
+**No final import (owner's decision, 2026-12-22, replacing the one of the same morning).** The
+history already loaded into Sure stays, and it is corrected in place: nothing is deleted and
+loaded again. Money Lover is only a source to check against. To do in Sure:
 
-- Wrong amounts found in the history are listed in `family/private/import_corrections.json`. Apply
-  a correction only if the fresh export still has the wrong amount and the owner has confirmed it.
-- Reuse: CSV import flow and mappings; `RuleImport`.
-- Build: a Money Lover preset (columns, date/number format, signs, wallets → accounts, events →
-  trips/tags) and a «merchant → category» rule generator from history (needs the export file).
+1. Done by the owner by hand (2026-12-22): the two wrong amounts, kept for reference in
+   `family/private/import_corrections.json`. Money Lover may still hold the old ones, so step 4
+   must not take them for missing payments.
+2. Restore the past trips (about ten; the owner names them), **before** step 3: the old travel
+   categories are the only sign of what belonged to a trip.
+3. Move operations from the old categories to the agreed ones and remove the emptied ones
+   (`family/private/category_groups.json`, with the exceptions in the complaints below).
+4. Compare a fresh Money Lover export with Sure once, to find payments recorded only there since
+   the trial import, and add them. After that the owner can stop recording in both apps.
+
+Proposed way, scope to be agreed: a one-off task run on the NAS that reads the private files, first
+only prints what it would change, and writes after the owner's go and a backup. It must match an
+operation by date, name and amount, and skip what the owner has already changed by hand.
+
+Not needed any more: a Money Lover preset for the CSV import.
 
 ### 5. Subscriptions (MVP)
 
@@ -242,8 +251,6 @@ separate one is built. Built the same day:
 - Both run in `RecurringAutomationJob`, daily at 7:30 UTC, and are stored in existing columns
   (`matcher_hints`, `notify_days_before`): no migration.
 - A new bill can be created as a subscription right away (upstream: only after saving).
-- Final import (feature 9): deleting the operations keeps the bills, and paid months are not
-  written again. Money Lover's own copies of the same payments come with the import.
 
 ### 7. Trip mode
 
@@ -269,7 +276,7 @@ copies of categories.
   paid outside the dates, the average per day of the trip, categories, and foreign sums as paid.
 - Opened from Reports. Parts of a split operation start with its tags, so a trip is not lost.
 - Not built: a trip budget, a map, separate travel categories.
-- At the final import: restore the past trips (about ten) with the owner, who names them.
+- Past trips are restored in place, see feature 9.
 
 ### 6. Investments
 
@@ -326,8 +333,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 
 ## Owner's complaints to work on
 
-Collected 2026-12-22; the owner wants the other features first. Settle them before the final
-import, which can then load the history in the new shape.
+Collected 2026-12-22; the owner wants the other features first.
 
 - Categories are somewhat chaotic. The owner needs main categories with subcategories, to see what
   share of spending each area takes (2026-12-22). Money Lover's export drops its main categories,
@@ -336,10 +342,10 @@ import, which can then load the history in the new shape.
   `family/private/category_groups.json`, settled point by point with the owner. Investments
   become a transfer, not spending (agreed). `family/private/sure-categories.csv` puts the existing
   categories under the 13 groups through Sure's own category import (tested locally with all 77
-  names, twice in a row); it merges and moves no operations, that waits for the final import.
+  names, twice in a row); it merges and moves no operations, that is step 3 of feature 9.
 - Trips and categories (owner, 2026-12-22): «food on trips» and «transport on trips» existed only
   for lack of a trip mode, so they go into the ordinary categories, and a trip is a separate mark
-  on operations of any category. Analysis must show what each trip cost. At the final import, mark
+  on operations of any category. Analysis must show what each trip cost. When correcting the history, mark
   operations from the old travel categories first, or the information is lost; their dates group
   into past trips. There is only one «Жилье» in Money Lover, under travel, so all of
   its rows are trips.
