@@ -267,7 +267,12 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 Collected 2026-12-22; the owner wants the other features first. Settle them before the final
 import, which can then load the history in the new shape.
 
-- Categories are somewhat chaotic: tidy the list and its grouping.
+- Categories are somewhat chaotic. The owner needs main categories with subcategories, to see what
+  share of spending each area takes (2026-12-22). Money Lover's export drops its main categories,
+  so everything arrived flat. Sure has two levels and already rolls subcategories up in charts and
+  reports: no code needed, only the structure. The proposed mapping (77 → 13 groups) is in
+  `family/private/category_groups.json`, waiting for the owner's approval. Investments must
+  become a transfer, not spending.
 - Tags: not happy with them as they are; ask what exactly before designing.
 - A name has to be typed for every operation entered by hand: make it optional.
 
