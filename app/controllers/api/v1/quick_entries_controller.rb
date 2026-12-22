@@ -1,0 +1,26 @@
+# frozen_string_literal: true
+
+# Expenses from phone automations. Success and failure both carry a `message` in the
+# user's language, so the automation can show it as a notification without branching.
+class Api::V1::QuickEntriesController < Api::V1::BaseController
+  before_action -> { authorize_scope!(:write) }
+  # Localize resolves the locale before API authentication, when the user is unknown.
+  skip_around_action :switch_locale
+  around_action :switch_locale
+
+  def create
+    quick_entry = QuickEntry.new(user: current_resource_owner, text: params[:text], notes: params[:notes])
+    return render_validation_error(quick_entry.errors.full_messages.join(" ")) unless quick_entry.save
+
+    entry = quick_entry.entry
+    render_json({
+      id: entry.entryable_id,
+      message: "#{entry.amount_money.format} · #{entry.name}",
+      name: entry.name,
+      amount: entry.amount.to_s,
+      currency: entry.currency,
+      date: entry.date,
+      account: { id: entry.account_id, name: entry.account.name }
+    }, status: :created)
+  end
+end

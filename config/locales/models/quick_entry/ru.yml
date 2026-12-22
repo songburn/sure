@@ -1,0 +1,11 @@
+---
+ru:
+  activemodel:
+    errors:
+      models:
+        quick_entry:
+          attributes:
+            base:
+              no_default_account: 'Не записано: сначала выберите в Sure счёт по умолчанию.'
+              unreadable_amount: 'Не записано: не удалось прочитать сумму «%{text}».'
+              zero_amount: 'Не записано: сумма равна нулю.'

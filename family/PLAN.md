@@ -4,7 +4,7 @@ A private fork of [Sure](https://github.com/we-promise/sure) (AGPL-3.0) that rep
 for one family: two users, one shared money pot, PLN as the main currency, a home-screen PWA on
 iPhone. This file is the living plan: update it as decisions are made and features land.
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-22.
 
 ## Ground rules
 
@@ -39,6 +39,17 @@ workflow exists.
   directly: it is the alpha channel.
 - Upstream uses two tag schemes; date tags (`v2026.M.D`) are the current releases, the
   `v0.7.x` tags are legacy compatibility aliases.
+
+## Local tests on the owner's Mac
+
+Set up 2026-12-22: Homebrew `ruby@3.4`, `postgresql@18` and `redis`, gems in `vendor/bundle`.
+Neither database runs as a service; both are started for a test run and stopped after it, with
+the test cluster in `tmp/testdb` (git-ignored).
+
+- The `openssl` gem 4.0.1 does not build against OpenSSL 4: `bundle config set --local
+  build.openssl --with-openssl-dir=/opt/homebrew/opt/openssl@3`.
+- Rails does not boot without libvips. It is not installed; test runs point `LD_LIBRARY_PATH` at
+  a folder holding a prebuilt copy named `libvips.42.dylib` (sharp's npm package contains one).
 
 ## Deployment
 
@@ -133,9 +144,17 @@ Each entry: what to reuse, what to build, open points.
 ### 4. Apple Shortcuts endpoint
 
 - Reuse: `POST /api/v1/transactions`, API keys, `external_id`.
-- Build: a thin fork endpoint (e.g. `POST /api/v1/quick_entries`) taking amount, currency,
-  merchant/description, date, card; account defaults to «Семья»;
-  trip mode and rules apply on the server.
+- Build (branch `feature/quick-entries`, started 2026-12-22, ahead of features 1–3 because the
+  45-action shortcut annoyed the owner): `POST /api/v1/quick_entries` with two fields, `text`
+  (line 1 the amount as Wallet shows it, then the merchant) and optional `notes`. The server
+  decides the rest: amount and currency from the text, today in the family's time zone, the key
+  owner's default account (the star in the account menu; «Семья» must be starred), category
+  from «apply immediately» rules.
+  - Unreadable or zero amounts and unknown currency symbols are refused with 422, never guessed.
+  - Success and failure both return a `message` in the user's language, so the shortcut shows
+    one notification without conditions.
+  - The merchant name is not locked (the stock API locks it), so a rule can rename it.
+  - Trip mode joins with feature 7.
 - Cloudflare Access: service token headers `CF-Access-Client-Id` / `CF-Access-Client-Secret`.
 - Deliverable: step-by-step Shortcut build guide.
 - First pass (2026-12-21): a Shortcut on the stock API, before any fork code: categories fetched
@@ -148,7 +167,7 @@ Each entry: what to reuse, what to build, open points.
   automation is made by hand on the iPhone. Pitfalls found: the API reads `amount` with `to_f`
   (send a dot, a comma drops the cents); Shortcuts' Calculate reads "12.50" as 12 in a Russian
   locale; foreign payments go in their own currency (€/$/£ from the Wallet text). Live test
-  passed 2026-12-22. The owner finds 45 actions too heavy: the feature 4 endpoint should take the
+  passed 2026-12-22, and the owner has built the automation on the iPhone. The owner finds 45 actions too heavy: the feature 4 endpoint should take the
   raw Wallet text and default date and account, so the shortcut is one request.
 
 ### 9. Import from Money Lover
@@ -164,7 +183,8 @@ Trial import (2026-12-22): the converted file's total matched Money Lover, but S
 balance about 14k too high. Cause: the account was created before the import with the default
 opening date (today − 2 years), and stock CSV import does not move the opening anchor, so
 everything before that date was cut off. `Account#ensure_opening_anchor_precedes_entries`
-exists but CSV import does not call it. The preset must create the account with its opening
+exists but CSV import does not call it. Fixed on the trial account by moving its opening date;
+the owner confirmed the balance on 2026-12-22. The preset must create the account with its opening
 date before the first entry (or call that method after import); worth an upstream PR.
 
 - Reuse: CSV import flow and mappings; `RuleImport`.
@@ -214,7 +234,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 
 | File | Why |
 | --- | --- |
-| — | none yet |
+| `config/routes.rb` | one line: `resources :quick_entries, only: :create` in `api/v1` (feature 4) |
+| `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
 
 ## Open questions
 

@@ -9197,6 +9197,85 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
         '204':
           description: token unregistered
+  "/api/v1/quick_entries":
+    post:
+      summary: Record an expense from raw text
+      tags:
+      - Quick entries
+      description: Records an expense in the default account of the API key owner,
+        dated today in the family time zone. `message` is a ready notification text
+        on success and on failure.
+      security:
+      - apiKeyAuth: []
+      parameters: []
+      responses:
+        '201':
+          description: expense recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - id
+                - message
+                - name
+                - amount
+                - currency
+                - date
+                - account
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                    description: Transaction ID
+                  message:
+                    type: string
+                  name:
+                    type: string
+                  amount:
+                    type: string
+                  currency:
+                    type: string
+                  date:
+                    type: string
+                    format: date
+                  account:
+                    type: object
+                    required:
+                    - id
+                    - name
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+        '422':
+          description: unreadable amount, zero amount or no default account
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  description: 'First line: the amount as displayed, with its currency
+                    symbol or code (the family currency when absent). Following lines:
+                    the merchant.'
+                  example: |-
+                    $12.50
+                    Corner Cafe
+                notes:
+                  type: string
+                  description: Notes to store with the transaction
+              required:
+              - text
+        required: true
   "/api/v1/recurring_transactions":
     get:
       summary: List recurring transactions
