@@ -249,3 +249,31 @@ sudo docker compose --profile backup up -d
 
 Everything entered after that backup is lost. When a fixed version is out, empty `SURE_IMAGE` and
 enable the task again.
+
+## Correcting the history
+
+A one-off command for a history imported from another app: it gathers past trips, then moves
+transactions into the agreed categories and removes the emptied ones. What to do is in a private
+JSON file, never in this repo; the format is described by the tests of `Family::HistoryCorrection`
+(`test/models/family/history_correction_test.rb`). Amounts, dates and names of transactions do not
+change: if any would, nothing is saved.
+
+Copy the file to the NAS (`scp -O history.json <nas>:<folder>/`), then look at what would change.
+This saves nothing:
+
+```bash
+cd <folder>
+sudo docker compose run --rm -T --no-deps -e RAILS_LOG_LEVEL=warn web ./bin/rails family_history:preview < history.json | tee history-preview.txt
+```
+
+When the list is right, make a backup and carry it out:
+
+```bash
+sudo docker compose run --rm backup create
+```
+
+```bash
+sudo docker compose run --rm -T --no-deps -e RAILS_LOG_LEVEL=warn web ./bin/rails family_history:apply < history.json
+```
+
+To undo it, restore that backup (see [Rolling back](#rolling-back)); everything entered since is lost.

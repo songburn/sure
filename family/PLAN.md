@@ -218,16 +218,20 @@ loaded again. Money Lover is only a source to check against. To do in Sure:
 1. Done by the owner by hand (2026-12-22): the two wrong amounts, kept for reference in
    `family/private/import_corrections.json`. Money Lover may still hold the old ones, so step 4
    must not take them for missing payments.
-2. Restore the past trips (about ten; the owner names them), **before** step 3: the old travel
-   categories are the only sign of what belonged to a trip.
-3. Move operations from the old categories to the agreed ones and remove the emptied ones
-   (`family/private/category_groups.json`, with the exceptions in the complaints below).
+2. Restore the past trips, **before** step 3: the old travel categories are the only sign of what
+   belonged to a trip. Ten trips with draft names; the owner renames them in the app and adds
+   tickets and lodging paid in advance.
+3. Move operations from the old categories to the agreed ones and remove the emptied ones, with the
+   exceptions in the complaints below. Investments are left for feature 6.
 4. Compare a fresh Money Lover export with Sure once, to find payments recorded only there since
    the trial import, and add them. After that the owner can stop recording in both apps.
 
-Proposed way, scope to be agreed: a one-off task run on the NAS that reads the private files, first
-only prints what it would change, and writes after the owner's go and a backup. It must match an
-operation by date, name and amount, and skip what the owner has already changed by hand.
+Steps 2 and 3 are one command (approved and built 2026-12-22): `family_history:preview` shows every
+change and saves nothing, `family_history:apply` carries it out (`Family::HistoryCorrection`,
+`family/deploy/README.md`, «Correcting the history»). The plan it reads is
+`family/private/history.json`. Rules and bills follow a merged category. Tried on a copy of the
+history: 5,288 operations, none lost or left without a category. Remove the class, the task, its
+texts and tests once the owner has run it.
 
 Not needed any more: a Money Lover preset for the CSV import.
 

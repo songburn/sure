@@ -1,0 +1,19 @@
+---
+ru:
+  family_history_correction:
+    trip_added: "ПОЕЗДКА «%{name}», %{dates}"
+    trip_exists: "ПОЕЗДКА «%{name}» уже есть, дополняю (%{dates})"
+    trip_filled: "    операций: %{count}, на сумму %{sum}"
+    payment_unclear: "    ! платёж %{date} на %{amount} пропущен: подходящих операций %{count}, нужна ровно одна"
+    renamed: "Категория «%{from}» → «%{to}», операций: %{count}"
+    merged: "Категория «%{from}» → «%{to}», операций: %{count}"
+    moved: "Из главной «%{from}» → «%{to}», операций: %{count}"
+    followed: "    вслед за ней: условий и действий правил %{rules}, регулярных платежей %{bills}"
+    created: "Новая категория «%{name}»"
+    reparented: "Категория «%{name}» теперь внутри «%{main}»"
+    exception: "ИСКЛЮЧЕНИЕ: из «%{from}» → «%{to}», операций: %{count}"
+    exception_row: "    %{date}  %{sum}  %{name}"
+    totals: "ИТОГИ ПО ГЛАВНЫМ КАТЕГОРИЯМ (минус означает доход)"
+    total: "    %{name}: %{sum}, операций: %{count}"
+    nothing_saved: Это только просмотр, ничего не изменено.
+    saved: Готово, изменения сохранены.
