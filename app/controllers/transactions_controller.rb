@@ -16,6 +16,7 @@ class TransactionsController < ApplicationController
   def new
     prefill_params_from_duplicate!
     super
+    @entry.currency = Trip.for(Current.user)&.currency || @entry.currency
     apply_duplicate_attributes!
     set_new_transaction_form_options
   end
@@ -151,6 +152,7 @@ class TransactionsController < ApplicationController
       @entry.lock_saved_attributes!
       @entry.mark_user_modified!
       @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
+      Trip.mark(@entry, user: Current.user)
       @entry.apply_immediate_rules_later
 
       respond_with_created_entry(@entry)

@@ -487,6 +487,10 @@ Rails.application.routes.draw do
     resource :dropdown, only: :show
   end
 
+  resources :trips do
+    resource :collection, only: %i[show update], module: :trip
+  end
+
   namespace :category do
     resource :dropdown, only: :show
   end

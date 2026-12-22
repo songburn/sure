@@ -1,0 +1,34 @@
+<div class="space-y-6 pb-6 lg:pb-12">
+  <header class="flex items-center justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-xl lg:text-3xl font-medium text-primary"><%= t(".title") %></h1>
+      <p class="text-sm lg:text-base text-secondary"><%= t(".subtitle") %></p>
+    </div>
+    <%= render DS::Link.new(text: t(".new"), icon: "plus", variant: "primary", href: new_trip_path, frame: :modal) if @trips.any? %>
+  </header>
+
+  <% if @trips.empty? %>
+    <%= render DS::Card.new do %>
+      <%= render DS::EmptyState.new(icon: "luggage", title: t(".empty"), description: t(".empty_hint")) do |state| %>
+        <% state.with_action do %>
+          <%= render DS::Link.new(text: t(".new"), icon: "plus", variant: "primary", href: new_trip_path, frame: :modal) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <div class="bg-container rounded-xl shadow-border-xs divide-y divide-subdued overflow-hidden">
+      <% @trips.each do |trip| %>
+        <%= link_to trip_path(trip), class: "flex items-center justify-between gap-4 p-4 hover:bg-surface-hover focus-ring" do %>
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <p class="text-sm font-medium text-primary truncate"><%= trip.name %></p>
+              <%= render DS::Pill.new(label: t(".current"), tone: :green, marker: false) if trip.current? %>
+            </div>
+            <p class="text-xs text-secondary"><%= trip_subline(trip) %></p>
+          </div>
+          <p class="text-sm font-medium text-primary tabular-nums shrink-0 privacy-sensitive"><%= format_money(@summaries[trip].total) %></p>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

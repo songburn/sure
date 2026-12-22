@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -2942,6 +2942,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_120000) do
     t.check_constraint "amount >= 0::numeric", name: "check_transfer_amount_non_negative"
   end
 
+  create_table "trips", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.uuid "tag_id", null: false
+    t.uuid "traveler_id"
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.string "currency"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id"], name: "index_trips_on_family_id"
+    t.index ["tag_id"], name: "index_trips_on_tag_id", unique: true
+    t.index ["traveler_id"], name: "index_trips_on_traveler_id"
+    t.check_constraint "ends_on >= starts_on", name: "trips_dates_in_order"
+  end
+
   create_table "truelayer_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "account_id"
     t.string "account_kind", default: "account", null: false
@@ -3370,6 +3385,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_120000) do
   add_foreign_key "transactions", "transfers"
   add_foreign_key "transfers", "transactions", column: "inflow_transaction_id", on_delete: :cascade
   add_foreign_key "transfers", "transactions", column: "outflow_transaction_id", on_delete: :cascade
+  add_foreign_key "trips", "families", on_delete: :cascade
+  add_foreign_key "trips", "tags", on_delete: :cascade
+  add_foreign_key "trips", "users", column: "traveler_id", on_delete: :nullify
   add_foreign_key "truelayer_accounts", "truelayer_items"
   add_foreign_key "truelayer_items", "families"
   add_foreign_key "up_accounts", "up_items"

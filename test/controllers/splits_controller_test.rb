@@ -17,6 +17,15 @@ class SplitsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "parts start with the tags of the transaction" do
+    @entry.transaction.update!(tags: [ tags(:one) ])
+
+    get new_transaction_split_path(@entry)
+
+    # One row and the template for further rows.
+    assert_select "[role=option][aria-selected=true][data-tag-id=?]", tags(:one).id, count: 2
+  end
+
   test "new groups subcategories immediately after their parent in the category selector" do
     get new_transaction_split_path(@entry)
     assert_response :success

@@ -1,0 +1,6 @@
+<%# locals: (entry:) %>
+<span class="min-w-0 grow">
+  <span class="block text-sm font-medium text-primary truncate"><%= entry.name %></span>
+  <span class="block text-xs text-secondary truncate"><%= entry.transaction.category&.name || t("trips.entry.uncategorized") %></span>
+</span>
+<span class="text-sm font-medium text-primary tabular-nums shrink-0 privacy-sensitive"><%= format_money(-entry.amount_money) %></span>

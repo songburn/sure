@@ -1,0 +1,79 @@
+---
+ru:
+  activerecord:
+    attributes:
+      trip:
+        name: Название
+        starts_on: Начало
+        ends_on: Конец
+        currency: Валюта
+        traveler: Кто едет
+    errors:
+      models:
+        trip:
+          attributes:
+            name:
+              taken: уже есть у другой поездки или тега
+            ends_on:
+              greater_than_or_equal_to: не может быть раньше начала
+  trips:
+    index:
+      title: Поездки
+      subtitle: Сколько стоила каждая
+      new: Новая поездка
+      current: Сейчас
+      empty: Поездок пока нет
+      empty_hint: Добавьте поездку, и расходы за её дни соберутся в неё сами.
+    show:
+      collect: Собрать по датам
+      edit: Изменить
+      delete: Удалить поездку
+      delete_title: "Удалить поездку «%{name}»?"
+      delete_body: Операции останутся, но потеряют тег этой поездки. Вернуть его будет нельзя.
+      total: Всего
+      paid_in: "В том числе %{amounts}"
+      per_day: В среднем за день
+      on_the_way: В дни поездки
+      outside_dates: Заранее и после
+      missing_rates: Для части трат нет курса валюты, поэтому итог занижен.
+      by_category: По категориям
+      category: Категория
+      amount: Сумма
+      transactions: Операции
+      empty: В поездке пока нет расходов
+      empty_hint: "Новые расходы попадут сюда сами. Билеты и жильё, купленные заранее, добавьте тегом «%{name}» в самой операции."
+    entry:
+      uncategorized: Без категории
+    new:
+      title: Новая поездка
+    edit:
+      title: Изменить поездку
+    form:
+      name: Название
+      name_placeholder: Италия
+      starts_on: Начало
+      ends_on: Конец
+      traveler: Кто едет
+      everyone: Все вместе
+      currency: Валюта поездки
+      usual_currency: Как обычно
+      currency_hint: Подставится, когда вы вводите операцию вручную. Apple Pay определяет валюту сам.
+      marking_hint: Расходы за эти дни получат тег с названием поездки. Подписки с автозаписью, доходы и переводы не попадут.
+      submit: Сохранить
+    create:
+      created: Поездка добавлена
+    update:
+      updated: Поездка изменена
+    destroy:
+      deleted: Поездка удалена, операции остались
+  trip:
+    collections:
+      show:
+        title: Собрать по датам
+        subtitle: "Расходы за %{dates}. Отметьте то, что относится к поездке «%{name}»."
+        all: "Все расходы: %{count}"
+        empty: За эти дни расходов нет
+        back: К поездке
+        submit: Сохранить
+      update:
+        updated: Поездка собрана

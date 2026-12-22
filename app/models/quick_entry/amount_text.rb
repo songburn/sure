@@ -16,13 +16,16 @@ class QuickEntry::AmountText
   PATTERN = /\A(?<prefix>[^\d\-−]*)(?<number>\d(?:[\d.,]*\d)?)(?<suffix>[^\d\-−]*)\z/
   GROUPED = /\A[1-9]\d{0,2}([.,])\d{3}(?:\1\d{3})*\z/
 
-  def self.parse(text, default_currency:)
-    new(text, default_currency:).parse
+  # local_currency, the currency of the trip the user is on, settles a shared symbol that
+  # would otherwise be refused, such as "kr".
+  def self.parse(text, default_currency:, local_currency: nil)
+    new(text, default_currency:, local_currency:).parse
   end
 
-  def initialize(text, default_currency:)
+  def initialize(text, default_currency:, local_currency: nil)
     @text = text.to_s.gsub(IGNORED, "")
     @default_currency = Money::Currency.new(default_currency)
+    @local_currency = Money::Currency.new(local_currency) if local_currency
   end
 
   def parse
@@ -45,12 +48,16 @@ class QuickEntry::AmountText
     def lookup(unit)
       return @default_currency if unit == @default_currency.symbol
 
-      code = SYMBOLS[unit] || iso_code(unit) || code_for_unique_symbol(unit)
+      code = SYMBOLS[unit] || iso_code(unit) || code_for_unique_symbol(unit) || local_code(unit)
       Money::Currency.new(code) if code
     end
 
     def iso_code(unit)
       unit if Money::Currency.all.key?(unit.downcase) && unit == unit.upcase
+    end
+
+    def local_code(unit)
+      @local_currency.iso_code if @local_currency && unit == @local_currency.symbol
     end
 
     def code_for_unique_symbol(unit)

@@ -38,6 +38,15 @@ class Api::V1::QuickEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal BigDecimal("12.5"), BigDecimal(response.parsed_body["amount"])
   end
 
+  test "puts the expense into the trip the user is on" do
+    trip = @family.trips.create!(name: "Sweden", starts_on: 1.day.ago.to_date, ends_on: 1.day.from_now.to_date, currency: "SEK")
+    create_quick_entry("120 kr\nCafe Stockholm")
+
+    assert_response :created
+    assert_equal "SEK", response.parsed_body["currency"]
+    assert_equal [ trip.tag ], Transaction.find(response.parsed_body["id"]).tags.to_a
+  end
+
   test "dates the expense today in the family's time zone" do
     travel_to Time.utc(2026, 12, 22, 23, 30) do
       create_quick_entry("5,00 zł\nCafe")

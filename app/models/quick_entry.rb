@@ -31,6 +31,7 @@ class QuickEntry
 
     # Unlike a hand-typed transaction, the attributes are not locked: the name is the
     # payment terminal's text, and a rule must be able to rename it.
+    Trip.mark(entry, user: user)
     entry.sync_account_later
     entry.apply_immediate_rules_later
     true
@@ -48,7 +49,7 @@ class QuickEntry
     def parsed_amount
       return @parsed_amount if defined?(@parsed_amount)
 
-      @parsed_amount = AmountText.parse(amount_text, default_currency: user.family.currency)
+      @parsed_amount = AmountText.parse(amount_text, default_currency: user.family.currency, local_currency: Trip.for(user)&.currency)
     end
 
     def account

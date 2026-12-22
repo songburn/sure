@@ -174,7 +174,7 @@ Each entry: what to reuse, what to build, open points.
   - Success and failure both return a `message` in the user's language, so the shortcut shows
     one notification without conditions.
   - The merchant name is not locked (the stock API locks it), so a rule can rename it.
-  - Trip mode joins with feature 7.
+  - During a trip the operation joins it (feature 7).
 - Cloudflare Access: service token headers `CF-Access-Client-Id` / `CF-Access-Client-Secret`.
 - Deliverable: step-by-step Shortcut build guide.
 - First pass (2026-12-21): a Shortcut on the stock API, before any fork code: categories fetched
@@ -245,10 +245,29 @@ separate one is built. Built the same day:
 
 ### 7. Trip mode
 
-- See also «Trips and categories» in the owner's complaints below: no travel copies of categories.
-- Build: `Trip` model (name, dates, default currency, active flag); while active, new entries
-  get the trip and its currency by default; «assign all entries in these dates» button;
-  trip report (PLN and trip currency, by category).
+Built 2026-12-22. See also «Trips and categories» in the owner's complaints below: no travel
+copies of categories.
+
+- `Trip` (table `trips`) is a tag with dates: start, end, who travels (nobody = everyone) and an
+  optional currency. The tag carries the name and marks the operations, so the tag filters of
+  Transactions and Reports work for trips. Deleting the tag deletes the trip and the other way
+  round; the operations stay. An existing tag becomes a trip when a trip takes its name.
+- `Trip.mark` tags new spending dated within the trip, from the web form and from Apple Pay
+  (`QuickEntry`). Income, transfers, imports and automatically recorded bills are not tagged. For
+  a trip of one member only what that member records counts, and it wins over a family trip. The
+  tag is not locked and is never put back once removed.
+- During a trip the web form starts in its currency. Apple Pay keeps reading the currency from the
+  text; the trip only settles a shared symbol such as «kr».
+- «Собрать по датам» (`Trip::Collection`) lists all spending of the trip's dates with ticks; at
+  first everything is ticked except payments of confirmed regular bills. A trip that has already
+  begun opens this page right after it is created. What the trip holds outside its dates stays.
+- Tickets and lodging paid in advance: add the trip's tag on the operation. The bulk editor works
+  too, but it replaces all tags of the chosen operations, as upstream does.
+- `Trip::Summary` counts like Reports: the total in the family's currency less refunds, what was
+  paid outside the dates, the average per day of the trip, categories, and foreign sums as paid.
+- Opened from Reports. Parts of a split operation start with its tags, so a trip is not lost.
+- Not built: a trip budget, a map, separate travel categories.
+- At the final import: restore the past trips (about ten) with the owner, who names them.
 
 ### 6. Investments
 
@@ -295,6 +314,12 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/models/web_push/client.rb`, `app/views/pwa/service-worker.js` | a longer lifetime for reminders; a tap opens `/bills` (feature 5) |
 | `config/schedule.yml` | one entry: `recurring_automation` (feature 5) |
 | `test/javascript/web_push_service_worker_test.mjs` | one test for the same link (feature 5) |
+| `config/routes.rb` | `resources :trips` with its collection (feature 7) |
+| `db/schema.rb` | the `trips` table and the schema version, from the fork's own migration; on a merge conflict keep upstream's version line if it is later (feature 7) |
+| `app/models/family.rb` | one line: `has_many :trips` (feature 7) |
+| `app/controllers/transactions_controller.rb` | two lines: the trip's currency in a new form, the trip's tag on a new operation (feature 7) |
+| `app/views/reports/index.html.erb` | the link to trips beside the print button (feature 7) |
+| `app/views/splits/new.html.erb` | parts of a split start with the operation's tags (feature 7) |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
 
 ## Owner's complaints to work on

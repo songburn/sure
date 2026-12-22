@@ -40,6 +40,7 @@
                    categories: @categories,
                    merchants: @merchants,
                    tags: @tags,
+                   tag_ids: @entry.entryable.try(:tag_ids) || [],
                    removable: false %>
       </div>
 
@@ -48,7 +49,8 @@
                    index: "ROW_IDX_PLACEHOLDER",
                    categories: @categories,
                    merchants: @merchants,
-                   tags: @tags %>
+                   tags: @tags,
+                   tag_ids: @entry.entryable.try(:tag_ids) || [] %>
       </template>
 
       <%# Add split button %>

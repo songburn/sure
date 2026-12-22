@@ -1,0 +1,79 @@
+---
+en:
+  activerecord:
+    attributes:
+      trip:
+        name: Name
+        starts_on: Start
+        ends_on: End
+        currency: Currency
+        traveler: Who travels
+    errors:
+      models:
+        trip:
+          attributes:
+            name:
+              taken: is already used by another trip or tag
+            ends_on:
+              greater_than_or_equal_to: can't be before the start
+  trips:
+    index:
+      title: Trips
+      subtitle: What each one cost
+      new: New trip
+      current: Now
+      empty: No trips yet
+      empty_hint: Add a trip and the spending of its days gathers in it by itself.
+    show:
+      collect: Collect by dates
+      edit: Edit
+      delete: Delete trip
+      delete_title: "Delete the trip “%{name}”?"
+      delete_body: The transactions stay but lose the tag of this trip. This can't be undone.
+      total: Total
+      paid_in: "Including %{amounts}"
+      per_day: Average per day
+      on_the_way: During the trip
+      outside_dates: Before and after
+      missing_rates: Some spending has no exchange rate, so the total is too low.
+      by_category: By category
+      category: Category
+      amount: Amount
+      transactions: Transactions
+      empty: No spending in this trip yet
+      empty_hint: "New spending gets here by itself. Add tickets and lodging paid in advance with the tag “%{name}” on the transaction."
+    entry:
+      uncategorized: Uncategorized
+    new:
+      title: New trip
+    edit:
+      title: Edit trip
+    form:
+      name: Name
+      name_placeholder: Italy
+      starts_on: Start
+      ends_on: End
+      traveler: Who travels
+      everyone: Everyone
+      currency: Trip currency
+      usual_currency: As usual
+      currency_hint: Preselected when you enter a transaction by hand. Apple Pay finds the currency itself.
+      marking_hint: Spending on these days gets a tag with the trip's name. Automatically recorded subscriptions, income and transfers don't.
+      submit: Save
+    create:
+      created: Trip added
+    update:
+      updated: Trip updated
+    destroy:
+      deleted: Trip deleted, the transactions stay
+  trip:
+    collections:
+      show:
+        title: Collect by dates
+        subtitle: "Spending of %{dates}. Tick what belongs to the trip “%{name}”."
+        all: "All spending: %{count}"
+        empty: No spending on these days
+        back: Back to the trip
+        submit: Save
+      update:
+        updated: Trip collected

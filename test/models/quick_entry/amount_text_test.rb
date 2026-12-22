@@ -46,4 +46,13 @@ class QuickEntry::AmountTextTest < ActiveSupport::TestCase
   test "a shared symbol means the family's own currency when it uses that symbol" do
     assert_equal "CAD", QuickEntry::AmountText.parse("$5.00", default_currency: "CAD").currency
   end
+
+  test "a shared symbol means the currency of the trip the user is on" do
+    parse = ->(text, trip) { QuickEntry::AmountText.parse(text, default_currency: "PLN", local_currency: trip) }
+
+    assert_equal "SEK", parse.("120 kr", "SEK").currency
+    assert_nil parse.("120 kr", "EUR")
+    assert_equal "EUR", parse.("12,50 €", "SEK").currency
+    assert_equal "PLN", parse.("12,50 zł", "SEK").currency
+  end
 end

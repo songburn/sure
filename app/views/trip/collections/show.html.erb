@@ -1,0 +1,45 @@
+<div class="space-y-6 pb-6 lg:pb-12" data-controller="checkbox-group" data-action="change->checkbox-group#sync">
+  <header class="space-y-1">
+    <h1 class="text-xl lg:text-3xl font-medium text-primary"><%= t(".title") %></h1>
+    <p class="text-sm lg:text-base text-secondary"><%= t(".subtitle", name: @trip.name, dates: trip_dates(@trip)) %></p>
+  </header>
+
+  <% if @collection.entries.empty? %>
+    <%= render DS::Card.new do %>
+      <%= render DS::EmptyState.new(icon: "receipt-text", title: t(".empty")) do |state| %>
+        <% state.with_action do %>
+          <%= render DS::Link.new(text: t(".back"), variant: "outline", href: trip_path(@trip)) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= form_with url: trip_collection_path(@trip), method: :patch, class: "space-y-4" do %>
+      <label class="flex items-center gap-3 px-5 text-sm font-medium text-primary">
+        <%= check_box_tag :all, "1", false,
+              id: "trip_collection_all",
+              name: nil,
+              class: "checkbox checkbox--light",
+              data: { checkbox_group_master: "entries", checkbox_group_group_param: "entries", action: "change->checkbox-group#toggleAll" } %>
+        <%= t(".all", count: @collection.entries.size) %>
+      </label>
+
+      <% @collection.entries.group_by(&:date).each do |date, entries| %>
+        <%= render "trips/day", date: date, entries: entries do %>
+          <% entries.each do |entry| %>
+            <label class="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-surface-hover">
+              <%= check_box_tag "entry_ids[]", entry.id, @collection.ticked?(entry),
+                    id: dom_id(entry, :trip),
+                    class: "checkbox checkbox--light",
+                    data: { checkbox_group: "entries" } %>
+              <%= render "trips/entry", entry: entry %>
+            </label>
+          <% end %>
+        <% end %>
+      <% end %>
+
+      <div class="sticky -bottom-4 lg:bottom-0 pt-3 pb-4 bg-surface">
+        <%= render DS::Button.new(text: t(".submit"), type: "submit", full_width: true) %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

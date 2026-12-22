@@ -1,0 +1,28 @@
+<%# locals: (trip:) %>
+<% members = Current.family.users.where(active: true).order(:created_at).to_a %>
+
+<%= styled_form_with model: trip, class: "space-y-4" do |f| %>
+  <%= render "shared/form_errors", model: trip if trip.errors.any? %>
+
+  <%= f.text_field :name, label: t(".name"), placeholder: t(".name_placeholder"), required: true, autofocus: true %>
+
+  <div class="grid grid-cols-2 gap-3">
+    <%= f.date_field :starts_on, label: t(".starts_on"), required: true %>
+    <%= f.date_field :ends_on, label: t(".ends_on"), required: true %>
+  </div>
+
+  <% if members.many? %>
+    <%= f.select :traveler_id, members.map { |member| [ member.display_name, member.id ] }, { include_blank: t(".everyone"), label: t(".traveler") } %>
+  <% end %>
+
+  <div class="space-y-1">
+    <%= f.select :currency,
+          currency_picker_options_for_family(extra: [ trip.currency ]).map { |code| [ currency_label(code), code ] },
+          { include_blank: t(".usual_currency"), label: t(".currency") } %>
+    <p class="text-xs text-secondary"><%= t(".currency_hint") %></p>
+  </div>
+
+  <p class="text-xs text-secondary"><%= t(".marking_hint") %></p>
+
+  <%= f.submit t(".submit") %>
+<% end %>
