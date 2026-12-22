@@ -44,7 +44,7 @@ RSpec.describe 'API V1 Quick entries', type: :request do
   end
 
   path '/api/v1/quick_entries' do
-    post 'Record an expense from raw text' do
+    post 'Record an expense from a phone automation' do
       tags 'Quick entries'
       description 'Records an expense in the default account of the API key owner, dated today in the family ' \
                   'time zone. `message` is a ready notification text on success and on failure.'
@@ -54,15 +54,21 @@ RSpec.describe 'API V1 Quick entries', type: :request do
       parameter name: :body, in: :body, required: true, schema: {
         type: :object,
         properties: {
+          amount: {
+            type: :string,
+            description: 'The amount as displayed, with its currency symbol or code (the family currency when ' \
+                         'absent). Required unless `text` is sent.',
+            example: '$12.50'
+          },
+          merchant: { type: :string, example: 'Corner Cafe' },
           text: {
             type: :string,
-            description: 'First line: the amount as displayed, with its currency symbol or code (the family ' \
-                         'currency when absent). Following lines: the merchant.',
+            description: 'Both in one field, for what `amount` and `merchant` leave blank. First line: the ' \
+                         'amount. Following lines: the merchant.',
             example: "$12.50\nCorner Cafe"
           },
           notes: { type: :string, description: 'Notes to store with the transaction' }
-        },
-        required: %w[text]
+        }
       }
 
       response '201', 'expense recorded' do
@@ -85,7 +91,7 @@ RSpec.describe 'API V1 Quick entries', type: :request do
                  }
                }
 
-        let(:body) { { text: "$12.50\nCorner Cafe", notes: 'Apple Pay' } }
+        let(:body) { { amount: '$12.50', merchant: 'Corner Cafe', notes: 'Apple Pay' } }
 
         run_test!
       end
@@ -93,7 +99,7 @@ RSpec.describe 'API V1 Quick entries', type: :request do
       response '422', 'unreadable amount, zero amount or no default account' do
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
-        let(:body) { { text: "abc\nCorner Cafe" } }
+        let(:body) { { amount: 'abc', merchant: 'Corner Cafe' } }
 
         run_test!
       end

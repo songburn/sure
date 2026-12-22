@@ -1,13 +1,14 @@
-# One expense sent as raw text by a phone automation: the first line is the amount as
-# the phone shows it, the rest is the merchant. Everything else is decided here, so the
-# automation stays a single request: today's date in the family's time zone, the user's
-# default account, and the category from the family's rules.
+# One expense sent by a phone automation: the amount as the phone shows it and the merchant,
+# each in its own field or both in `text` (the amount on the first line). Everything else is
+# decided here, so the automation stays a single request: today's date in the family's time
+# zone, the user's default account, and the category from the family's rules.
 class QuickEntry
   include ActiveModel::Model
 
-  attr_accessor :user, :text, :notes
+  attr_accessor :user, :amount, :merchant, :text, :notes
   attr_reader :entry
 
+  validate :amount_is_present
   validate :amount_is_readable
   validate :amount_is_positive
   validate :account_is_available
@@ -16,7 +17,7 @@ class QuickEntry
     return false unless valid?
 
     @entry = account.entries.new(
-      name: merchant,
+      name: merchant_name,
       date: Date.current,
       amount: parsed_amount.amount,
       currency: parsed_amount.currency,
@@ -39,11 +40,15 @@ class QuickEntry
 
   private
     def amount_text
-      text.to_s.partition(/\R/).first.strip
+      (amount.presence || text.to_s.partition(/\R/).first).to_s.strip
     end
 
-    def merchant
-      text.to_s.partition(/\R/).last.squish.presence || I18n.t("quick_entries.unnamed")
+    def merchant_text
+      (merchant.presence || text.to_s.partition(/\R/).last).to_s.squish
+    end
+
+    def merchant_name
+      merchant_text.presence || I18n.t("quick_entries.unnamed")
     end
 
     def parsed_amount
@@ -59,8 +64,13 @@ class QuickEntry
       @account = default if default && AccountPolicy.new(user, default).permits?(:write)
     end
 
+    # Wallet sometimes runs the automation before it knows the amount.
+    def amount_is_present
+      errors.add(:base, :missing_amount, merchant: merchant_name.truncate(40)) if amount_text.blank?
+    end
+
     def amount_is_readable
-      errors.add(:base, :unreadable_amount, text: amount_text.truncate(40)) unless parsed_amount
+      errors.add(:base, :unreadable_amount, text: amount_text.truncate(40)) unless amount_text.blank? || parsed_amount
     end
 
     # Wallet also reports zero-amount card checks.

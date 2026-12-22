@@ -30,6 +30,26 @@ class Api::V1::QuickEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "#{entry.amount_money.format} · IKEA Warszawa", response.parsed_body["message"]
   end
 
+  test "takes the amount and the merchant in separate fields" do
+    create_quick_entry(nil, amount: "9,99\u00A0zł", merchant: "Żabka", notes: "Apple Pay")
+
+    assert_response :created
+    entry = Transaction.find(response.parsed_body["id"]).entry
+    assert_equal [ BigDecimal("9.99"), "PLN", "Żabka", "Apple Pay" ], [ entry.amount, entry.currency, entry.name, entry.notes ]
+
+    create_quick_entry("Żabka", amount: "EUR 1,234.50", merchant: "Hotel")
+    assert_equal [ "Hotel", "EUR", "1234.5" ], response.parsed_body.values_at("name", "currency", "amount")
+  end
+
+  test "says that the phone sent no amount" do
+    @user.update_columns(locale: "ru")
+
+    assert_no_difference("Entry.count") { create_quick_entry(nil, amount: "", merchant: "Żabka") }
+
+    assert_response :unprocessable_entity
+    assert_equal "Не записано: телефон не передал сумму. Магазин: Żabka.", response.parsed_body["message"]
+  end
+
   test "keeps a foreign payment in its own currency" do
     create_quick_entry("12,50 €\r\nCafe Berlin")
 
@@ -141,8 +161,8 @@ class Api::V1::QuickEntriesControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
-    def create_quick_entry(text, notes: nil, api_key: @api_key)
-      post api_v1_quick_entries_url, params: { text:, notes: }.compact, headers: api_headers(api_key), as: :json
+    def create_quick_entry(text, api_key: @api_key, **fields)
+      post api_v1_quick_entries_url, params: { text:, **fields }.compact, headers: api_headers(api_key), as: :json
     end
 
     def create_key(user, scope, source: "web")

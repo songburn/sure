@@ -6,6 +6,7 @@ en:
         quick_entry:
           attributes:
             base:
+              missing_amount: 'Not saved: the phone sent no amount. Merchant: %{merchant}.'
               no_default_account: 'Not saved: choose a default account in Sure first.'
               unreadable_amount: 'Not saved: could not read the amount "%{text}".'
               zero_amount: 'Not saved: the amount is zero.'

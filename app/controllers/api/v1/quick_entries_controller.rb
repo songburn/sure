@@ -9,7 +9,7 @@ class Api::V1::QuickEntriesController < Api::V1::BaseController
   around_action :switch_locale
 
   def create
-    quick_entry = QuickEntry.new(user: current_resource_owner, text: params[:text], notes: params[:notes])
+    quick_entry = QuickEntry.new(user: current_resource_owner, **quick_entry_params)
     return render_validation_error(quick_entry.errors.full_messages.join(" ")) unless quick_entry.save
 
     entry = quick_entry.entry
@@ -23,4 +23,9 @@ class Api::V1::QuickEntriesController < Api::V1::BaseController
       account: { id: entry.account_id, name: entry.account.name }
     }, status: :created)
   end
+
+  private
+    def quick_entry_params
+      params.permit(:amount, :merchant, :text, :notes).to_h.symbolize_keys
+    end
 end

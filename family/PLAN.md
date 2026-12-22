@@ -173,6 +173,10 @@ Each entry: what to reuse, what to build, open points.
   - Unreadable or zero amounts and unknown currency symbols are refused with 422, never guessed.
   - Success and failure both return a `message` in the user's language, so the shortcut shows
     one notification without conditions.
+  - Since 2026-12-22 also `amount` and `merchant` as separate fields (the owner's choice), `text`
+    still works. The first real payment failed: the shortcut sent the whole transaction, and iOS
+    turns that into the merchant's name alone. The fields must be «Транзакция › Сумма» and
+    «Транзакция › Продавец». A payment without an amount is refused with its own message.
   - The merchant name is not locked (the stock API locks it), so a rule can rename it.
   - During a trip the operation joins it (feature 7).
 - Cloudflare Access: service token headers `CF-Access-Client-Id` / `CF-Access-Client-Secret`.
