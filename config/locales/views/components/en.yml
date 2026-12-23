@@ -124,6 +124,8 @@ en:
       close: Close
     popover:
       avatar_default_label: Open menu
+    screen_header:
+      back: Back
     tooltip:
       trigger_label: More info
     link:

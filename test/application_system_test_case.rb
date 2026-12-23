@@ -94,6 +94,18 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       sleep 0.05 until yield || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
     end
 
+    def cdp(command, **options) = page.driver.browser.execute_cdp(command, **options)
+
+    # A finger drawn over the screen, held at the end for `pause` seconds.
+    def swipe(from, to, pause: 0)
+      steps = (0..5).map { |step| from.zip(to).map { |start, finish| start + (finish - start) * step / 5.0 } }
+      steps.each_with_index do |(x, y), index|
+        cdp "Input.dispatchTouchEvent", type: index.zero? ? "touchStart" : "touchMove", touchPoints: [ { x: x, y: y } ]
+      end
+      sleep pause
+      cdp "Input.dispatchTouchEvent", type: "touchEnd", touchPoints: []
+    end
+
     def reset_viewport
       page.current_window.resize_to(DEFAULT_VIEWPORT_WIDTH, DEFAULT_VIEWPORT_HEIGHT) if page&.current_window
     end

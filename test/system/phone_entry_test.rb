@@ -27,6 +27,8 @@ class PhoneEntryTest < ApplicationSystemTestCase
     cdp "Network.setBypassServiceWorker", bypass: true
     cdp "Network.setUserAgentOverride", userAgent: IPHONE
     cdp "Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+    # Without the slide a screen is either there or not: during it a category is on both screens.
+    cdp "Emulation.setEmulatedMedia", features: [ { name: "prefers-reduced-motion", value: "reduce" } ]
     sign_in @user
     visit transactions_path
   end
@@ -34,6 +36,7 @@ class PhoneEntryTest < ApplicationSystemTestCase
   teardown do
     if page.driver.browser.respond_to?(:execute_cdp)
       cdp "Emulation.clearDeviceMetricsOverride"
+      cdp "Emulation.setEmulatedMedia", features: []
       cdp "Network.setUserAgentOverride", userAgent: ""
       cdp "Network.setBypassServiceWorker", bypass: false
     end
@@ -99,6 +102,8 @@ class PhoneEntryTest < ApplicationSystemTestCase
     open_form
     page.send_keys "9"
     within_form do
+      # Not just any tile: a rare category takes the place of the last one.
+      first_tile = find("[data-phone-entry-target='tile']", match: :first).text
       click_on "All"
       assert_selector "h3", text: "Category"
       fill_in "Search categories", with: "rar"
@@ -107,9 +112,9 @@ class PhoneEntryTest < ApplicationSystemTestCase
 
       assert_no_selector "h3", text: "Category"
       assert_selector "button[aria-pressed='true']", text: "Rare"
-      click_on "Food", exact: true
+      click_on first_tile, exact: true
       assert_no_button "Rare"
-      assert_selector "button[aria-pressed='true']", text: "Food"
+      assert_selector "button[aria-pressed='true']", text: first_tile
       click_on "All"
       find("[role='option']", text: "Rare").click
       assert_selector "button[aria-pressed='true']", text: "Rare"
@@ -132,8 +137,7 @@ class PhoneEntryTest < ApplicationSystemTestCase
       assert_selector "button[aria-pressed='true']", text: "Pay"
       click_on "All"
       assert_operator option_names.index("Pay"), :<, option_names.index("Cafe")
-      sleep 0.3 # the screen slides in
-      find("button[aria-label='Back']").click
+      click_on "Back"
     end
     save
     assert_equal [ -100, @pay ], [ newest.amount, newest.transaction.category ]
@@ -167,8 +171,7 @@ class PhoneEntryTest < ApplicationSystemTestCase
 
       click_on "All"
       assert_selector "[role='option'][aria-selected='true']", text: "Rare"
-      sleep 0.3 # the screen slides in
-      find("button[aria-label='Back']").click
+      click_on "Back"
       click_on "Rare"
       assert_no_button "Rare"
       assert_equal frequent, all("[data-phone-entry-target='tile']").map(&:text)
@@ -181,7 +184,6 @@ class PhoneEntryTest < ApplicationSystemTestCase
       click_on "Cafe"
       click_on "All"
       search = find("input[type='search']")
-      sleep 0.3 # the screen slides in
       assert_operator bottom_of(search), :>, 760
       assert_operator bottom_of(find("[role='option']", text: "Cafe")), :<, search.evaluate_script("this.getBoundingClientRect().top")
     end
@@ -189,8 +191,27 @@ class PhoneEntryTest < ApplicationSystemTestCase
     show_keyboard
     within_form do
       assert_operator bottom_of(find("input[type='search']")), :<=, ABOVE_KEYBOARD
-      find("button[aria-label='Back']").click
+      click_on "Back"
       assert_selector "button[aria-pressed='true']", text: "Cafe"
+    end
+  end
+
+  test "a swipe to the right leads back, a short one or a scroll does not" do
+    open_form
+    within_form { click_on "All" }
+
+    swipe [ 60, 400 ], [ 130, 405 ], pause: 0.3
+    assert_selector "h3", text: "Category"
+    assert_equal 0, find("h3", text: "Category").evaluate_script("this.closest('[data-open]').getBoundingClientRect().left")
+    swipe [ 60, 600 ], [ 90, 300 ]
+    assert_selector "h3", text: "Category"
+
+    swipe [ 5, 400 ], [ 300, 410 ]
+    assert_no_selector "h3", text: "Category"
+    within_form do
+      click_on "All"
+      find("[role='option']", text: "Rare").click
+      assert_selector "button[aria-pressed='true']", text: "Rare"
     end
   end
 
@@ -281,8 +302,6 @@ class PhoneEntryTest < ApplicationSystemTestCase
     end
 
     def bottom_of(element) = element.evaluate_script("this.getBoundingClientRect().bottom")
-
-    def cdp(command, **options) = page.driver.browser.execute_cdp(command, **options)
 
     def open_form
       find("[data-testid='phone-entry']").click

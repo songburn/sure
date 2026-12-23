@@ -9,9 +9,11 @@ export default class extends Controller {
     "recentSection",
     "section",
   ];
+  // Focus brings up the keyboard, which on a phone may hide the list itself.
+  static values = { focusOnTouch: { type: Boolean, default: true } };
 
   connect() {
-    this.inputTarget.focus();
+    this.focusInput();
     this.highlightedIndex = -1;
     this.updateAriaActiveDescendant();
 
@@ -19,7 +21,7 @@ export default class extends Controller {
     if (this.hostDetails) {
       this._onHostToggle = () => {
         if (this.hostDetails.open) {
-          this.inputTarget.focus();
+          this.focusInput();
         } else {
           this.reset();
         }
@@ -32,6 +34,16 @@ export default class extends Controller {
     if (this.hostDetails) {
       this.hostDetails.removeEventListener("toggle", this._onHostToggle);
     }
+  }
+
+  focusInput() {
+    if (
+      !this.focusOnTouchValue &&
+      window.matchMedia("(pointer: coarse)").matches
+    )
+      return;
+
+    this.inputTarget.focus();
   }
 
   reset() {
@@ -59,7 +71,10 @@ export default class extends Controller {
       : new Set();
 
     if (this.hasRecentSectionTarget) {
-      this.recentSectionTarget.classList.toggle("hidden", filterValue.length > 0);
+      this.recentSectionTarget.classList.toggle(
+        "hidden",
+        filterValue.length > 0,
+      );
     }
 
     if (this.hasEmptyMessageTarget) {

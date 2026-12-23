@@ -100,6 +100,8 @@ ru:
       default_label: Предпросмотр
     popover:
       avatar_default_label: Открыть меню
+    screen_header:
+      back: Назад
     tooltip:
       trigger_label: Подробнее
     icon_picker:

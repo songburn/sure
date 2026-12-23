@@ -1,18 +1,49 @@
 import { Controller } from "@hotwired/stimulus";
 
+const KEYBOARD_MIN_HEIGHT = 150;
+const SLIDE = { duration: 200, easing: "ease-out" };
+
 // Previews the color and the icon picked in a category or goal form.
 export default class extends Controller {
-  static targets = ["avatar", "details", "icon", "selection", "popup"];
+  static targets = [
+    "avatar",
+    "details",
+    "icon",
+    "popup",
+    "scroller",
+    "selection",
+  ];
 
   connect() {
     this.selectedIcon = null;
     this.detailsTarget.addEventListener("toggle", this.updatePopupPosition);
     document.addEventListener("mousedown", this.handleOutsideClick);
+    window.visualViewport?.addEventListener("resize", this.fitAboveKeyboard);
+    window.visualViewport?.addEventListener("scroll", this.fitAboveKeyboard);
   }
 
   disconnect() {
     this.detailsTarget.removeEventListener("toggle", this.updatePopupPosition);
     document.removeEventListener("mousedown", this.handleOutsideClick);
+    window.visualViewport?.removeEventListener("resize", this.fitAboveKeyboard);
+    window.visualViewport?.removeEventListener("scroll", this.fitAboveKeyboard);
+  }
+
+  // Opened by hand, so that the screen on a phone starts to slide in at once:
+  // the `toggle` event comes a frame later.
+  open(event) {
+    if (this.detailsTarget.open || !event.target.closest("summary")) return;
+
+    event.preventDefault();
+    this.detailsTarget.open = true;
+    this.slide("100%", "0px");
+  }
+
+  // From the Back button, or from a swipe that has already moved the screen.
+  async close({ detail }) {
+    document.activeElement?.blur();
+    await this.slide(`${detail?.distance ?? 0}px`, "100%");
+    this.detailsTarget.open = false;
   }
 
   // The `css` param is the color as displayed: it may hold a shade per theme,
@@ -23,7 +54,9 @@ export default class extends Controller {
     // class does theme-aware `color-mix` work off the variable (light mode
     // darkens the letter, dark mode uses the full color) — overriding the
     // resolved values inline killed that contrast logic.
-    this.avatarTarget.style.setProperty("--avatar-color", css);
+    for (const avatar of this.avatarTargets) {
+      avatar.style.setProperty("--avatar-color", css);
+    }
     this.updateSelectedIconColor();
   }
 
@@ -44,10 +77,11 @@ export default class extends Controller {
       .closest("label")
       .querySelector("svg")
       .cloneNode(true);
-    this.avatarTarget.innerHTML = "";
     iconSVG.style.padding = "0px";
     iconSVG.classList.add("w-8", "h-8");
-    this.avatarTarget.appendChild(iconSVG);
+    for (const avatar of this.avatarTargets) {
+      avatar.replaceChildren(iconSVG.cloneNode(true));
+    }
   }
 
   updateSelectedIconColor() {
@@ -74,6 +108,7 @@ export default class extends Controller {
 
   updatePopupPosition = () => {
     const popup = this.popupTarget;
+    popup.style.height = "";
     popup.style.top = "";
     popup.style.bottom = "";
 
@@ -84,4 +119,42 @@ export default class extends Controller {
       popup.style.bottom = "0px";
     }
   };
+
+  // iOS lays the keyboard over the page without resizing it. The search moves
+  // to the top of what is left, with the icons it finds below.
+  fitAboveKeyboard = () => {
+    if (!this.detailsTarget.open || !this.isScreen) return;
+
+    const { height, offsetTop } = window.visualViewport;
+    const { style } = this.popupTarget;
+    const keyboard = window.innerHeight - height > KEYBOARD_MIN_HEIGHT;
+    const opened = keyboard && style.height === "";
+    style.height = keyboard ? `${height}px` : "";
+    style.top = keyboard ? `${offsetTop}px` : "";
+
+    const field = document.activeElement;
+    if (opened && this.scrollerTarget.contains(field)) {
+      this.scrollerTarget.scrollTop +=
+        field.getBoundingClientRect().top -
+        this.scrollerTarget.getBoundingClientRect().top;
+    }
+  };
+
+  slide(from, to) {
+    if (
+      !this.isScreen ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+
+    return this.popupTarget.animate({ translate: [from, to] }, SLIDE).finished;
+  }
+
+  // On a phone the category form shows the popup as a screen of its own.
+  get isScreen() {
+    return (
+      this.hasScrollerTarget &&
+      this.popupTarget.offsetWidth >= window.innerWidth
+    );
+  }
 }

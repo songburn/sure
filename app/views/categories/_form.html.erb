@@ -12,13 +12,30 @@
               summary_class: "cursor-pointer absolute -bottom-2 -right-2 flex justify-center items-center bg-surface-inset hover:bg-surface-inset-hover border-2 w-7 h-7 border-subdued rounded-full text-secondary",
               data: {
                 color_icon_picker_target: "details",
-                action: "mousedown->color-icon-picker#handleOutsideClick"
+                action: "mousedown->color-icon-picker#handleOutsideClick click->color-icon-picker#open"
               }) do |d| %>
           <% d.with_summary_content do %>
             <%= icon("pen", size: "sm") %>
           <% end %>
 
-          <div class="fixed right-0 sm:right-auto mx-2 sm:ml-8 sm:mr-0 mt-2 z-50 bg-container p-4 border border-alpha-black-25 rounded-2xl shadow-xs h-fit" data-color-icon-picker-target="popup">
+          <%# A popup beside the icon; on a phone, a screen of its own with the icon at the top. %>
+          <%= tag.div class: class_names(
+                "fixed z-50 bg-container touch-pan-y",
+                "max-sm:inset-0 max-sm:flex max-sm:flex-col max-sm:pt-[env(safe-area-inset-top)] max-sm:motion-safe:transition-[translate] max-sm:motion-safe:duration-200",
+                "sm:ml-8 sm:mt-2 sm:p-4 sm:h-fit sm:border sm:border-alpha-black-25 sm:rounded-2xl sm:shadow-xs"
+              ),
+              data: { controller: "swipe-back", color_icon_picker_target: "popup", action: "swipe-back:back->color-icon-picker#close" } do %>
+            <%= render DS::ScreenHeader.new(title: t(".trigger_label"), class: "sm:hidden py-3", data: { action: "color-icon-picker#close" }) do %>
+              <%= render "color_avatar", category: category %>
+            <% end %>
+
+            <%= tag.div class: class_names(
+                  "max-sm:grow max-sm:min-h-0 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:px-4 max-sm:pt-1 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]",
+                  "max-sm:[&_[data-list-filter-target=list]]:grid max-sm:[&_[data-list-filter-target=list]]:grid-cols-7 max-sm:[&_[data-list-filter-target=list]]:justify-items-center",
+                  "max-sm:[&_[data-list-filter-target=list]]:max-h-none max-sm:[&_[data-list-filter-target=list]]:overflow-visible max-sm:[&_[data-list-filter-target=emptyMessage]]:col-span-full",
+                  "max-sm:[&_.filterable-item>div]:w-11 max-sm:[&_.filterable-item>div]:h-11 max-sm:[&_.filterable-item_svg]:w-6 max-sm:[&_.filterable-item_svg]:h-6"
+                ),
+                data: { color_icon_picker_target: "scroller" } do %>
             <div class="flex gap-2 flex-col mb-4" data-color-icon-picker-target="selection" style="<%= "display:none;" if @category.subcategory? %>">
               <h4 class="text-secondary text-sm"><%= t(".color") %></h4>
               <%= render DS::ColorSwatches.new(form: f, method: :color, colors: ThemeColor::PALETTE.keys, display: ThemeColor.method(:css)) %>
@@ -28,7 +45,8 @@
               <h4 class="text-secondary text-sm"><%= t(".icon") %></h4>
               <%= render DS::IconPicker.new(form: f, method: :lucide_icon, icons: Category.icon_codes) %>
             </div>
-          </div>
+            <% end %>
+          <% end %>
         <% end %>
       </div>
 

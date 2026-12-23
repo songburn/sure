@@ -97,6 +97,48 @@ class CategoriesTest < ApplicationSystemTestCase
     assert_equal ThemeColor::PALETTE.keys[35], @user.family.categories.find_by!(name: "Colorful").color
   end
 
+  test "on a phone the color and the icon are picked on a screen of their own" do
+    skip "needs Chrome DevTools" unless page.driver.browser.respond_to?(:execute_cdp)
+
+    begin
+      cdp "Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+      cdp "Emulation.setTouchEmulationEnabled", enabled: true
+      cdp "Emulation.setEmulatedMedia", features: [ { name: "prefers-reduced-motion", value: "reduce" } ]
+      visit edit_category_path(categories(:food_and_drink))
+      page.execute_script("document.documentElement.dataset.theme = 'light'")
+
+      trigger = find("summary[aria-label='#{I18n.t("categories.form.trigger_label")}']")
+      trigger.click
+      screen = find("[data-color-icon-picker-target='popup']")
+      box = screen.evaluate_script("this.getBoundingClientRect().toJSON()")
+      assert_equal [ 0, 0, 390, 844 ], box.values_at("x", "y", "width", "height")
+      assert_not_equal "search", page.evaluate_script("document.activeElement.type"), "the keyboard would cover the icons"
+
+      color = ThemeColor::PALETTE.keys[14]
+      within screen do
+        find("input[type='radio'][value='#{color}']", visible: :all).find(:xpath, "..").click
+        assert_equal hex_to_rgb(color), find("[data-color-icon-picker-target='avatar']").evaluate_script("getComputedStyle(this).color")
+        find("label[data-filter-name='pizza']").click
+        assert_selector "[data-color-icon-picker-target='avatar'] svg", count: 1
+        click_on "Back"
+      end
+      assert_no_selector "[data-color-icon-picker-target='popup']"
+
+      trigger.click
+      assert_selector "[data-color-icon-picker-target='popup']"
+      swipe [ 5, 400 ], [ 300, 410 ]
+      assert_no_selector "[data-color-icon-picker-target='popup']"
+
+      find("dialog[open] [type='submit']").click
+      assert_text I18n.t("categories.update.success")
+      assert_equal [ color, "pizza" ], categories(:food_and_drink).reload.values_at(:color, :lucide_icon)
+    ensure
+      cdp "Emulation.clearDeviceMetricsOverride"
+      cdp "Emulation.setTouchEmulationEnabled", enabled: false
+      cdp "Emulation.setEmulatedMedia", features: []
+    end
+  end
+
   test "reopening the icon picker clears the previous search" do
     visit categories_url
     click_link I18n.t("categories.new.new_category")
