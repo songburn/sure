@@ -40,14 +40,6 @@ class WebPushNotificationsTest < ApplicationSystemTestCase
     assert_equal true, page.evaluate_script("window.pushTest.unsubscribed")
   end
 
-  test "budget warning opt in is saved independently from device registration" do
-    visit settings_preferences_path
-    find("#user_push_budget_warnings_enabled + label").click
-    assert_selector "#user_push_budget_warnings_enabled[checked]"
-    assert @user.reload.push_budget_warnings_enabled?
-    assert_empty @user.web_push_subscriptions
-  end
-
   test "saving another preference leaves the device card in its state" do
     visit settings_preferences_path
     install_browser_push_double(web_push_attributes)
@@ -55,8 +47,8 @@ class WebPushNotificationsTest < ApplicationSystemTestCase
     assert_text I18n.t("web_push.status.enabled")
 
     # The save redirects back and Turbo morphs the page.
-    find("#user_push_budget_warnings_enabled + label").click
-    assert_selector "#user_push_budget_warnings_enabled[checked]"
+    find("#user_show_balance_updates + label").click
+    assert_selector "#user_show_balance_updates[checked]"
     assert_no_text I18n.t("web_push.status.checking")
     assert_text I18n.t("web_push.status.enabled")
     assert_selector "[data-web-push-target='test']:not([disabled])"

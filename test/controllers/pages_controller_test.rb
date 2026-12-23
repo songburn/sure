@@ -116,14 +116,9 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{dashboard_section_hidden_path("investment_summary")}']", count: 0
   end
 
-  test "customize mode offers back a hidden insights feed only while it has insights" do
+  test "customize mode never offers back a hidden insights feed" do
     @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
     @user.update_dashboard_section_hidden("insights_feed", true)
-
-    get root_path(customize: true)
-    assert_select "form[action='#{dashboard_section_hidden_path("insights_feed")}']"
-
-    @family.insights.update_all(status: "dismissed")
 
     get root_path(customize: true)
     assert_select "form[action='#{dashboard_section_hidden_path("insights_feed")}']", count: 0

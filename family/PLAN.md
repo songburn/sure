@@ -130,7 +130,7 @@ Known difference: `RAILS_AI_MAX_THREADS=0` works only after 2026.12.9.
 | Learning from edits | Built in: after a manual category change a CTA offers «Create rule» (prefilled with the full name) | Untranslated; condition uses the full name instead of a shorter substring |
 | Multi-currency | Entry currency may differ from the account; rate at entry date; per-transaction `exchange_rate` override honoured by balances | No NBP provider (but Frankfurter v2 can serve NBP, see feature 2). Reports seem to ignore the override (one file read, to verify) |
 | Recurring / subscriptions | Large «Bills» subsystem: detection from history, manual items, `bill_type` subscription, frequency, next date, `notify_days_before`, matching to transactions, ICS feed | Behind the per-user *preview* flag. Manual and API entries are matched after the account's sync (about 30 s). Never writes a transaction itself; no push before a payment: both added in feature 5 |
-| Web push | Implemented (VAPID keys in the environment, service worker handler), used for insights | Bills wired in feature 5 |
+| Web push | Implemented (VAPID keys in the environment, service worker handler), used for insights | Bills wired in feature 5; insights removed, see [Notifications](#notifications) |
 | Transfers | Kinds incl. `investment_contribution`; Reports section «investment flows» | Contributions count as spending by default: turn off `investment_contributions_as_spending` in Preferences |
 | Investments | Account subtypes `brokerage`, crypto `exchange` (`ike`, `ikze` only on upstream `main`); trades with fee; holding lots; **FIFO or average cost per account**; realized gains from lot disposals; portfolio-level FX effect; net worth series | Realized gains converted at sale-date rate (not the Polish NBP method); no per-position price-vs-FX split; Yahoo has no `.WA`/XWAR mapping (to test); market data Mon–Fri only, so crypto has no weekend prices |
 | Price providers | Twelve Data, Yahoo, Tiingo, EODHD, Alpha Vantage, Binance public (crypto), MOEX, … ; FX: Twelve Data, Yahoo, MOEX, Frankfurter | No Stooq / CoinGecko; add only if Yahoo/Binance fall short |
@@ -287,7 +287,8 @@ separate one is built. Built the same day:
 
 - Reused as is: detection from history, the list with monthly and yearly totals (All bills → type
   «Подписка»), calendar, history of price changes. Each user turns the preview features on in
-  Preferences; that also brings Insights and, on desktop, Portfolio.
+  Preferences; that also brings, on desktop, Portfolio. Insights came with it too and are gone,
+  see [Notifications](#notifications).
 - **Record automatically**, a switch on a bill: on the due date the payment is written into the
   ledger with the bill's name, amount and category, and the bill is marked paid. Subscriptions are
   charged to a card on file, so Apple Pay never reports them. A missed day is caught up; the time
@@ -404,6 +405,20 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
   - below the sections: subscriptions a month and a year, trips and their share of the spending;
   - no «Preview» badge or dot anywhere in the app.
 
+### Notifications
+
+The owner got too many (2026-12-23): insights pushed the same text for everything and again each
+time their numbers moved, with no switch of their own. He needs neither the pushes nor the insights.
+
+- The only push left is the reminder before a payment (feature 5), and only for bills with
+  «Remind me» on. The message after an Apple Pay payment comes from the phone's own shortcut.
+- Insights are off everywhere: not generated at night, no button at the top, no dashboard section,
+  no «Предупреждения о бюджете» in Preferences, no tool or prompt for the assistant. `/insights`,
+  which old notifications open, leads home.
+- Upstream's insight code, tables and API stay in place unused, so that merges don't conflict; rows
+  written before stay in the database. If a merge brings a new place that shows or generates
+  insights, take it out too.
+
 ### Later (not MVP)
 
 - Debts and loans.
@@ -422,6 +437,9 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/models/background_job_health_test.rb` | one `require`: it leaned on another test file to load the class, which four test jobs keep apart |
 | `app/views/layouts/application.html.erb` | budgets and goals left out of the menus; sticky top bar on phones (feature 1) |
 | `app/views/layouts/shared/_head.html.erb` | no `black-translucent` status bar, which iOS blurs (feature 1) |
+| `app/controllers/{insights,pages}_controller.rb`, `app/models/assistant.rb`, `app/views/settings/{preferences,ai_prompts}/show.html.erb`, `app/views/layouts/application.html.erb` | insights taken out (notifications) |
+| `test/controllers/insights_controller_test.rb` | our own test in place of upstream's; on a merge conflict keep ours (notifications) |
+| `test/models/assistant_test.rb`, `test/controllers/{pages_controller,settings/preferences_controller,settings/ai_prompts_controller}_test.rb`, `test/integration/mixed_currency_test.rb`, `test/system/web_push_notifications_test.rb` | they expect no insights (notifications) |
 | `app/views/layouts/settings.html.erb` | the same sticky top bar (feature 1) |
 | `app/components/DS/dialog.{rb,html.erb}` | on phones a sheet reaches the bottom edge (feature 1) |
 | `app/views/reports/_summary_dashboard.html.erb`, `app/controllers/reports_controller.rb` | no budget card for a month without a budget (feature 1) |
@@ -434,7 +452,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/transactions/show.html.erb`, `app/views/transactions/_notes.html.erb` | the short operation window; on a merge conflict keep ours and port what upstream added (complaints) |
 | `test/system/transaction_drawer_rule_changes_test.rb`, `test/system/convert_to_trade_test.rb` | they open the sections that moved (complaints) |
 | `app/models/web_push/client.rb`, `app/views/pwa/service-worker.js` | a longer lifetime for reminders; a tap opens `/bills` (feature 5) |
-| `config/schedule.yml` | one entry: `recurring_automation` (feature 5) |
+| `config/schedule.yml` | one entry added, `recurring_automation` (feature 5), and one removed, `generate_insights` (notifications) |
 | `test/javascript/web_push_service_worker_test.mjs` | one test for the same link (feature 5) |
 | `config/routes.rb` | `resources :trips` with its collection (feature 7) |
 | `db/schema.rb` | the `trips` table and the schema version, from the fork's own migration; on a merge conflict keep upstream's version line if it is later (feature 7) |

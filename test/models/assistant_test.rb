@@ -8,14 +8,13 @@ class AssistantTest < ActiveSupport::TestCase
 
     assert_includes default_classes, Assistant::Function::GetMerchants
     assert_includes default_classes, Assistant::Function::GetRecurringTransactions
-    assert_not_includes default_classes, Assistant::Function::GetInsights
     assert_not_includes default_classes, Assistant::Function::GetValuations
 
     preview_user = users(:family_admin)
     preview_user.update!(preferences: (preview_user.preferences || {}).merge("preview_features_enabled" => true))
     preview_classes = Assistant.function_classes(preview_user)
 
-    assert_includes preview_classes, Assistant::Function::GetInsights
+    assert_not_includes preview_classes, Assistant::Function::GetInsights
     assert_includes preview_classes, Assistant::Function::GetValuations
   end
 

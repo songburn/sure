@@ -171,7 +171,6 @@ class PagesController < ApplicationController
     # called and its queries never run.
     def dashboard_section_builders
       {
-        "insights_feed" => -> { insights_feed_section },
         "cashflow_sankey" => -> {
           {
             key: "cashflow_sankey",

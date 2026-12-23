@@ -110,13 +110,6 @@ weekly_cleanup:
   queue: "scheduled"
   description: "Opens a proactive weekly cleanup chat for each admin of preview-enabled families"
 
-generate_insights:
-  cron: "0 6 * * *" # daily at 6:00 AM UTC, after the nightly cleanup jobs
-  class: "GenerateInsightsJob"
-  active_job: true
-  queue: "scheduled"
-  description: "Generates proactive financial insights for families with preview features enabled"
-
 sweep_expired_goal_pledges:
   cron: "*/15 * * * *" # every 15 minutes
   class: "SweepExpiredGoalPledgesJob"

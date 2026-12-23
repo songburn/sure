@@ -56,7 +56,6 @@ end %>
       <% else %>
         <div class="flex items-center gap-1">
           <%= icon("panel-left", as_button: true, data: { action: "app-layout#openMobileSidebar"}) %>
-          <%= render "layouts/shared/insights_button" %>
         </div>
       <% end %>
 
@@ -172,8 +171,6 @@ end %>
           </div>
 
           <div class="flex items-center gap-2">
-            <%= render "layouts/shared/insights_button" %>
-
             <button type="button"
                     class="inline-flex items-center justify-center w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 rounded-lg text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors focus-ring"
                     data-action="click->privacy-mode#toggle"

@@ -11,9 +11,6 @@ class Settings::AiPromptsControllerTest < ActionDispatch::IntegrationTest
     admin = users(:family_admin)
     sign_in admin
 
-    get settings_ai_prompts_path
-    assert_select "textarea#family_ai_prompt_insight_dig_in"
-
     patch settings_ai_prompts_path, params: { family: { ai_prompt_insight_dig_in: "Explain %{title}." } }
 
     assert_equal "Explain %{title}.", admin.family.reload.ai_prompt(:insight_dig_in)

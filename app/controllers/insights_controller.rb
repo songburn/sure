@@ -1,4 +1,7 @@
 class InsightsController < ApplicationController
+  # The fork has no insights (family/PLAN.md, "Notifications"). Old notifications still link here.
+  before_action -> { redirect_to root_path }
+
   before_action :require_preview_features!
   before_action :set_insight, only: %i[acknowledge unacknowledge]
 

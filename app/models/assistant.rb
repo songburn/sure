@@ -10,8 +10,7 @@ module Assistant
   #
   # Statement Vault + provenance tools back the wealth agent-harness workflow
   # documented in docs/llm-guides/wealth-agent-harness.md. GetValuations is the
-  # read pair for RecordValuation; GetInsights reads the Insights feed, which is
-  # itself preview-gated app-wide.
+  # read pair for RecordValuation.
   #
   # The bills tools back the preview-gated Bills subsystem.
   PREVIEW_FUNCTION_CLASSES = [
@@ -21,7 +20,6 @@ module Assistant
     Function::GetStatementCoverage,
     Function::RecordValuation,
     Function::GetValuations,
-    Function::GetInsights,
     # Bills: the whole subsystem is preview-gated, so its tools ride the same
     # per-user flag as the surfaces they operate on. Each tool additionally
     # re-checks the family's recurring feature gate and the user's
