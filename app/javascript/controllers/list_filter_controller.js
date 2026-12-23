@@ -2,7 +2,13 @@ import { Controller } from "@hotwired/stimulus";
 
 // Basic functionality to filter a list based on a provided text attribute.
 export default class extends Controller {
-  static targets = ["input", "list", "emptyMessage", "recentSection"];
+  static targets = [
+    "input",
+    "list",
+    "emptyMessage",
+    "recentSection",
+    "section",
+  ];
 
   connect() {
     this.inputTarget.focus();
@@ -71,6 +77,15 @@ export default class extends Controller {
         noMatchFound = false;
       }
     });
+
+    // A section with a heading goes when nothing in it matches.
+    for (const section of this.sectionTargets) {
+      const sectionItems = [...section.querySelectorAll(".filterable-item")];
+      section.classList.toggle(
+        "hidden",
+        sectionItems.every((item) => item.style.display === "none"),
+      );
+    }
 
     if (noMatchFound && this.hasEmptyMessageTarget) {
       this.emptyMessageTarget.classList.remove("hidden");

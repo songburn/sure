@@ -118,6 +118,40 @@ class PhoneEntryTest < ApplicationSystemTestCase
     assert_equal @rare, newest.transaction.category
   end
 
+  test "all categories: those of the type first, one of income turns the type to income" do
+    open_form
+    page.send_keys "100"
+    within_form do
+      click_on "All"
+      assert_equal %w[Rare Pay], option_names & %w[Rare Pay]
+      assert_operator option_names.index("Cafe"), :<, option_names.index("Pay")
+      fill_in "Search categories", with: "pay"
+      find("[role='option']", text: "Pay").click
+
+      assert_selector "[aria-current='true']", text: "Income"
+      assert_selector "button[aria-pressed='true']", text: "Pay"
+      click_on "All"
+      assert_operator option_names.index("Pay"), :<, option_names.index("Cafe")
+      sleep 0.3 # the screen slides in
+      find("button[aria-label='Back']").click
+    end
+    save
+    assert_equal [ -100, @pay ], [ newest.amount, newest.transaction.category ]
+  end
+
+  test "a refund stays income in a category of spending" do
+    open_form
+    page.send_keys "20"
+    within_form do
+      click_on "Income"
+      click_on "All"
+      find("[role='option']", text: "Cafe").click
+      assert_selector "[aria-current='true']", text: "Income"
+    end
+    save
+    assert_equal [ -20, @cafe ], [ newest.amount, newest.transaction.category ]
+  end
+
   test "in a full row the chosen category takes the last one's place" do
     open_form
     frequent = within_form { all("[data-phone-entry-target='tile']").map(&:text) }
@@ -133,6 +167,7 @@ class PhoneEntryTest < ApplicationSystemTestCase
 
       click_on "All"
       assert_selector "[role='option'][aria-selected='true']", text: "Rare"
+      sleep 0.3 # the screen slides in
       find("button[aria-label='Back']").click
       click_on "Rare"
       assert_no_button "Rare"
@@ -230,6 +265,8 @@ class PhoneEntryTest < ApplicationSystemTestCase
   end
 
   private
+    def option_names = all("[data-category-select-target='option']").map { |option| option["data-category-name"] }
+
     def tile_proportion
       find("[data-phone-entry-target='tile']", text: "Cafe").evaluate_script("this.offsetWidth / this.offsetHeight").round(1)
     end

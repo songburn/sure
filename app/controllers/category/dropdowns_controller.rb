@@ -4,6 +4,9 @@ class Category::DropdownsController < ApplicationController
   def show
     @categories = categories_scope.to_a.excluding(@selected_category).prepend(@selected_category).compact
     @recent_categories = Category.recently_used_for(family: Current.family, excluding: @selected_category).to_a
+
+    @nature = @transaction.entry.amount.negative? ? "inflow" : "outflow"
+    @category_groups, @other_side_groups = Category::Sides.new(Current.family).split(Category::Group.for(@categories), @nature)
   end
 
   private

@@ -539,6 +539,16 @@ Collected 2026-12-22; the owner wants the other features first.
     waits for the keyboard to close. The row of words above the keyboard is turned off for the name
     (`autocorrect`, `spellcheck`, `writingsuggestions`): to verify on the iPhone. The row with the
     arrows cannot be turned off by a page.
+- Type and category said the same twice (owner, 2026-12-23): «Зарплата» stood among spending, food
+  among income. The type stays, categories follow it (`Category::Sides`):
+  - most operations of a category tell its side, nobody sets it; a category without operations
+    counts for both. Only the order of lists depends on it, never a recorded amount;
+  - in the forms, the operation window and the menu of the list the chosen side comes first, the
+    other one stands under a heading. The page of categories has a list for each;
+  - in a new operation a category of income switches the type to income, before saving and in
+    sight; another category takes that back. A type chosen by hand stays: income in a category of
+    spending is a refund;
+  - in a recorded operation a category never changes the type (owner's worry about old operations).
 - The operation window (the sheet that opens from the bottom on a tap) was overloaded. Shortened
   2026-12-23, scope from the owner: name, date, type, amount and category in sight, everything else
   under one «Ещё», «Удалить» at the bottom.

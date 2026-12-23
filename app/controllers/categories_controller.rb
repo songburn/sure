@@ -8,7 +8,8 @@ class CategoriesController < ApplicationController
 
   def index
     @categories = Current.family.categories.alphabetically_by_hierarchy.to_a
-    @category_groups = Category::Group.for(@categories)
+    sides = Category::Sides.new(Current.family)
+    @groups_by_side = Category::Group.for(@categories).group_by { |group| sides.of(group.category) }
     @category_ids_with_transactions = Category.ids_with_transactions(
       family: Current.family,
       category_ids: @categories.map(&:id)
@@ -203,6 +204,7 @@ class CategoriesController < ApplicationController
           locals: {
             category: category,
             selected: true,
+            side: Category::Sides.new(Current.family).of(category),
             view_helpers: helpers
           }
         )

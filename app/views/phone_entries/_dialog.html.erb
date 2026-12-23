@@ -25,7 +25,7 @@
           transaction_form_exchange_rate_url_value: exchange_rate_path,
           transaction_form_account_currencies_value: @account_currencies.to_json
         } do |f| %>
-      <section class="flex items-center gap-2 [&_.segmented-control_svg]:hidden" data-controller="transaction-type-tabs" data-action="click->phone-entry#showNature">
+      <section class="flex items-center gap-2 [&_.segmented-control_svg]:hidden" data-controller="transaction-type-tabs" data-action="transaction-type-tabs:changed->phone-entry#showNature category-select:selected@window->transaction-type-tabs#followCategory">
         <div class="grow min-w-0">
           <%= render "shared/transaction_type_tabs", active_tab: nature == "inflow" ? "income" : "expense", account_id: params[:account_id] %>
         </div>
@@ -88,7 +88,7 @@
                     data: { action: "phone-entry#showAllCategories" } %>
             </div>
           <% end %>
-          <%= render "phone_entries/categories", form: ef %>
+          <%= render "phone_entries/categories", form: ef, nature: nature %>
         </section>
       <% end %>
 

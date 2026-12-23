@@ -1,5 +1,5 @@
 class DS::CategorySelect < DesignSystemComponent
-  attr_reader :form, :categories, :selected_id, :disabled, :auto_submit, :blank_label, :locked
+  attr_reader :form, :categories, :selected_id, :disabled, :auto_submit, :blank_label, :locked, :nature
 
   def initialize(
     form:,
@@ -9,7 +9,8 @@ class DS::CategorySelect < DesignSystemComponent
     disabled: false,
     auto_submit: false,
     blank_label: nil,
-    locked: false
+    locked: false,
+    nature: nil
   )
     @form = form
     @categories = categories
@@ -19,12 +20,29 @@ class DS::CategorySelect < DesignSystemComponent
     @auto_submit = auto_submit
     @blank_label = blank_label
     @locked = locked
+    @nature = nature
   end
 
   # A category shown as the selection without being one of `categories`,
   # e.g. a virtual or read-only category on a disabled select.
   def selected_category
     @selected_category || categories.find { |category| category.id.to_s == selected_id }
+  end
+
+  # With a nature ("outflow" or "inflow") the categories of that side come first and the other side's
+  # stand under a heading; the menu follows when the type is switched in the same dialog.
+  def group_parts
+    groups = Category::Group.for(categories)
+    nature ? sides.split(groups, nature) : [ groups, [] ]
+  end
+
+  def side_of(category)
+    sides.of(category) if nature
+  end
+
+  # What the heading over the other side says, by the nature chosen.
+  def other_side_labels
+    { outflow: helpers.t("categories.index.categories_incomes"), inflow: helpers.t("categories.index.categories_expenses") }
   end
 
   def field_name
@@ -51,4 +69,9 @@ class DS::CategorySelect < DesignSystemComponent
   def parent_options
     categories.select { |category| category.parent_id.nil? }.sort_by { |category| category.name.downcase }
   end
+
+  private
+    def sides
+      @sides ||= Category::Sides.new(Current.family)
+    end
 end

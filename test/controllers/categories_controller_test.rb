@@ -16,6 +16,21 @@ class CategoriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#category_#{categories(:food_and_drink).id} [data-testid='category-name']", text: categories(:food_and_drink).name
   end
 
+  test "index lists spending, income and unused categories apart" do
+    Entry.delete_all
+    { categories(:subcategory) => 5, categories(:income) => -5 }.each do |category, amount|
+      accounts(:depository).entries.create!(name: "x", date: Date.current, amount: amount, currency: "USD", entryable: Transaction.new(category: category))
+    end
+
+    get categories_url
+
+    titles = css_select("p.uppercase, .uppercase > p:first-child").map { |title| title.text.strip }.uniq
+    assert_equal [ "Expense categories", "Income categories", "No transactions yet" ], titles & [ "Expense categories", "Income categories", "No transactions yet" ]
+    @family.categories.each { |category| assert_select "#category_#{category.id}", count: 1 }
+    page = response.body
+    assert_operator page.index("category_#{categories(:subcategory).id}"), :<, page.index("category_#{categories(:income).id}")
+  end
+
   test "index avoids per-category subcategory and transaction existence queries" do
     4.times do |idx|
       parent = @family.categories.create!(

@@ -21,6 +21,24 @@ class Category::DropdownsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-list-filter-target='recentSection']", text: /#{Regexp.escape(recent.name)}/
   end
 
+  test "categories of the operation's side come first, the others under a heading" do
+    create_transaction(account: accounts(:depository), amount: -100, category: categories(:income))
+    create_transaction(account: accounts(:depository), amount: 5, category: categories(:one))
+    refund = create_transaction(account: accounts(:depository), amount: -5)
+    spending = create_transaction(account: accounts(:depository), amount: 5)
+
+    { spending => [ "Income categories", :income, :one ], refund => [ "Expense categories", :one, :income ] }.each do |entry, (heading, below, above)|
+      get category_dropdown_url(transaction_id: entry.entryable.id)
+
+      assert_select "[data-list-filter-target='section']" do
+        assert_select "p", text: heading
+        assert_select "##{dom_id(categories(below), 'category_option')}", count: 1
+        assert_select "##{dom_id(categories(above), 'category_option')}", count: 0
+      end
+      assert_select "##{dom_id(categories(above), 'category_option')}", count: 1
+    end
+  end
+
   test "recent and canonical rows for the same category have distinct DOM ids" do
     recent = categories(:income)
     recent.update!(last_used_at: 1.day.ago)

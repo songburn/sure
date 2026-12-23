@@ -47,12 +47,15 @@
 
   <% if @categories.any? %>
     <div class="space-y-4">
-      <%= render "categories/category_list_group",
-                 title: t(".categories"),
-                 categories: @categories,
-                 family: Current.family,
-                 category_groups: @category_groups,
-                 category_ids_with_transactions: @category_ids_with_transactions %>
+      <% { "outflow" => t(".categories_expenses"), "inflow" => t(".categories_incomes"), nil => t(@groups_by_side.one? ? ".categories" : ".categories_unused") }.each do |side, title| %>
+        <% groups = @groups_by_side[side] or next %>
+        <%= render "categories/category_list_group",
+                   title: title,
+                   categories: groups.flat_map { |group| [ group.category, *group.subcategories ] },
+                   family: Current.family,
+                   category_groups: groups,
+                   category_ids_with_transactions: @category_ids_with_transactions %>
+      <% end %>
     </div>
   <% else %>
     <div class="flex justify-center items-center py-20">

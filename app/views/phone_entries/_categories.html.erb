@@ -1,4 +1,4 @@
-<%# locals: (form:) %>
+<%# locals: (form:, nature:) %>
 <%# All categories, a screen of its own over the form: the list, and the search under the thumb. The
     picker is the usual DS::CategorySelect with its menu always open and spread over the screen, so
     it still searches, nests and creates categories; its own button stays hidden. %>
@@ -35,6 +35,7 @@
         categories: @categories,
         selected_id: form.object.category_id,
         blank_label: t("transactions.form.category_prompt"),
-        locked: Current.family.categories_locked?
+        locked: Current.family.categories_locked?,
+        nature: nature
       ) %>
 <% end %>

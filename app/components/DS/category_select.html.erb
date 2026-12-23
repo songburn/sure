@@ -8,7 +8,7 @@
      data-category-select-create-label-value="<%= helpers.t("transactions.form.create_category", name: "__CATEGORY_NAME__") %>"
      data-category-select-create-error-message-value="<%= helpers.t("transactions.form.create_category_error") %>"
      data-category-select-parent-picker-label-value="<%= helpers.t("transactions.form.choose_parent", name: "__CATEGORY_NAME__") %>"
-     data-action="click@window->category-select#handleOutsideClick">
+     data-action="click@window->category-select#handleOutsideClick transaction-type-tabs:changed@window->category-select#showNature">
 
   <div class="form-field">
     <div class="form-field__body">
@@ -86,19 +86,20 @@
           </button>
         <% end %>
 
-        <% Category::Group.for(categories).each do |group| %>
-          <%= render partial: "DS/category_select/option",
-                     locals: {
-                       category: group.category,
-                       selected: group.category.id.to_s == selected_id,
-                       view_helpers: helpers
-                     } %>
+        <% group_parts.each_with_index do |groups, index| %>
+          <% if nature && index == 1 %>
+            <p class="<%= class_names("px-3 pt-3 pb-1 text-xs font-medium text-secondary uppercase tracking-wide", "hidden" => groups.empty?) %>"
+               role="presentation"
+               data-category-select-target="otherSide"
+               data-labels="<%= other_side_labels.to_json %>"><%= other_side_labels[nature.to_sym] %></p>
+          <% end %>
 
-          <% group.subcategories.each do |category| %>
+          <% groups.flat_map { |group| [ group.category, *group.subcategories ] }.each do |category| %>
             <%= render partial: "DS/category_select/option",
                        locals: {
                          category: category,
                          selected: category.id.to_s == selected_id,
+                         side: side_of(category),
                          view_helpers: helpers
                        } %>
           <% end %>
