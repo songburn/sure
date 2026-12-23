@@ -1,0 +1,13 @@
+---
+en:
+  phone_entries:
+    all_categories: All
+    more: More
+    name: Name, optional
+    other_day: Another day
+    submit: Add
+    today: Today
+    unnamed:
+      inflow: Income
+      outflow: Expense
+    yesterday: Yesterday

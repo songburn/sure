@@ -37,13 +37,15 @@
             class: "hidden md:inline-flex"
           ) %>
 
-        <%= render DS::Link.new(
+        <% unless @phone_entry %>
+          <%= render DS::Link.new(
             icon: "plus",
             variant: "icon-inverse",
             href: new_transaction_path,
             frame: :modal,
             class: "rounded-full md:hidden"
           ) %>
+        <% end %>
       </div>
     </div>
   </header>
@@ -72,4 +74,6 @@
       <% end %>
     <% end %>
   <% end %>
+
+  <%= render "phone_entries/launcher", entry: @phone_entry if @phone_entry %>
 </div>

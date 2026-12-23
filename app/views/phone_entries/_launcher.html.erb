@@ -1,0 +1,18 @@
+<%# locals: (entry:) %>
+<%# The «+» over the list, with the form ready beside it. The link still works without JavaScript.
+    The box is as high as the button, which would otherwise cover the end of the list. It gives way to the bar of selected operations. %>
+<div class="h-12" data-controller="phone-entry-launcher">
+  <%= render DS::Link.new(
+        icon: "plus",
+        variant: "icon-inverse",
+        size: :lg,
+        href: new_transaction_path,
+        frame: :modal,
+        class: "fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lg [body:has([data-bulk-select-target=selectionBar]:not(.hidden))_&]:hidden",
+        aria: { label: t("transactions.new.new_transaction") },
+        data: { action: "phone-entry-launcher#open", testid: "phone-entry" }
+      ) %>
+  <template data-phone-entry-launcher-target="template">
+    <%= render "phone_entries/dialog", entry: entry %>
+  </template>
+</div>

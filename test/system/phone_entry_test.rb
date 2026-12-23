@@ -1,0 +1,165 @@
+require "application_system_test_case"
+
+class PhoneEntryTest < ApplicationSystemTestCase
+  IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1".freeze
+  # What a 390 by 844 iPhone leaves: less the status bar, the keyboard and the row of arrows over it.
+  ABOVE_KEYBOARD = 415
+
+  setup do
+    skip "needs Chrome DevTools" unless page.driver.browser.respond_to?(:execute_cdp)
+
+    @user = users(:family_admin)
+    @account = accounts(:depository)
+    @user.update!(default_account: @account)
+    @cafe = @user.family.categories.create!(name: "Cafe", color: "#ea580c", lucide_icon: "coffee")
+    @pay = @user.family.categories.create!(name: "Pay", color: "#4da568", lucide_icon: "circle-dollar-sign")
+    @rare = @user.family.categories.create!(name: "Rare", color: "#0891b2", lucide_icon: "shapes")
+    @account.entries.create!(name: "Cafe on the corner", date: 2.days.ago, amount: 5, currency: "USD", entryable: Transaction.new(category: @cafe))
+    @account.entries.create!(name: "June", date: 2.days.ago, amount: -5, currency: "USD", entryable: Transaction.new(category: @pay))
+
+    %w[Food Bus Home Shoes Sport].each do |name|
+      category = @user.family.categories.create!(name: name, color: "#2563eb", lucide_icon: "shapes")
+      @account.entries.create!(name: name, date: 2.days.ago, amount: 5, currency: "USD", entryable: Transaction.new(category: category))
+    end
+
+    cdp "Network.enable"
+    # The service worker would send the page's requests under the computer's name.
+    cdp "Network.setBypassServiceWorker", bypass: true
+    cdp "Network.setUserAgentOverride", userAgent: IPHONE
+    cdp "Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+    sign_in @user
+    visit transactions_path
+  end
+
+  teardown do
+    if page.driver.browser.respond_to?(:execute_cdp)
+      cdp "Emulation.clearDeviceMetricsOverride"
+      cdp "Network.setUserAgentOverride", userAgent: ""
+      cdp "Network.setBypassServiceWorker", bypass: false
+    end
+  end
+
+  test "the amount and a tap on a category are enough" do
+    open_form
+    page.send_keys "48.5"
+    within_form { click_on "Cafe" }
+    save
+
+    entry = newest
+    assert_equal [ 48.5, "Cafe", @cafe, Date.current ], [ entry.amount, entry.name, entry.transaction.category, entry.date ]
+  end
+
+  test "the form is ready within the tap, with the amount focused" do
+    page.execute_script("window.fetch = () => new Promise(() => {})")
+    find("[data-testid='phone-entry']").evaluate_script("this.click()")
+
+    assert_equal "entry_amount", page.evaluate_script("document.activeElement.id")
+  end
+
+  test "opened twice, it makes two operations" do
+    2.times do
+      open_form
+      page.send_keys "7"
+      save
+    end
+
+    assert_equal 2, @account.entries.where(amount: 7, name: "Expense").count
+  end
+
+  test "income has categories of its own, a day is a tap away" do
+    open_form
+    page.send_keys "100"
+    within_form do
+      click_on "Income"
+      assert_no_button "Cafe"
+      click_on "Pay"
+      click_on "Yesterday"
+    end
+    save
+
+    entry = newest
+    assert_equal [ -100, @pay, Date.yesterday ], [ entry.amount, entry.transaction.category, entry.date ]
+  end
+
+  test "a past name brings its category, OK on the keyboard does not save" do
+    open_form
+    page.send_keys "9"
+    fill_in "phone_entry_name", with: "corn"
+    within_form { click_on "Cafe on the corner" }
+    assert_field "phone_entry_name", with: "Cafe on the corner"
+    assert_selector "button[aria-pressed='true']", text: "Cafe"
+
+    find("#phone_entry_name").send_keys(:enter)
+    assert_selector "#phone_entry_form"
+    save
+    assert_equal [ "Cafe on the corner", @cafe ], [ newest.name, newest.transaction.category ]
+  end
+
+  test "any other category is found under All" do
+    open_form
+    page.send_keys "9"
+    within_form do
+      click_on "All"
+      find("[data-category-select-target='option']", text: "Rare").click
+      assert_selector "[data-category-select-target='selectionContainer']", text: "Rare"
+      click_on "Cafe"
+      assert_no_selector "[data-category-select-target='selectionContainer']"
+      click_on "All"
+      find("[data-category-select-target='option']", text: "Rare").click
+    end
+    save
+    assert_equal @rare, newest.transaction.category
+  end
+
+  test "the plus gives way to the bar of selected operations" do
+    find("#toggle-checkboxes-button").click
+    first("input[type='checkbox'][data-bulk-select-target='row']").click
+    assert_selector "[data-bulk-select-target='selectionBar']"
+    assert_no_selector "[data-testid='phone-entry']"
+  end
+
+  test "the button stays above the keyboard" do
+    open_form
+    show_keyboard
+
+    assert_operator bottom_of(find("[form='phone_entry_form']")), :<=, ABOVE_KEYBOARD
+  end
+
+  test "suggested names do not push the day under the button" do
+    open_form
+    show_keyboard
+    fill_in "phone_entry_name", with: "corn"
+    within_form { assert_button "Cafe on the corner" }
+
+    button_top = find("[form='phone_entry_form']").evaluate_script("this.getBoundingClientRect().top")
+    within_form { assert_operator bottom_of(find_button("Yesterday")), :<=, button_top }
+  end
+
+  private
+    # iOS lays the keyboard over the page: only the visual viewport shrinks.
+    def show_keyboard
+      page.execute_script(<<~JS)
+        Object.defineProperty(window.visualViewport, "height", { value: #{ABOVE_KEYBOARD}, configurable: true });
+        window.visualViewport.dispatchEvent(new Event("resize"));
+      JS
+      assert_selector "dialog[data-keyboard]"
+    end
+
+    def bottom_of(element) = element.evaluate_script("this.getBoundingClientRect().bottom")
+
+    def cdp(command, **options) = page.driver.browser.execute_cdp(command, **options)
+
+    def open_form
+      find("[data-testid='phone-entry']").click
+      assert_selector "dialog[open] #phone_entry_form"
+    end
+
+    def within_form(&) = within("dialog[open]", &)
+
+    def save
+      find("[form='phone_entry_form']").click
+      assert_no_selector "#phone_entry_form"
+    end
+
+    def newest = @account.entries.order(:created_at).last
+end

@@ -1,6 +1,7 @@
 class TransactionsController < ApplicationController
   include EntryableResource
   include FilterClearable
+  include PhoneEntryForm
 
   before_action :set_entry_for_unlock, only: :unlock
   before_action :set_entry_for_tags, only: :update_tags

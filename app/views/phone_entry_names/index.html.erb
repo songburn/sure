@@ -1,0 +1,16 @@
+<%= turbo_frame_tag "phone_entry_names" do %>
+  <% if @suggestions.any? %>
+    <%# :stop, because the tapped button goes away and the dialog would take the tap for one outside it. %>
+    <div class="flex gap-2 overflow-x-auto pt-1.5">
+      <% @suggestions.each do |suggestion| %>
+        <%= render DS::Button.new(
+              text: suggestion.name.truncate(40),
+              variant: :outline,
+              size: :sm,
+              class: "shrink-0 rounded-full",
+              data: { action: "phone-entry#pickName:stop", phone_entry_name_param: suggestion.name, phone_entry_category_param: suggestion.category&.id }
+            ) %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>
