@@ -120,7 +120,7 @@
                                   class: "text-primary hover:underline",
                                   data: { turbo_frame: :_top } %>
                     </div>
-                    <p class="text-primary font-medium privacy-sensitive privacy-open">
+                    <p class="text-primary font-medium privacy-sensitive <%= privacy_open_for(transaction.entry) %>">
                       <%= format_money transaction.entry.amount_money %>
                     </p>
                   </div>

@@ -2,6 +2,6 @@
   <p class="text-sm text-secondary">
     <%= t("transactions.categorizes.show.transaction_count", count: entries.size) %>
     &middot;
-    <span class="privacy-sensitive privacy-open"><%= format_money(entries.sum { |e| e.amount_money.abs }) %></span>
+    <span class="privacy-sensitive <%= privacy_open_for(entries) %>"><%= format_money(entries.sum { |e| e.amount_money.abs }) %></span>
   </p>
 <% end %>

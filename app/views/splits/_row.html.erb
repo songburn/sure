@@ -1,4 +1,4 @@
-<%# locals: (index:, categories:, merchants:, tags:, name: nil, amount: nil, category_id: nil, merchant_id: nil, tag_ids: [], removable: true) %>
+<%# locals: (index:, categories:, merchants:, tags:, name: nil, amount: nil, category_id: nil, merchant_id: nil, tag_ids: [], removable: true, amount_class: nil) %>
 
 <%# Styled builder fields and DS pickers, the same controls as the transaction form. %>
 <div class="p-3 rounded-lg border border-secondary bg-container space-y-2" data-split-transaction-target="row">
@@ -21,6 +21,7 @@
             required: true,
             autocomplete: "off",
             container_class: "flex-1 md:flex-none md:w-32",
+            class: class_names("form-field__input", amount_class),
             data: { split_transaction_target: "amountInput", action: "input->split-transaction#updateRemaining" } %>
 
       <% if removable %>

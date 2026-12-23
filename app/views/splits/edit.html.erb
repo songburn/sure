@@ -14,7 +14,7 @@
       </div>
       <div class="text-right shrink-0">
         <p class="text-xs font-medium text-secondary uppercase tracking-wide"><%= t("splits.new.original_amount") %></p>
-        <p class="text-lg font-semibold text-primary"><%= format_money(-@entry.amount_money) %></p>
+        <p class="text-lg font-semibold text-primary privacy-sensitive <%= privacy_open_for(@entry) %>"><%= format_money(-@entry.amount_money) %></p>
       </div>
     </div>
   <% end %>
@@ -38,6 +38,7 @@
         <% @children.each_with_index do |child, index| %>
           <%= render "splits/row",
                      index: index,
+                     amount_class: class_names("privacy-sensitive privacy-sensitive-interactive", privacy_open_for(@entry)),
                      name: child.name,
                      amount: (-child.amount).to_f,
                      category_id: child.entryable.try(:category_id),
@@ -52,6 +53,7 @@
       <template data-split-transaction-target="rowTemplate">
         <%= render "splits/row",
                    index: "ROW_IDX_PLACEHOLDER",
+                   amount_class: class_names("privacy-sensitive privacy-sensitive-interactive", privacy_open_for(@entry)),
                    categories: @categories,
                    merchants: @merchants,
                    tags: @tags %>
@@ -69,7 +71,7 @@
       <div data-split-transaction-target="remainingContainer" class="p-3 rounded-lg border border-secondary bg-container text-sm">
         <div class="flex items-center justify-between">
           <span class="text-secondary font-medium"><%= t("splits.new.remaining") %></span>
-          <span data-split-transaction-target="remaining" class="font-semibold text-primary">
+          <span data-split-transaction-target="remaining" class="font-semibold text-primary privacy-sensitive <%= privacy_open_for(@entry) %>">
             <%= (-@entry.amount).to_f %>
           </span>
         </div>

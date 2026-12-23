@@ -79,7 +79,7 @@
 
         <%= content_tag :p,
                     format_money(-entry.amount_money),
-                    class: ["privacy-sensitive privacy-open", "text-green-600": entry.amount.negative?] %>
+                    class: ["privacy-sensitive", privacy_open_for(entry), "text-green-600": entry.amount.negative?] %>
       </div>
     </div>
   <% end %>

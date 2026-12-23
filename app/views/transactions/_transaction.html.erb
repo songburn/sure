@@ -269,7 +269,7 @@
               <% end %>
               <%= content_tag :p,
                   transaction.transfer? && view_ctx == "global" ? "+/- #{format_money(entry.amount_money.abs)}" : format_money(-entry.amount_money),
-                  class: ["privacy-sensitive privacy-open shrink-0", "text-green-600": entry.amount.negative?] %>
+                  class: ["privacy-sensitive shrink-0", privacy_open_for(entry), "text-green-600": entry.amount.negative?] %>
             </div>
           </div>
         </div>

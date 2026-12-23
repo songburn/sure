@@ -19,7 +19,7 @@
     </div>
 
     <% if totals %>
-      <div id="entry-group-<%= date %>-totals" class="privacy-sensitive privacy-open">
+      <div id="entry-group-<%= date %>-totals" class="privacy-sensitive <%= privacy_open_for(entries) %>">
         <%= totals_by_currency(collection: entries, money_method: :amount_money, negate: true) %>
       </div>
     <% end %>

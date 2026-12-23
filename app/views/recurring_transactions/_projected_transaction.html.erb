@@ -60,7 +60,7 @@
     <% if recurring_transaction.transfer? %>
       <%= content_tag :p, format_money(Money.new(display_amount.abs, recurring_transaction.currency)), class: [ "font-medium", "privacy-sensitive privacy-open", "text-secondary" ] %>
     <% else %>
-      <%= content_tag :p, format_money(-Money.new(display_amount, recurring_transaction.currency)), class: ["font-medium", "privacy-sensitive privacy-open", display_amount.negative? ? "text-success" : "text-subdued"] %>
+      <%= content_tag :p, format_money(-Money.new(display_amount, recurring_transaction.currency)), class: ["font-medium", "privacy-sensitive", privacy_open_for_series(recurring_transaction), display_amount.negative? ? "text-success" : "text-subdued"] %>
     <% end %>
   </div>
 </div>

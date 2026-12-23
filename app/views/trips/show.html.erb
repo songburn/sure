@@ -1,4 +1,4 @@
-<div class="space-y-6 pb-6 lg:pb-12 privacy-open">
+<div class="space-y-6 pb-6 lg:pb-12">
   <header class="flex items-center justify-between gap-4">
     <div class="min-w-0 space-y-1">
       <h1 class="text-xl lg:text-3xl font-medium text-primary truncate"><%= @trip.name %></h1>
@@ -24,9 +24,9 @@
   <%= render DS::Card.new(class: "gap-4") do %>
     <div>
       <p class="text-sm text-secondary"><%= t(".total") %></p>
-      <p class="text-3xl font-medium text-primary tabular-nums privacy-sensitive"><%= format_money(@summary.total) %></p>
+      <p class="text-3xl font-medium text-primary tabular-nums privacy-sensitive privacy-open"><%= format_money(@summary.total) %></p>
       <% if @summary.foreign_totals.any? %>
-        <p class="text-sm text-secondary tabular-nums privacy-sensitive">
+        <p class="text-sm text-secondary tabular-nums privacy-sensitive privacy-open">
           <%= t(".paid_in", amounts: @summary.foreign_totals.map(&:format).join(" · ")) %>
         </p>
       <% end %>
@@ -35,10 +35,10 @@
     <% if @summary.per_day %>
       <dl class="space-y-2">
         <% unless @summary.total_outside_dates.zero? %>
-          <%= render DS::DetailRow.new(label: t(".outside_dates"), value: format_money(@summary.total_outside_dates), value_class: "tabular-nums privacy-sensitive") %>
-          <%= render DS::DetailRow.new(label: t(".on_the_way"), value: format_money(@summary.total_on_the_way), value_class: "tabular-nums privacy-sensitive") %>
+          <%= render DS::DetailRow.new(label: t(".outside_dates"), value: format_money(@summary.total_outside_dates), value_class: "tabular-nums privacy-sensitive privacy-open") %>
+          <%= render DS::DetailRow.new(label: t(".on_the_way"), value: format_money(@summary.total_on_the_way), value_class: "tabular-nums privacy-sensitive privacy-open") %>
         <% end %>
-        <%= render DS::DetailRow.new(label: t(".per_day"), value: format_money(@summary.per_day), value_class: "tabular-nums privacy-sensitive") %>
+        <%= render DS::DetailRow.new(label: t(".per_day"), value: format_money(@summary.per_day), value_class: "tabular-nums privacy-sensitive privacy-open") %>
       </dl>
     <% end %>
   <% end %>
@@ -56,7 +56,7 @@
             row_class: ->(_row) { "group/category-row" }
           ) do |table| %>
         <% table.with_column(t(".category")) { |row| render "reports/category_name", item: row } %>
-        <% table.with_column(t(".amount"), numeric: true, class: "privacy-sensitive") { |row| format_money(row[:total]) } %>
+        <% table.with_column(t(".amount"), numeric: true, class: "privacy-sensitive privacy-open") { |row| format_money(row[:total]) } %>
       <% end %>
     </section>
 

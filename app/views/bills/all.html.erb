@@ -1,4 +1,4 @@
-<div class="space-y-4 pb-6 lg:pb-12 privacy-open">
+<div class="space-y-4 pb-6 lg:pb-12">
   <%= render "bills/view_switcher", active: "all" %>
 
   <%# What the Subscriptions tab existed to answer. It was a whole destination
@@ -10,7 +10,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 bg-container rounded-xl shadow-border-xs divide-y sm:divide-y-0 sm:divide-x divide-subdued">
       <div class="p-4 space-y-1">
         <p class="text-sm text-secondary"><%= t(".subscription_monthly") %></p>
-        <p class="text-primary font-medium text-xl privacy-sensitive">
+        <p class="text-primary font-medium text-xl privacy-sensitive privacy-open">
           <%= @subscription_rollup[:monthly] ? format_money(@subscription_rollup[:monthly]) : "–" %>
         </p>
         <% if @subscription_rollup[:unconvertible].positive? %>
@@ -19,7 +19,7 @@
       </div>
       <div class="p-4 space-y-1">
         <p class="text-sm text-secondary"><%= t(".subscription_annual") %></p>
-        <p class="text-primary font-medium text-xl privacy-sensitive">
+        <p class="text-primary font-medium text-xl privacy-sensitive privacy-open">
           <%= @subscription_rollup[:annual] ? format_money(@subscription_rollup[:annual]) : "–" %>
         </p>
       </div>
@@ -121,7 +121,7 @@
                   <p class="text-xs text-secondary truncate"><%= bills_series_subline(series) %></p>
                 </div>
                 <div class="shrink-0 text-right">
-                  <p class="text-sm font-medium <%= bills_series_amount_tone(series) %> privacy-sensitive">
+                  <p class="text-sm font-medium <%= bills_series_amount_tone(series) %> privacy-sensitive <%= privacy_open_for_series(series) %>">
                     <%= format_money(Money.new(series.amount.abs, series.currency)) %>
                   </p>
                   <%# Under the figure, where the table puts it in its own
@@ -175,17 +175,17 @@
               <%= render DS::Pill.new(label: t("recurring_transactions.status.#{series.status}"), tone: recurring_status_pill_tone(series.status), marker: false) %>
             <% end %>
           <% end %>
-          <% table.with_column(t(".col_amount"), numeric: true, class: "privacy-sensitive") do |series| %>
+          <% table.with_column(t(".col_amount"), numeric: true) do |series| %>
             <% amount = Money.new(series.amount.abs, series.currency) %>
             <% monthly = series.monthly_equivalent_amount.abs %>
-            <span class="font-medium <%= bills_series_amount_tone(series) %>"><%= format_money(amount) %></span>
+            <span class="font-medium <%= bills_series_amount_tone(series) %> privacy-sensitive <%= privacy_open_for_series(series) %>"><%= format_money(amount) %></span>
             <%# A monthly bill's monthly equivalent is its own amount, so the
                 second line said "$5.99" under "$5.99". It only carries
                 information for the other cadences. %>
             <%# A one-off's monthly equivalent is zero, which would read as
                 "$0/mo" under the real amount. %>
             <% if !series.one_off? && monthly != amount %>
-              <p class="text-xs text-secondary"><%= t(".monthly_equivalent", amount: format_money(monthly)) %></p>
+              <p class="text-xs text-secondary privacy-sensitive <%= privacy_open_for_series(series) %>"><%= t(".monthly_equivalent", amount: format_money(monthly)) %></p>
             <% end %>
           <% end %>
           <% table.with_column(t(".col_actions"), align: :right) do |series| %>
@@ -206,7 +206,7 @@
             <p class="text-sm text-primary"><%= change.recurring_transaction.display_name %></p>
             <p class="text-xs text-secondary"><%= l(change.effective_on, format: :long) %></p>
           </div>
-          <p class="text-sm privacy-sensitive <%= change.new_amount > change.previous_amount ? "text-warning" : "text-success" %>">
+          <p class="text-sm privacy-sensitive <%= privacy_open_for_series(change.recurring_transaction) %> <%= change.new_amount > change.previous_amount ? "text-warning" : "text-success" %>">
             <%= t(".subscription_price_change_line",
                   from: format_money(change.previous_amount_money),
                   to: format_money(change.new_amount_money),

@@ -41,6 +41,20 @@ class PrivacyModeTest < ApplicationSystemTestCase
     assert_equal '"••••••"', dots_of("#total-expense")
   end
 
+  test "money coming in is hidden, and so is the total of its day" do
+    salary = create_transaction(account: accounts(:depository), name: "Salary", date: Date.current - 1, amount: -5000)
+    turn_on_privacy_mode
+    visit transactions_path
+
+    assert_equal '"••••"', dots_of("##{dom_id(salary)} p.privacy-sensitive")
+    assert_equal '"••••"', dots_of("#entry-group-#{salary.date}-totals")
+    assert_equal "none", dots_of("##{dom_id(@entry)} p.privacy-sensitive")
+
+    visit transaction_path(salary)
+    assert_equal '"••••••"', dots_of("##{dom_id(salary, :header)} span.privacy-sensitive")
+    assert_equal "disc", page.evaluate_script("getComputedStyle(arguments[0]).webkitTextSecurity", find_field("entry[amount]"))
+  end
+
   test "spending by category stays readable and income is hidden" do
     create_transaction(account: accounts(:depository), date: Date.current, amount: -5000, category: categories(:income))
     turn_on_privacy_mode
@@ -52,7 +66,77 @@ class PrivacyModeTest < ApplicationSystemTestCase
     assert_equal '"••••"', dots_of(row % categories(:income).id)
   end
 
+  # Looks for the amounts themselves, so a page that forgets to hide one fails.
+  test "no page shows what came in" do
+    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
+    account = accounts(:depository)
+    family = @user.family
+    merchant = family.merchants.create!(name: "Employer", type: "FamilyMerchant")
+    salary = create_transaction(account: account, name: "Salary", date: Date.current, amount: -7654.32,
+                                category: categories(:food_and_drink), merchant: merchant)
+    trip = family.trips.create!(name: "Italy", starts_on: Date.current - 1, ends_on: Date.current + 1, currency: "USD")
+    trip.add(salary.entryable)
+    # Net totals of a trip or a category are spending and stay readable.
+    trip.add(create_transaction(account: account, name: "Dinner", date: Date.current, amount: 100, category: categories(:food_and_drink)).entryable)
+    income = family.recurring_transactions.create!(
+      name: "Payroll", account: account, amount: -8765.43, currency: "USD", bill_type: "income",
+      expected_day_of_month: Date.current.day, anchor_date: Date.current, last_occurrence_date: Date.current,
+      next_expected_date: Date.current, status: "active", manual: true
+    )
+    RecurringTransaction::OccurrenceGenerator.new(income).generate!
+    budget = Budget.find_or_bootstrap(family, start_date: Date.current, user: @user)
+    budget_category = budget.budget_categories.find_by!(category: categories(:food_and_drink))
+    turn_on_privacy_mode
+
+    pages = [
+      transactions_path, transaction_path(salary), new_transaction_split_path(salary), transactions_categorize_path,
+      account_path(account), merchant_path(merchant), trips_path, trip_path(trip), reports_path, budget_path(budget),
+      budget_budget_category_path(budget, budget_category), recurring_transactions_path,
+      bills_path, bills_path(view: "all"), bills_path(view: "calendar"), bills_path(view: "paycheck"),
+      bill_path(income), edit_recurring_transaction_path(income), recurring_occurrence_path(income.recurring_occurrences.first)
+    ]
+    found = []
+    readable = pages.filter_map do |path|
+      visit path
+      assert_selector "html.privacy-mode"
+      result = incoming_amounts_on_page
+      found << path if result["hidden"].positive?
+      [ path, result["readable"] ] if result["readable"].any?
+    end
+    assert_empty readable, "these pages show money coming in"
+    # These list no income of their own; every other page does.
+    without_income = [ transactions_categorize_path, trips_path, budget_path(budget), recurring_transactions_path,
+                       bills_path, bills_path(view: "calendar") ]
+    assert_empty pages - found - without_income, "the amounts were not on these pages at all"
+  end
+
   private
+
+    def incoming_amounts_on_page
+      page.evaluate_async_script(<<~JS)
+        const done = arguments[0];
+        const pattern = /(7[,\\s]?654|8[,\\s]?765)[.,]\\d\\d/;
+        const check = () => {
+          const result = { readable: [], hidden: 0 };
+          const add = (element, hidden) => hidden ? result.hidden++ : result.readable.push(element.outerHTML.slice(0, 300));
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            const element = walker.currentNode.parentElement;
+            if (!pattern.test(walker.currentNode.data) || element.closest("script, style, template")) continue;
+            const style = getComputedStyle(element);
+            add(element, style.fontFamily.includes("Privacy Blank") || element.closest(".privacy-sensitive:not(.privacy-open) > *") && !element.checkVisibility());
+          }
+          document.querySelectorAll("input:not([type=hidden])").forEach((input) => {
+            if (pattern.test(input.value)) add(input, getComputedStyle(input).webkitTextSecurity === "disc");
+          });
+          return result;
+        };
+        const settled = () => !document.querySelector("turbo-frame[busy]");
+        const started = Date.now();
+        const wait = () => settled() || Date.now() - started > 4000 ? done(check()) : setTimeout(wait, 50);
+        setTimeout(wait, 150);
+      JS
+    end
 
     def turn_on_privacy_mode
       find("[data-privacy-mode-target='toggle']", match: :first).click

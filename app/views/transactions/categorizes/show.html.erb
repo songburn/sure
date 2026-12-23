@@ -29,7 +29,7 @@
       <p class="text-sm text-secondary">
         <%= t(".transaction_count", count: @group.entries.size) %>
         &middot;
-        <span class="privacy-sensitive privacy-open"><%= format_money(@group.entries.sum { |e| e.amount_money.abs }) %></span>
+        <span class="privacy-sensitive <%= privacy_open_for(@group.entries) %>"><%= format_money(@group.entries.sum { |e| e.amount_money.abs }) %></span>
       </p>
     <% end %>
   </div>

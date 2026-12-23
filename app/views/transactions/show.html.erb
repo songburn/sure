@@ -22,7 +22,7 @@
                     <p class="text-sm font-medium text-primary"><%= potential_match.name %></p>
                     <p class="text-xs text-secondary"><%= potential_match.date.strftime("%b %d, %Y") %> • <%= potential_match.account.name %></p>
                   </div>
-                  <p class="text-sm font-medium privacy-sensitive privacy-open <%= potential_match.amount.negative? ? "text-green-600" : "text-primary" %>">
+                  <p class="text-sm font-medium privacy-sensitive <%= privacy_open_for(potential_match) %> <%= potential_match.amount.negative? ? "text-green-600" : "text-primary" %>">
                     <%= format_money(-potential_match.amount_money) %>
                   </p>
                 </div>
@@ -90,6 +90,7 @@
                   { data: { "auto-submit-form-target": "auto" }, disabled: @entry.linked? || split_locked || edit_locked } %>
             <%= f.money_field :amount, label: t(".amount"),
                   container_class: "w-2/3 min-w-0",
+                  input_class: class_names("privacy-sensitive privacy-sensitive-interactive", privacy_open_for(@entry)),
                   auto_submit: true,
                   min: 0,
                   value: @entry.amount.abs,
@@ -157,7 +158,7 @@
                 <p class="text-sm font-medium text-primary"><%= child.name %></p>
                 <p class="text-xs text-secondary"><%= child.entryable.try(:category)&.name || t("splits.new.uncategorized") %></p>
               </div>
-              <p class="text-sm font-medium privacy-sensitive privacy-open <%= child.amount.negative? ? "text-green-600" : "text-primary" %>">
+              <p class="text-sm font-medium privacy-sensitive <%= privacy_open_for(child) %> <%= child.amount.negative? ? "text-green-600" : "text-primary" %>">
                 <%= format_money(-child.amount_money) %>
               </p>
             </div>
@@ -199,7 +200,7 @@
                   <p class="text-sm font-medium text-primary"><%= parent.name %></p>
                   <p class="text-xs text-secondary"><%= parent.date.strftime("%b %d, %Y") %></p>
                 </div>
-                <p class="text-sm font-medium privacy-sensitive privacy-open text-primary">
+                <p class="text-sm font-medium privacy-sensitive <%= privacy_open_for(parent) %> text-primary">
                   <%= format_money(-parent.amount_money) %>
                 </p>
               </div>
@@ -324,7 +325,7 @@
                                   bill_path(occurrence.recurring_transaction, occurrence: occurrence.id),
                                   class: "text-primary font-medium hover:underline",
                                   data: { turbo_frame: "drawer", turbo_prefetch: false } %>
-                      <p class="text-secondary text-xs privacy-sensitive privacy-open">
+                      <p class="text-secondary text-xs privacy-sensitive <%= privacy_open_for(@entry) %>">
                         <%= t(".applied_to_detail",
                               amount: format_money(allocation.allocated_amount_money),
                               date: l(occurrence.due_on, format: :long)) %>
