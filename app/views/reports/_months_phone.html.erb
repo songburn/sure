@@ -1,0 +1,39 @@
+<%# locals: (trends_data:) %>
+<%# The months on a phone: the same table in whole amounts, with the averages as its last row. %>
+<%
+  whole = ->(amount) { Money.new(amount, Current.family.currency).format(precision: 0) }
+  average = %i[income expenses net].index_with { |key| trends_data.sum { |month| month[key] } / trends_data.length }
+  cells = lambda do |row|
+    safe_join([ tag.td(whole.call(row[:income]), class: "py-2 pl-2 text-right text-secondary whitespace-nowrap privacy-sensitive"),
+      tag.td(whole.call(row[:expenses]), class: "py-2 pl-2 text-right text-primary whitespace-nowrap privacy-sensitive"),
+      tag.td(whole.call(row[:net]), class: "py-2 pl-2 text-right whitespace-nowrap privacy-sensitive #{row[:net] >= 0 ? "text-success" : "text-destructive"}") ])
+  end
+%>
+<div class="bg-container-inset rounded-xl px-3 py-1" data-testid="months-phone">
+  <table class="w-full text-xs tabular-nums">
+    <thead>
+      <tr class="text-secondary">
+        <th scope="col" class="py-2 text-left font-medium"><%= t("reports.trends.month") %></th>
+        <th scope="col" class="py-2 pl-2 text-right font-medium"><%= t("reports.trends.income") %></th>
+        <th scope="col" class="py-2 pl-2 text-right font-medium"><%= t("reports.trends.expenses") %></th>
+        <th scope="col" class="py-2 pl-2 text-right font-medium"><%= t("reports.trends.net") %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% trends_data.reverse_each do |month| %>
+        <tr class="border-t border-subdued">
+          <th scope="row" class="py-2 text-left font-normal whitespace-nowrap">
+            <%= link_to month[:month], reports_path(period_type: :monthly, start_date: month[:calendar_month], end_date: month[:calendar_month].end_of_month, **reports_filter_params), class: "text-primary focus-ring", data: { turbo_frame: "_top" } %>
+          </th>
+          <%= cells.call(month) %>
+        </tr>
+      <% end %>
+    </tbody>
+    <tfoot>
+      <tr class="border-t border-secondary font-medium">
+        <th scope="row" class="py-2 text-left font-medium text-primary"><%= t("reports.compact.average") %></th>
+        <%= cells.call(average) %>
+      </tr>
+    </tfoot>
+  </table>
+</div>

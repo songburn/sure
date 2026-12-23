@@ -13,7 +13,7 @@
   %>
 
   <%# Export Controls %>
-  <div class="flex items-center justify-end mb-4 flex-wrap gap-3">
+  <div class="hidden sm:flex items-center justify-end mb-4 flex-wrap gap-3">
     <%# Export Options %>
     <div class="flex flex-wrap items-center justify-end gap-2">
       <%= link_to export_transactions_reports_path(base_params.merge(format: :csv)),

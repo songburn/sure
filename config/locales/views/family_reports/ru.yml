@@ -1,0 +1,14 @@
+---
+ru:
+  reports:
+    compact:
+      all_operations: Все операции
+      average: В среднем
+      periods:
+        all_time: Всё время
+        custom: Даты
+        last_12_months: 12 мес.
+        last_6_months: 6 мес.
+        monthly: Месяц
+        quarterly: Квартал
+        ytd: Год

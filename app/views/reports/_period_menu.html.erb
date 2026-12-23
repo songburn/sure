@@ -1,0 +1,17 @@
+<%# locals: (period_type:) %>
+<%# The kind of period, as one button instead of a row of seven. %>
+<%= render DS::Menu.new(variant: :button, mobile_fullwidth: false, testid: "report-period-menu") do |menu| %>
+  <% menu.with_button(
+       text: t("reports.compact.periods.#{period_type}", default: t("reports.compact.periods.monthly")),
+       variant: :outline, icon: "chevron-down", icon_position: :right,
+       aria: { label: "#{t("reports.index.period_aria", default: "Report period")}: #{t("reports.compact.periods.#{period_type}", default: t("reports.compact.periods.monthly"))}" }
+     ) %>
+  <% %i[monthly quarterly ytd last_6_months last_12_months all_time custom].each do |type| %>
+    <% menu.with_item(
+         variant: :link,
+         text: t("reports.compact.periods.#{type}"),
+         selected: type == period_type,
+         href: report_view_path(period_type: type, start_date: nil, end_date: nil)
+       ) %>
+  <% end %>
+<% end %>

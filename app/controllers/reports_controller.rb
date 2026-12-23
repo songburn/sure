@@ -4,7 +4,8 @@ class ReportsController < ApplicationController
   SIGN_AGNOSTIC_EXPENSE_KINDS = %w[loan_payment investment_contribution].freeze
 
   # Bump when the body's markup changes, so a deploy never serves the old one.
-  REPORT_BODY_CACHE_VERSION = 6
+  # The suffix is the fork's own count, so upstream's next number never meets our markup.
+  REPORT_BODY_CACHE_VERSION = "6-family-1"
   # Every parameter the body is built from, as a background rebuild repeats
   # it and as part of the cache key: the period, the tag and entry filters,
   # the breakdown's sort and the trend chart's selection.
@@ -377,7 +378,8 @@ class ReportsController < ApplicationController
           title: "reports.trends.title",
           partial: "reports/trends_insights",
           locals: trend_section_locals,
-          visible: @has_accounts,
+          # A single month has no trend: its one row repeats the summary.
+          visible: @has_accounts && (@trends_data.many? || category_selection.selected_values.any?),
           collapsible: true
         },
         {
@@ -517,7 +519,17 @@ class ReportsController < ApplicationController
       end
     end
 
+    # What the summary's percentages compare with: the calendar period before this one, and for
+    # an unfinished period only its same days, so that a half-lived month isn't set against a
+    # whole one.
     def build_previous_period
+      step = { monthly: 1.month, quarterly: 3.months, ytd: 1.year, last_6_months: 6.months, last_12_months: 12.months }[@period_type]
+      if step
+        previous_end = @start_date - 1.day
+        previous_end = [ Date.current - step, previous_end ].min if @period.date_range.cover?(Date.current)
+        return Period.custom(start_date: @start_date - step, end_date: previous_end)
+      end
+
       duration = (@end_date - @start_date).to_i
       previous_end = @start_date - 1.day
       previous_start = previous_end - duration.days
@@ -616,7 +628,7 @@ class ReportsController < ApplicationController
         end
 
         trends << {
-          month: current_month.strftime("%b %Y"),
+          month: I18n.l(current_month, format: :short_month_year),
           calendar_month: current_month,
           is_current_month: (current_month.month == Date.current.month && current_month.year == Date.current.year),
           income: income,

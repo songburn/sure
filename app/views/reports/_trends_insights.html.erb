@@ -158,6 +158,11 @@
       </h3>
 
       <% if trends_data.any? %>
+        <div class="sm:hidden">
+          <%= render "reports/months_phone", trends_data: trends_data %>
+        </div>
+
+        <div class="hidden sm:block">
         <%= render DS::Table.new(rows: trends_data, inset: true, label: t("reports.trends.monthly_breakdown"), row_class: ->(_trend) { "text-secondary" }) do |table| %>
           <% table.with_column(t("reports.trends.month")) do |trend| %>
             <span class="<%= class_names("flex items-center gap-2", "font-medium" => trend[:is_current_month]) %>">
@@ -213,6 +218,7 @@
               <%= Money.new(avg_net, Current.family.currency).format %>
             </p>
           </div>
+        </div>
         </div>
       <% else %>
         <div class="text-center py-8 text-subdued">

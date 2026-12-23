@@ -932,7 +932,7 @@ class User < ApplicationRecord
   # default order; the portfolio's is read from its registry so the two
   # lists cannot drift.
   SECTION_DEFAULT_ORDERS = {
-    "reports" => %w[trends_insights transactions_breakdown].freeze,
+    "reports" => %w[spending_vs_normal transactions_breakdown biggest_expenses trends_insights net_worth].freeze,
     "portfolio" => Portfolio::SectionRegistry::KEYS
   }.freeze
 

@@ -1,14 +1,9 @@
 <% content_for :page_header do %>
-  <div class="space-y-4 mb-6">
-    <header class="flex flex-wrap justify-between items-center text-primary font-medium gap-4">
-      <div class="space-y-1">
-        <h1 class="text-xl lg:text-3xl font-medium text-primary">
-          <%= t("reports.index.title") %>
-        </h1>
-        <p class="text-sm lg:text-base text-secondary">
-          <%= t("reports.index.subtitle") %>
-        </p>
-      </div>
+  <div class="space-y-3 mb-4">
+    <header class="flex flex-wrap justify-between items-center text-primary font-medium gap-3">
+      <h1 class="text-xl lg:text-3xl font-medium text-primary">
+        <%= t("reports.index.title") %>
+      </h1>
 
       <%# Flash messages %>
       <% if flash[:alert].present? %>
@@ -17,36 +12,28 @@
         </div>
       <% end %>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <%= render DS::Link.new(text: t("trips.index.title"), icon: "luggage", variant: "outline", href: trips_path) %>
         <%# On a computer the side menu has it; the phone's bottom bar has no room. %>
         <% if preview_features_enabled? %>
           <%= render DS::Link.new(text: t("layouts.application.nav.portfolio"), icon: "briefcase", variant: "outline", href: portfolio_path, class: "lg:hidden") %>
         <% end %>
-      <%# Print Report Button %>
+        <%= render "reports/period_menu", period_type: @period_type %>
+      <%# Print Report Button. A phone has nothing to print to. %>
         <%= link_to print_reports_path(period_type: @period_type, start_date: @start_date, end_date: @end_date, **reports_filter_params),
                   target: "_blank",
                   rel: "noopener",
                   aria: { label: t("reports.index.print_report") },
-                  class: "font-medium whitespace-nowrap inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-primary border border-secondary bg-transparent hover:bg-surface-hover" do %>
+                  class: "max-sm:hidden font-medium whitespace-nowrap inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-primary border border-secondary bg-transparent hover:bg-surface-hover" do %>
         <%= icon("printer", size: "sm") %>
         <span class="hidden sm:inline"><%= t("reports.index.print_report") %></span>
       <% end %>
       </div>
     </header>
 
-    <%# Period Navigation Tabs %>
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <%= render DS::SegmentedControl.new(aria_label: t("reports.index.period_aria", default: "Report period"), class: "max-w-full overflow-x-auto no-scrollbar") do |sc| %>
-        <% %i[monthly quarterly ytd last_6_months last_12_months all_time custom].each do |ptype| %>
-          <% sc.with_segment(t("reports.index.periods.#{ptype}"),
-               active: @period_type == ptype,
-               href: report_view_path(period_type: ptype, start_date: nil, end_date: nil),
-               class: "whitespace-nowrap") %>
-        <% end %>
-      <% end %>
-
-      <% if @tags.any? %>
+    <%# Tags stand for trips here, and trips have their own page: the filter shows only when a
+        link has already applied one, so that it can be taken off. %>
+      <% if @filter_tags.any? %>
         <%= render layout: "pages/dashboard/filter_popover", locals: {
               button_text: @filter_tags.empty? ? t("reports.index.tag_filter.all") : t("reports.index.tag_filter.selected", count: @filter_tags.size),
               search_label: t("reports.index.tag_filter.search"),
@@ -73,11 +60,10 @@
           <% end %>
         <% end %>
       <% end %>
-    </div>
 
     <%# Custom Date Range Picker (only shown when custom is selected) %>
     <% if @period_type == :custom %>
-      <%= form_with url: reports_path, method: :get, data: { controller: "auto-submit-form" }, class: "flex items-center gap-3 bg-surface-inset p-3 rounded-lg" do |f| %>
+      <%= form_with url: reports_path, method: :get, data: { controller: "auto-submit-form" }, class: "flex items-center gap-2 sm:gap-3 bg-surface-inset p-2 sm:p-3 rounded-lg" do |f| %>
         <%= f.hidden_field :period_type, value: :custom %>
         <% reports_filter_params.each do |key, values| %>
           <% Array(values).each do |value| %>
@@ -93,22 +79,22 @@
           <%= hidden_field_tag :trend_granularity, trend_granularity_param %>
         <% end %>
 
-        <div class="flex items-center gap-2">
-          <label class="text-sm font-medium text-secondary"><%= t("reports.index.date_range.from") %></label>
+        <div class="flex items-center gap-2 min-w-0 max-sm:flex-1">
+          <label class="max-sm:sr-only text-sm font-medium text-secondary"><%= t("reports.index.date_range.from") %></label>
           <%= f.date_field :start_date,
                            value: @start_date.strftime("%Y-%m-%d"),
                            data: { auto_submit_form_target: "auto" },
                            autocomplete: "off",
-                           class: "px-3 py-1.5 border border-primary rounded-lg text-sm bg-container-inset text-primary" %>
+                           class: "min-w-0 max-sm:w-full px-2 sm:px-3 py-1.5 border border-primary rounded-lg text-sm bg-container-inset text-primary" %>
         </div>
         <span class="text-secondary">—</span>
-        <div class="flex items-center gap-2">
-          <label class="text-sm font-medium text-secondary"><%= t("reports.index.date_range.to") %></label>
+        <div class="flex items-center gap-2 min-w-0 max-sm:flex-1">
+          <label class="max-sm:sr-only text-sm font-medium text-secondary"><%= t("reports.index.date_range.to") %></label>
           <%= f.date_field :end_date,
                            value: @end_date.strftime("%Y-%m-%d"),
                            data: { auto_submit_form_target: "auto" },
                            autocomplete: "off",
-                           class: "px-3 py-1.5 border border-primary rounded-lg text-sm bg-container-inset text-primary" %>
+                           class: "min-w-0 max-sm:w-full px-2 sm:px-3 py-1.5 border border-primary rounded-lg text-sm bg-container-inset text-primary" %>
         </div>
       <% end %>
     <% end %>
@@ -123,7 +109,7 @@
 
     <%# Period Display %>
     <% if @nav %>
-      <div class="flex items-center gap-1 mb-4">
+      <div class="flex items-center gap-1">
         <div class="flex items-center gap-2">
           <%= render DS::Tooltip.new(text: t("reports.index.shortcut_hint", action: t("reports.index.previous_period"), key: "←")) do |tooltip| %>
             <% tooltip.with_trigger do %>
@@ -171,27 +157,29 @@
           <span class="text-primary font-medium text-lg lg:text-base"><%= @nav[:label] %></span>
         <% end %>
 
-        <div class="ml-auto">
-          <%= render DS::Link.new(
-            text: t("reports.index.today"),
-            variant: "outline",
-            href: report_view_path(period_type: @period_type, start_date: nil, end_date: nil),
-          ) %>
-        </div>
+        <% unless @nav[:at_latest] %>
+          <div class="ml-auto">
+            <%= render DS::Link.new(
+              text: t("reports.index.today"),
+              variant: "outline",
+              href: report_view_path(period_type: @period_type, start_date: nil, end_date: nil),
+            ) %>
+          </div>
+        <% end %>
       </div>
     <% end %>
-
-    <%# When the report was built. A stale one is being rebuilt in the
-        background; Refresh rebuilds it now, while the member waits. %>
-    <div class="flex items-center gap-2 text-xs text-secondary" data-testid="report-built-at">
-      <span><%= t("reports.index.built_at", time: time_ago_in_words(@report_built_at)) %></span>
-      <% if @report_stale %>
-        <span>· <%= t("reports.index.updating") %></span>
-      <% end %>
-      <span aria-hidden="true">·</span>
-      <%= render DS::Link.new(text: t("reports.index.refresh"), href: reports_path(request.query_parameters.merge(refresh: 1))) %>
-    </div>
   </div>
 <% end %>
 
 <%= render "reports/body", report: @report, sections: @reports_sections %>
+
+<%# When the report was built. A stale one is being rebuilt in the
+    background; Refresh rebuilds it now, while the member waits. %>
+<div class="flex items-center gap-2 text-xs text-secondary pb-6" data-testid="report-built-at">
+  <span><%= t("reports.index.built_at", time: time_ago_in_words(@report_built_at)) %></span>
+  <% if @report_stale %>
+    <span>· <%= t("reports.index.updating") %></span>
+  <% end %>
+  <span aria-hidden="true">·</span>
+  <%= render DS::Link.new(text: t("reports.index.refresh"), href: reports_path(request.query_parameters.merge(refresh: 1))) %>
+</div>

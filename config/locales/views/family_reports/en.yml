@@ -1,0 +1,17 @@
+---
+en:
+  date:
+    formats:
+      month_alone: "%b"
+  reports:
+    compact:
+      all_operations: All operations
+      average: Average
+      periods:
+        all_time: All time
+        custom: Custom
+        last_12_months: 12 months
+        last_6_months: 6 months
+        monthly: Month
+        quarterly: Quarter
+        ytd: Year

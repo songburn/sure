@@ -280,7 +280,13 @@ export default class extends Controller {
             this._normalDataPoints[this._normalDataPoints.length - 1].date,
           ])
           .tickSize(0)
-          .tickFormat(d3.timeFormat("%b %d, %Y")),
+          // The server's date, in the family's own format and language.
+          .tickFormat(
+            (date, i) =>
+              this._normalDataPoints[
+                i === 0 ? 0 : this._normalDataPoints.length - 1
+              ].date_formatted ?? d3.timeFormat("%b %d, %Y")(date),
+          ),
       )
       .select(".domain")
       .remove();

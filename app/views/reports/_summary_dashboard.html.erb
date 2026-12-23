@@ -1,128 +1,44 @@
-<div class="grid grid-cols-1 @lg:grid-cols-2 <%= metrics[:budget_percent] ? "@6xl:grid-cols-4" : "@6xl:grid-cols-3" %> gap-4">
-  <%# Total Income Card %>
-  <div class="bg-container rounded-xl shadow-border-xs p-6">
-    <div class="flex items-start justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <%= icon("trending-up", size: "sm") %>
-        <h3 class="text-sm font-medium text-secondary">
-          <%= t("reports.summary.total_income") %>
-        </h3>
-      </div>
-    </div>
-
-    <div class="space-y-2">
-      <p class="text-2xl font-semibold text-primary whitespace-nowrap privacy-sensitive">
-        <%= metrics[:current_income].format %>
-      </p>
-
-      <% if metrics[:income_change] %>
-        <div class="flex items-center gap-1.5 privacy-sensitive">
-          <% if metrics[:income_change] >= 0 %>
-            <%= icon("arrow-up", size: "sm") %>
-            <span class="text-sm font-medium text-success">
-              +<%= metrics[:income_change] %>%
-            </span>
-          <% else %>
-            <%= icon("arrow-down", size: "sm") %>
-            <span class="text-sm font-medium text-destructive">
-              <%= metrics[:income_change] %>%
+<%# locals: (metrics:, period_type: nil) %>
+<%
+  figures = [
+    { label: t("reports.summary.total_income"), amount: metrics[:current_income], change: metrics[:income_change], good: :up, color: "text-primary" },
+    { label: t("reports.summary.total_expenses"), amount: metrics[:current_expenses], change: metrics[:expense_change], good: :down, color: "text-primary" },
+    { label: t("reports.summary.net_savings"), amount: metrics[:net_savings], color: metrics[:net_savings] >= 0 ? "text-success" : "text-destructive" }
+  ]
+%>
+<div class="space-y-4">
+  <div class="grid grid-cols-3 gap-3 bg-container rounded-xl shadow-border-xs p-4 @lg:p-6" data-testid="report-summary">
+    <% figures.each do |figure| %>
+      <div class="min-w-0 space-y-1" data-testid="summary-figure">
+        <div class="flex items-baseline gap-1 text-xs @lg:text-sm text-secondary whitespace-nowrap">
+          <h3><%= figure[:label] %></h3>
+          <% if figure[:change] && !figure[:change].zero? %>
+            <% rose = figure[:change].positive? %>
+            <span class="font-medium privacy-sensitive <%= rose == (figure[:good] == :up) ? "text-success" : "text-destructive" %>">
+              <%= "+" if rose %><%= figure[:change].round %>%<span class="sr-only"> <%= t("reports.summary.vs_previous") %></span>
             </span>
           <% end %>
-          <span class="text-sm text-subdued">
-            <%= t("reports.summary.vs_previous") %>
-          </span>
         </div>
-      <% end %>
-    </div>
-  </div>
-
-  <%# Total Expenses Card %>
-  <div class="bg-container rounded-xl shadow-border-xs p-6">
-    <div class="flex items-start justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <%= icon("trending-down", class: "w-5 h-5") %>
-        <h3 class="text-sm font-medium text-secondary">
-          <%= t("reports.summary.total_expenses") %>
-        </h3>
-      </div>
-    </div>
-
-    <div class="space-y-2">
-      <p class="text-2xl font-semibold text-primary whitespace-nowrap privacy-sensitive">
-        <%= metrics[:current_expenses].format %>
-      </p>
-
-      <% if metrics[:expense_change] %>
-        <div class="flex items-center gap-1.5 privacy-sensitive">
-          <% if metrics[:expense_change] >= 0 %>
-            <%= icon("arrow-up", class: "w-4 h-4 text-destructive") %>
-            <span class="text-sm font-medium text-destructive">
-              +<%= metrics[:expense_change] %>%
-            </span>
-          <% else %>
-            <%= icon("arrow-down", class: "w-4 h-4 text-success") %>
-            <span class="text-sm font-medium text-success">
-              <%= metrics[:expense_change] %>%
-            </span>
-          <% end %>
-          <span class="text-sm text-subdued">
-            <%= t("reports.summary.vs_previous") %>
-          </span>
-        </div>
-      <% end %>
-    </div>
-  </div>
-
-  <%# Net Savings Card %>
-  <div class="bg-container rounded-xl shadow-border-xs p-6">
-    <div class="flex items-start justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <%= icon("piggy-bank", class: "w-5 h-5") %>
-        <h3 class="text-sm font-medium text-secondary">
-          <%= t("reports.summary.net_savings") %>
-        </h3>
-      </div>
-    </div>
-
-    <div class="space-y-2">
-      <p class="text-2xl font-semibold whitespace-nowrap privacy-sensitive <%= metrics[:net_savings] >= 0 ? "text-success" : "text-destructive" %>">
-        <%= metrics[:net_savings].format %>
-      </p>
-
-      <p class="text-sm text-subdued">
-        <%= t("reports.summary.income_minus_expenses") %>
-      </p>
-    </div>
-  </div>
-
-  <%# Budget Performance Card, only for a month with a budget %>
-  <% if metrics[:budget_percent] %>
-  <div class="bg-container rounded-xl shadow-border-xs p-6">
-    <div class="flex items-start justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <%= icon("gauge", class: "w-5 h-5") %>
-        <h3 class="text-sm font-medium text-secondary">
-          <%= t("reports.summary.budget_performance") %>
-        </h3>
-      </div>
-    </div>
-
-    <div class="space-y-2">
-      <p class="text-2xl font-semibold text-primary privacy-sensitive">
-        <%= metrics[:budget_percent] %>%
-      </p>
-
-      <div class="space-y-1.5">
-        <div class="h-2 bg-surface-inset rounded-full overflow-hidden">
-          <div class="h-full <%= metrics[:budget_percent] >= 100 ? "bg-destructive" : metrics[:budget_percent] >= 80 ? "bg-warning" : "bg-success" %> rounded-full transition-all"
-               style="width: <%= [metrics[:budget_percent], 100].min %>%"></div>
-        </div>
-
-        <p class="text-sm text-subdued">
-          <%= t("reports.summary.of_budget_used") %>
+        <%# Whole amounts, so that three of them fit across a phone. The sections below are exact. %>
+        <p class="text-base @lg:text-2xl font-semibold whitespace-nowrap privacy-sensitive <%= figure[:color] %>">
+          <%= figure[:amount].format(precision: 0) %>
         </p>
       </div>
-    </div>
+    <% end %>
   </div>
+
+  <%# Budget performance, only for a month with a budget %>
+  <% if metrics[:budget_percent] %>
+    <div class="bg-container rounded-xl shadow-border-xs p-4 @lg:p-6 space-y-2">
+      <div class="flex items-baseline justify-between gap-2 text-sm">
+        <h3 class="font-medium text-secondary"><%= t("reports.summary.budget_performance") %></h3>
+        <p class="font-semibold text-primary privacy-sensitive"><%= metrics[:budget_percent] %>%</p>
+      </div>
+      <div class="h-2 bg-surface-inset rounded-full overflow-hidden">
+        <div class="h-full <%= metrics[:budget_percent] >= 100 ? "bg-destructive" : metrics[:budget_percent] >= 80 ? "bg-warning" : "bg-success" %> rounded-full transition-all"
+             style="width: <%= [ metrics[:budget_percent], 100 ].min %>%"></div>
+      </div>
+      <p class="text-sm text-subdued"><%= t("reports.summary.of_budget_used") %></p>
+    </div>
   <% end %>
 </div>

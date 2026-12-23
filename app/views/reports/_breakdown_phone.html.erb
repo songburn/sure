@@ -1,0 +1,47 @@
+<%# locals: (rows:, total:, color_class:) %>
+<%# The breakdown on a phone, where the table hides the amounts behind its right edge. A category
+    with subcategories opens them; any other row goes to its operations. `rows` are the table's:
+    each category followed by its subcategories. %>
+<%
+  groups = rows.slice_before { |row| row[:level] == :category }.to_a
+  line = lambda do |item, chevron: false|
+    share = total.zero? ? 0 : (item[:total].to_f / total * 100)
+    capture do
+      concat(tag.span(icon(item[:category_icon].presence || "shapes", color: "current", size: "sm"),
+        class: "h-7 w-7 shrink-0 rounded-full flex justify-center items-center",
+        style: "background-color: color-mix(in oklab, #{item[:category_color]} 10%, transparent); color: #{item[:category_color]};"))
+      concat(tag.span(class: "min-w-0 flex-1 flex items-center gap-1") do
+        concat tag.span(item[:category_name], class: "truncate font-medium text-primary")
+        concat disclosure_chevron if chevron
+      end)
+      concat tag.span(Money.new(item[:total], Current.family.currency).format, class: "shrink-0 privacy-sensitive #{color_class}")
+      concat tag.span(share.positive? && share < 1 ? "<1%" : "#{share.round}%", class: "w-9 shrink-0 text-right text-xs text-subdued")
+    end
+  end
+  row_classes = "flex items-center gap-2 p-2 rounded-lg text-sm hover:bg-container-hover focus-ring"
+  linked = lambda do |item, css = row_classes|
+    next tag.div(line.call(item), class: css) unless item[:href]
+    link_to line.call(item), item[:href], class: css, data: { turbo_frame: "_top", turbo_prefetch: false }
+  end
+%>
+<ul class="bg-container-inset rounded-xl p-1" data-testid="breakdown-phone">
+  <% groups.each do |category, *subcategories| %>
+    <li>
+      <% if subcategories.any? %>
+        <%= render DS::Disclosure.new(variant: :inline, summary_class: "block list-none [&::-webkit-details-marker]:hidden cursor-pointer rounded-lg focus-ring", body_class: "pl-4 pb-1") do |disclosure| %>
+          <% disclosure.with_summary_content do %>
+            <div class="<%= row_classes %>"><%= line.call(category, chevron: true) %></div>
+          <% end %>
+          <% subcategories.each do |subcategory| %>
+            <%= linked.call(subcategory) %>
+          <% end %>
+          <% if category[:href] %>
+            <%= link_to t("reports.compact.all_operations"), category[:href], class: "block p-2 rounded-lg text-sm text-secondary hover:bg-container-hover focus-ring", data: { turbo_frame: "_top", turbo_prefetch: false } %>
+          <% end %>
+        <% end %>
+      <% else %>
+        <%= linked.call(category) %>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

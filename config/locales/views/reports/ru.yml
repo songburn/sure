@@ -167,11 +167,11 @@ ru:
     summary:
       budget_performance: Выполнение бюджета
       income_minus_expenses: Доход минус расходы
-      net_savings: Чистые сбережения
+      net_savings: Сбережения
       no_budget_data: Нет данных о бюджете за этот период
       of_budget_used: от бюджета использовано
-      total_expenses: Общие расходы
-      total_income: Общий доход
+      total_expenses: Расходы
+      total_income: Доход
       vs_previous: по сравнению с предыдущим периодом
     transactions_breakdown:
       export:

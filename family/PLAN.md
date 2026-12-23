@@ -356,9 +356,19 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
 
 ### 8. Reports
 
-- Reuse: Reports page sections and dashboard.
-- Build: month vs previous month vs average; subscriptions and trips summaries; capital chart
-  (cash + investment accounts) checked against expectations; Russian date formats in charts.
+- Reuse: Reports page sections. «Spending vs normal» already compares a month with the average
+  of the year before by category; the net worth chart already counts investment accounts.
+- The page to read (owner, 2026-12-23: the top is overloaded):
+  - header: the kind of period is a drop-down menu beside the portfolio link; no subtitle, no tag
+    filter (tags are trips here) unless a link applied one; «Today» only on a past period; when
+    the report was built stands at the bottom; no print button on phones;
+  - income, expenses and savings in one row, whole amounts, the change beside the heading;
+  - the change compares calendar periods, an unfinished one with the same days of the one before;
+  - sections: spending vs normal, breakdown, biggest expenses, trends, net worth. A member who
+    has dragged sections keeps their own order. A single month has no trends section;
+  - on phones the breakdown and the months are lists that fit the width; subcategories open on tap;
+  - Russian months in the nominative («декабрь 2026»), chart dates in the family's format.
+- Not built yet, to agree with the owner: subscriptions total and trips line.
 
 ### Later (not MVP)
 
@@ -396,6 +406,12 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/controllers/transactions_controller.rb` | two lines: the trip's currency in a new form, the trip's tag on a new operation (feature 7) |
 | `app/views/reports/index.html.erb` | the links to trips and, on phones, to the portfolio beside the print button (features 7, 6) |
 | `app/views/portfolios/_holdings.html.erb` | on phones a list instead of the table (feature 6) |
+| `app/views/reports/{index,_summary_dashboard,_breakdown_table,_transactions_breakdown,_trends_insights,_period_picker}.html.erb` | the short header and summary, phone lists, Russian months in the picker (feature 8) |
+| `app/controllers/reports_controller.rb` | the period compared with, month names, no trends for one month, our own body cache version (feature 8) |
+| `app/models/user.rb` | one line: the default order of report sections (feature 8) |
+| `app/javascript/controllers/time_series_chart_controller.js` | axis dates come from the server, in the family's format (feature 8) |
+| `config/locales/views/reports/ru.yml` | three shorter headings in the summary (feature 8) |
+| `test/controllers/reports_controller_test.rb`, `test/system/reports_test.rb`, `test/models/user_test.rb` | follow the changes above (feature 8) |
 | `app/views/splits/new.html.erb` | parts of a split start with the operation's tags (feature 7) |
 | `app/models/transfer.rb` | one line: includes `WholeDeletion`, which deletes a transfer with both its operations (complaints) |
 | `config/routes.rb` | one line: `resource :deletion` in `transfers` (complaints) |

@@ -18,7 +18,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       "reports_collapsed_sections" => { "trends_insights" => true }
     ))
 
-    get reports_path
+    get reports_path(period_type: :last_6_months)
 
     assert_response :success
     keys = css_select("[data-section-key]").map { |node| node["data-section-key"] }
@@ -706,7 +706,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     get reports_path(period_type: :all_time)
 
     assert_response :ok
-    assert_select "a[aria-current]", text: I18n.t("reports.index.periods.all_time")
+    assert_select "a[aria-checked=true]", text: I18n.t("reports.compact.periods.all_time")
     assert_includes @response.body, I18n.t("reports.index.period_label.all_time",
       start: I18n.l(first, format: :short_month_year), end: I18n.l(Date.current, format: :short_month_year))
     assert_includes @response.body, first.strftime("%b %Y")
@@ -869,7 +869,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "index builds trends data" do
-    get reports_path(period_type: :monthly)
+    get reports_path(period_type: :last_6_months)
     assert_response :ok
     assert_select "h2", text: I18n.t("reports.trends.title")
     assert_select "thead" do
@@ -1197,7 +1197,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
   test "index lets keyboard users scroll the trends and net worth tables" do
     create_transaction(account: @family.accounts.first, name: "Lunch", amount: 15, category: categories(:food_and_drink))
 
-    get reports_path(period_type: :monthly)
+    get reports_path(period_type: :last_6_months)
 
     %w[Monthly\ Breakdown Assets Liabilities].each do |label|
       assert_select "[role=region][tabindex='0'][aria-label=?] table", label
@@ -2137,8 +2137,8 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_select "form[data-controller='auto-submit-form'] input[name='trend_granularity'][value='year']", count: 1
-    # The category filter and tag filter forms also carry the explicit choice.
-    assert_select "form input[name='trend_granularity'][value='year']", count: 3
+    # The category filter form also carries the explicit choice.
+    assert_select "form input[name='trend_granularity'][value='year']", count: 2
   end
 
   test "the trend chart lists its values in a data table" do
@@ -2189,15 +2189,15 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
   test "the tag filter limits the summary, trends and breakdown to transactions with any of the tags" do
     travel, work = seed_tagged_month
 
-    get reports_path(period_type: :monthly, start_date: TAGGED_MONTH, end_date: TAGGED_MONTH.end_of_month,
+    get reports_path(period_type: :custom, start_date: TAGGED_MONTH - 1.month, end_date: TAGGED_MONTH.end_of_month,
                      filter_tag_ids: [ travel.id, work.id ])
 
     assert_response :ok
     # $30 travel + $50 work + $20 carrying both, counted once; the $1,000
     # "Other" expense and the untagged $500 salary are left out.
-    assert_equal "$10.00", summary_value(I18n.t("reports.summary.total_income"))
-    assert_equal "$100.00", summary_value(I18n.t("reports.summary.total_expenses"))
-    assert_select "[data-section-key=trends_insights] tbody tr", count: 1 do
+    assert_equal "$10", summary_value(I18n.t("reports.summary.total_income"))
+    assert_equal "$100", summary_value(I18n.t("reports.summary.total_expenses"))
+    assert_select "[data-section-key=trends_insights] [role=region] tbody tr", count: 2 do
       assert_select "td", text: "$10.00"
       assert_select "td", text: "$100.00"
     end
@@ -2212,8 +2212,8 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     get reports_path(period_type: :monthly, start_date: TAGGED_MONTH, end_date: TAGGED_MONTH.end_of_month)
 
     assert_response :ok
-    assert_equal "$510.00", summary_value(I18n.t("reports.summary.total_income"))
-    assert_equal "$1,100.00", summary_value(I18n.t("reports.summary.total_expenses"))
+    assert_equal "$510", summary_value(I18n.t("reports.summary.total_income"))
+    assert_equal "$1,100", summary_value(I18n.t("reports.summary.total_expenses"))
   end
 
   test "the tag filter leaves trades out of the breakdown" do
@@ -2237,9 +2237,8 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
                      filter_tag_ids: [ foreign_tag.id, "not-a-uuid" ])
 
     assert_response :ok
-    assert_equal "$1,100.00", summary_value(I18n.t("reports.summary.total_expenses"))
-    assert_select "button", text: I18n.t("reports.index.tag_filter.all")
-    assert_select "input[name='filter_tag_ids[]'][checked]", count: 0
+    assert_equal "$1,100", summary_value(I18n.t("reports.summary.total_expenses"))
+    assert_select "input[name='filter_tag_ids[]']", count: 0
   end
 
   test "the tag filter lists the family's tags and checks the selected ones" do
@@ -2477,7 +2476,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     # The figure on the summary card headed by label.
     def summary_value(label)
       heading = css_select("h3").find { |node| node.text.strip == label }
-      heading.ancestors("div.bg-container").first.at_css("p.text-2xl").text.strip
+      heading.ancestors("[data-testid=summary-figure]").first.at_css("p").text.strip
     end
 
     # Takes every fixture investment account out of the card's scope, so an

@@ -25,6 +25,11 @@
     link_options = { class: "block", data: { turbo_frame: "_top", turbo_prefetch: false } }
   %>
 
+  <div class="sm:hidden">
+    <%= render "reports/breakdown_phone", rows: rows, total: total, color_class: color_class %>
+  </div>
+
+  <div class="hidden sm:block">
   <%= render DS::Table.new(
         rows: rows,
         inset: true,
@@ -42,4 +47,5 @@
       <%= link_to_if item[:href], "#{total.zero? ? 0 : (item[:total].to_f / total * 100).round(1)}%", item[:href], link_options %>
     <% end %>
   <% end %>
+  </div>
 </div>

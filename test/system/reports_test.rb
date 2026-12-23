@@ -16,17 +16,7 @@ class ReportsTest < ApplicationSystemTestCase
     find("a[aria-keyshortcuts='ArrowLeft']").hover
     assert_selector "[role='tooltip']", text: "Previous period (←)"
 
-    # Record the links the hotkeys click instead of following them. A hotkey
-    # clicks synchronously, so the list is complete when the key returns.
-    page.execute_script(<<~JS)
-      window.clickedHotkeys = [];
-      document.addEventListener("click", (event) => {
-        const link = event.target.closest("a[data-hotkey]");
-        if (!link) return;
-        window.clickedHotkeys.push(link.dataset.hotkey);
-        event.preventDefault();
-      }, true);
-    JS
+    record_clicked_hotkeys
   end
 
   test "the arrow keys leave section moves and dialogs alone" do
@@ -55,6 +45,12 @@ class ReportsTest < ApplicationSystemTestCase
   end
 
   test "the arrow keys scroll a focused trends or net worth table instead of changing the period" do
+    # Several months, so the trends section is there; the listener that records the hotkeys goes in again.
+    visit reports_path(period_type: :last_6_months)
+    find("a[aria-keyshortcuts='ArrowLeft']").hover
+    assert_selector "[role='tooltip']", text: "Previous period (←)"
+    record_clicked_hotkeys
+
     %w[trends_insights net_worth].each do |key|
       find("section[data-section-key='#{key}'] [role='region']", match: :first).send_keys(:arrow_left)
     end
@@ -194,6 +190,20 @@ class ReportsTest < ApplicationSystemTestCase
   end
 
   private
+    # Records the links the hotkeys click instead of following them. A hotkey
+    # clicks synchronously, so the list is complete when the key returns.
+    def record_clicked_hotkeys
+      page.execute_script(<<~JS)
+        window.clickedHotkeys = [];
+        document.addEventListener("click", (event) => {
+          const link = event.target.closest("a[data-hotkey]");
+          if (!link) return;
+          window.clickedHotkeys.push(link.dataset.hotkey);
+          event.preventDefault();
+        }, true);
+      JS
+    end
+
     def clicked_hotkeys
       page.evaluate_script("window.clickedHotkeys")
     end
