@@ -7,24 +7,8 @@ en:
         price: Purchase price
         qty: BTC amount
   bitcoin_purchases:
-    conversion:
-      bought: "%{date}, %{money}: BTC bought"
-      button: Convert to %{currency}
-      confirm: Convert
-      done: The account is now in %{currency} and holds BTC as a position
-      explanation: "The account will be kept in %{currency} and hold BTC as a position, with a purchase price, a chart and a result. Transfers stay, each with a purchase next to it."
-      no_rate: No BTC rate for %{date}. Try again later.
-      not_possible: This account cannot be converted
-      notice: "The account is kept in BTC, so its chart is flat and the portfolio has no position."
-      opening: Opening balance
-      qty_hint: Amounts were rounded to four decimals. Correct them if you remember the exact ones.
-      sold: "%{date}, %{money}: BTC sold"
-      title: Convert the account to %{currency}
-      transfers: Transfers
     entry:
       bought: BTC purchase
-      moved: BTC moved
-      sold: BTC sale
     errors:
       no_rate: could not be converted, there is no rate for that day
     fields:

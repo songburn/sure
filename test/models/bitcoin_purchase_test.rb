@@ -89,6 +89,27 @@ class BitcoinPurchaseTest < ActiveSupport::TestCase
     assert_equal 600, entry.amount
   end
 
+  test "an account opened without a price holds the BTC with no cost and no debt" do
+    date = 5.days.ago.to_date
+    ExchangeRate.create!(from_currency: "BTC", to_currency: "USD", date: date, rate: 60_000)
+    6.times { |i| Security::Price.create!(security: @bitcoin, date: i.days.ago.to_date, price: 60_000, currency: "USD") }
+    opening = BitcoinPurchase::Opening.new(qty: "0.01", date: date, account_currency: "USD")
+    account = Account.create_and_sync(
+      { family: @family, owner: users(:family_admin), name: "Exchange", balance: opening.value, currency: "USD",
+        accountable_type: "Crypto", accountable_attributes: { subtype: "exchange" } },
+      skip_initial_sync: true, opening_balance_date: opening.money_date
+    )
+    opening.book!(account)
+
+    Balance::Materializer.new(account.reload, strategy: :forward).materialize_balances
+
+    holding = account.reload.current_holdings.sole
+    assert_equal BigDecimal("0.01"), holding.qty
+    assert_nil holding.avg_cost
+    assert_equal 0, account.cash_balance
+    assert_equal 600, account.balance
+  end
+
   private
     def transfer_with_purchase(qty, **options)
       BitcoinPurchase.with_transfer(qty) do

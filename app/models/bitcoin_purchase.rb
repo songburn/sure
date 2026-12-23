@@ -1,4 +1,4 @@
-# Bitcoin bought or sold in an exchange account, booked as a trade: that is what the portfolio, the
+# Bitcoin bought in an exchange account, booked as a trade: that is what the portfolio, the
 # account's chart and the reports value a position by. An account kept in BTC has no position and
 # rounds its amounts to four places, so BTC is never an account's currency here.
 class BitcoinPurchase
@@ -25,21 +25,21 @@ class BitcoinPurchase
       (qty * rate.to_d).round(4) if rate
     end
 
-    # Books units that came (a positive `qty`) or went. `value` is what was paid or received for them,
-    # in the account's currency. With `cost_known: false` it only keeps the account's cash level: the
-    # units count as moved in, and what they cost can be set on their lot later.
+    # Books units that came. `value` is what was paid for them, in the account's currency. With
+    # `cost_known: false` it only keeps the account's cash level: the units count as moved in, and
+    # what they cost can be set on their lot later.
     def book!(account:, date:, qty:, value:, cost_known: true, transfer: nil)
-      label = cost_known ? Trade::CreateForm::SECURITY_TRADE_LABELS.fetch(qty.positive? ? "buy" : "sell") : Trade::TRANSFER_LABEL
+      label = cost_known ? Trade::CreateForm::SECURITY_TRADE_LABELS.fetch("buy") : Trade::TRANSFER_LABEL
 
       entry = account.entries.create!(
-        name: I18n.t("bitcoin_purchases.entry.#{qty.positive? ? "bought" : "sold"}"),
+        name: I18n.t("bitcoin_purchases.entry.bought"),
         date: date,
-        amount: qty.positive? ? value.abs : -value.abs,
+        amount: value,
         currency: account.currency,
         entryable: Trade.new(
           security: security,
           qty: qty,
-          price: (value.abs / qty.abs).round(10),
+          price: (value / qty).round(10),
           currency: account.currency,
           investment_activity_label: label,
           extra: transfer ? { TRANSFER_KEY => transfer.id } : {}
