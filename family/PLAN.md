@@ -440,6 +440,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/controllers/{insights,pages}_controller.rb`, `app/models/assistant.rb`, `app/views/settings/{preferences,ai_prompts}/show.html.erb`, `app/views/layouts/application.html.erb` | insights taken out (notifications) |
 | `test/controllers/insights_controller_test.rb` | our own test in place of upstream's; on a merge conflict keep ours (notifications) |
 | `test/models/assistant_test.rb`, `test/controllers/{pages_controller,settings/preferences_controller,settings/ai_prompts_controller}_test.rb`, `test/integration/mixed_currency_test.rb`, `test/system/web_push_notifications_test.rb` | they expect no insights (notifications) |
+| `app/views/pages/dashboard.html.erb` | no «Показать новую диаграмму» under the cash flow chart, nor the experimental chart it opened (owner, 2026-12-23). Their partials, controllers and locale keys stay in place unused, so that merges don't conflict |
+| `test/controllers/{pages_controller,cash_flow_preview}_test.rb`, `test/integration/content_security_policy_test.rb`, `test/system/cash_flow_test.rb` | they expect only the old chart; upstream's `cash_flow_{group_by,preview_opt_in,sort}_test.rb` in `test/system` are removed, since they open the experimental one |
 | `app/views/layouts/settings.html.erb` | the same sticky top bar (feature 1) |
 | `app/components/DS/dialog.{rb,html.erb}` | on phones a sheet reaches the bottom edge (feature 1) |
 | `app/views/reports/_summary_dashboard.html.erb`, `app/controllers/reports_controller.rb` | no budget card for a month without a budget (feature 1) |
