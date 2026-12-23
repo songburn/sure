@@ -7,5 +7,5 @@
 %>
 <%= tag.p format_money(trend.value), class: "privacy-sensitive", style: "color: #{trend.color};" %>
 <%= tag.p "(#{trend.percent.finite? ? number_to_percentage(trend.percent, precision: 1) : trend.percent_formatted})",
-          class: "text-xs privacy-sensitive", style: "color: #{trend.color};", data: { trend_percent: true } %>
+          class: "text-xs privacy-sensitive privacy-open", style: "color: #{trend.color};", data: { trend_percent: true } %>
 <%= tag.p note, class: "text-xs text-secondary", data: note_data if note.present? %>

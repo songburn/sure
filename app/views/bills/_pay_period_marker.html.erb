@@ -44,7 +44,7 @@
     <% end %>
 
     <% if due_total.positive? %>
-      <p class="@lg:ml-auto text-xs text-subdued privacy-sensitive shrink-0">
+      <p class="@lg:ml-auto text-xs text-subdued privacy-sensitive privacy-open shrink-0">
         <%= t("bills.pay_period.due_before_date",
               amount: format_money(Money.new(due_total, currency)),
               date: l(next_payday, format: :short)) %>

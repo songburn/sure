@@ -39,8 +39,8 @@ class DS::Table::Column < DesignSystemComponent
     tag.th header, scope: "col", aria: { sort: @aria_sort }.compact, class: class_names(
       "px-4 py-3 border-b border-divider text-xs uppercase font-medium text-secondary",
       alignment_classes,
-      # z-10 so a privacy-blurred amount, which paints in a layer of its own,
-      # doesn't show through the header as it scrolls under it.
+      # z-10 so a cell that paints in a layer of its own doesn't show through
+      # the header as it scrolls under it.
       ("sticky top-0 z-10" if @sticky),
       @inset ? "bg-container-inset" : ("bg-container" if @sticky)
     )

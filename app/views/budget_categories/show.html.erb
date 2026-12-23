@@ -8,11 +8,11 @@
 
       <% if @budget_category.budget.initialized? %>
         <p class="text-sm text-secondary">
-          <span class="text-primary privacy-sensitive">
+          <span class="text-primary privacy-sensitive privacy-open">
             <%= format_money(@budget_category.actual_spending_money) %>
           </span>
           <span>/</span>
-          <span class="privacy-sensitive"><%= format_money(@budget_category.budgeted_spending_money) %></span>
+          <span class="privacy-sensitive privacy-open"><%= format_money(@budget_category.budgeted_spending_money) %></span>
         </p>
       <% end %>
     </div>
@@ -33,7 +33,7 @@
             <dt class="text-secondary">
               <%= t(".spending", date: l(@budget_category.budget.start_date, format: "%b %Y")) %>
             </dt>
-            <dd class="text-primary font-medium privacy-sensitive">
+            <dd class="text-primary font-medium privacy-sensitive privacy-open">
               <%= format_money @budget_category.actual_spending_money %>
             </dd>
           </div>
@@ -42,19 +42,19 @@
             <div class="flex items-center justify-between text-sm">
               <dt class="text-secondary"><%= t(".status") %></dt>
               <% if @budget_category.available_to_spend.negative? %>
-                <dd class="flex items-center gap-1 text-red-500 font-medium privacy-sensitive">
+                <dd class="flex items-center gap-1 text-red-500 font-medium privacy-sensitive privacy-open">
                   <%= icon "alert-circle", size: "sm", color: "destructive" %>
                   <%= format_money @budget_category.available_to_spend_money.abs %>
                   <span><%= t(".overspent") %></span>
                 </dd>
               <% elsif @budget_category.available_to_spend.zero? %>
-                <dd class="flex items-center gap-1 text-orange-500 font-medium privacy-sensitive">
+                <dd class="flex items-center gap-1 text-orange-500 font-medium privacy-sensitive privacy-open">
                   <%= icon "x-circle", size: "sm", color: "warning" %>
                   <%= format_money @budget_category.available_to_spend_money %>
                   <span><%= t(".left") %></span>
                 </dd>
               <% else %>
-                <dd class="text-primary flex items-center gap-1 text-green-500 font-medium privacy-sensitive">
+                <dd class="text-primary flex items-center gap-1 text-green-500 font-medium privacy-sensitive privacy-open">
                   <%= icon "check-circle", size: "sm", color: "success" %>
                   <%= format_money @budget_category.available_to_spend_money %>
                   <span><%= t(".left") %></span>
@@ -64,7 +64,7 @@
 
             <div class="flex items-center justify-between text-sm">
               <dt class="text-secondary"><%= t(".budgeted") %></dt>
-              <dd class="text-primary font-medium privacy-sensitive">
+              <dd class="text-primary font-medium privacy-sensitive privacy-open">
                 <%= format_money @budget_category.budgeted_spending_money %>
               </dd>
             </div>
@@ -72,7 +72,7 @@
             <% if @budget_category.rolled_over? %>
               <div class="flex items-center justify-between text-sm">
                 <dt class="text-secondary"><%= t(".rolled_over") %></dt>
-                <dd class="text-primary font-medium privacy-sensitive">
+                <dd class="text-primary font-medium privacy-sensitive privacy-open">
                   <%= format_money Money.new(@budget_category.display_rolled_over_amount, @budget_category.currency) %>
                 </dd>
               </div>
@@ -81,14 +81,14 @@
 
           <div class="flex items-center justify-between text-sm">
             <dt class="text-secondary"><%= t(".monthly_average_spending") %></dt>
-            <dd class="text-primary font-medium privacy-sensitive">
+            <dd class="text-primary font-medium privacy-sensitive privacy-open">
               <%= @budget_category.avg_monthly_expense_money.format %>
             </dd>
           </div>
 
           <div class="flex items-center justify-between text-sm">
             <dt class="text-secondary"><%= t(".monthly_median_spending") %></dt>
-            <dd class="text-primary font-medium privacy-sensitive">
+            <dd class="text-primary font-medium privacy-sensitive privacy-open">
               <%= @budget_category.median_monthly_expense_money.format %>
             </dd>
           </div>
@@ -120,7 +120,7 @@
                                   class: "text-primary hover:underline",
                                   data: { turbo_frame: :_top } %>
                     </div>
-                    <p class="text-primary font-medium privacy-sensitive">
+                    <p class="text-primary font-medium privacy-sensitive privacy-open">
                       <%= format_money transaction.entry.amount_money %>
                     </p>
                   </div>

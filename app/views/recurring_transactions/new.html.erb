@@ -16,7 +16,7 @@
                   <%= t(".candidate_meta", count: candidate[:count], date: l(candidate[:last_date], format: :short_with_year)) %>
                 </p>
               </div>
-              <p class="text-sm text-primary privacy-sensitive shrink-0">
+              <p class="text-sm text-primary privacy-sensitive privacy-open shrink-0">
                 <%= format_money(Money.new(candidate[:amount], candidate[:currency])) %>
               </p>
             <% end %>

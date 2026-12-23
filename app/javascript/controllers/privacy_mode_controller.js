@@ -1,11 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Privacy Mode Controller
-// Toggles visibility of financial numbers across the page.
-// Elements with class "privacy-sensitive" will be blurred when active.
+// Toggles visibility of balances and totals across the page.
+// Elements with class "privacy-sensitive" show dots when active, unless
+// "privacy-open" is on them or around them (see privacy-mode.css).
 // State persists in localStorage so it survives page navigations.
 // A synchronous inline script in <head> pre-applies the class to prevent
-// a flash of unblurred content on first paint (see _privacy_mode_check.html.erb).
+// a flash of the amounts on first paint (see _privacy_mode_check.html.erb).
 export default class extends Controller {
   static targets = ["toggle", "iconOn", "iconOff"]
 

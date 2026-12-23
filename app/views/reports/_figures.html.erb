@@ -9,7 +9,7 @@
         <h3><%= figure[:label] %></h3>
         <% if figure[:change]&.finite? && !figure[:change].round.zero? %>
           <% rose = figure[:change].positive? %>
-          <span class="font-medium privacy-sensitive <%= rose == (figure.fetch(:good, :up) == :up) ? "text-success" : "text-destructive" %>">
+          <span class="font-medium privacy-sensitive privacy-open <%= rose == (figure.fetch(:good, :up) == :up) ? "text-success" : "text-destructive" %>">
             <%= "+" if rose %><%= figure[:change].round %>%<% if figure[:change_hint] %><span class="sr-only"> <%= figure[:change_hint] %></span><% end %>
           </span>
         <% end %>

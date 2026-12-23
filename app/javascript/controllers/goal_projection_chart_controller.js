@@ -322,6 +322,7 @@ export default class extends Controller {
         if (targetY !== null && Math.abs(y(tickValue) - targetY) < COLLISION_PX) return;
         svg
           .append("text")
+          .attr("class", "privacy-amount")
           .attr("x", margin.left - 6)
           .attr("y", y(tickValue) + 3)
           .attr("text-anchor", "end")
@@ -354,6 +355,7 @@ export default class extends Controller {
       // plot lines once they are drawn.
       targetLabel = svg
         .append("text")
+        .attr("class", "privacy-amount")
         .attr("x", margin.left + innerWidth - 4)
         .attr("y", targetY - 6)
         .attr("text-anchor", "end")
@@ -448,6 +450,7 @@ export default class extends Controller {
         if (labelText) {
           pointLabel = svg
             .append("text")
+            .attr("class", "privacy-amount")
             .attr("x", x(target) - 8)
             .attr("y", projDotY - LABEL_ABOVE_PX)
             .attr("text-anchor", "end")

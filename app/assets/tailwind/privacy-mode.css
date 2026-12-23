@@ -1,14 +1,55 @@
-/* Privacy Mode - blurs financial numbers when activated */
-html.privacy-mode .privacy-sensitive {
-  filter: blur(8px);
+/* Privacy mode: dots in place of balances and totals.
+ *
+ * .privacy-sensitive  hidden while the mode is on
+ * .privacy-open       on the same element or around it: stays readable (operations,
+ *                     bills, trips, spending by category, the shape of a chart)
+ * .privacy-amount     an amount drawn inside a chart: hidden even there
+ */
+
+/* Every character is an empty glyph of zero width, so the length of a hidden amount can't be
+ * guessed and the dots are as wide for any of them. Built by family/tools/blank_font.py. */
+@font-face {
+  font-family: "Privacy Blank";
+  src: url("data:font/woff;base64,d09GRgABAAAAAAJ4AAoAAAAAEbgAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAAA9AAAAEoAAABgYRN+iWNtYXAAAAFAAAAAWwAAD0xoOW/5Z2x5ZgAAAZwAAAAEAAAABAAAAABoZWFkAAABoAAAACIAAAA2XxNA5WhoZWEAAAHEAAAAFAAAACQDt/8HaG10eAAAAdgAAAAGAAAABgAAAABsb2NhAAAB4AAAAAYAAAAGAAAAAG1heHAAAAHoAAAAFAAAACAAAwABbmFtZQAAAfwAAABlAAAArgnaIVJwb3N0AAACZAAAABMAAAAg/7gAMnjaY2BhYGCcwMDKwMDUxRTBwMDgDaEZ4xiMGHUYUAATOzLPz9/PlcGBQUH1P/O2/2wMDMzbGH4BhRlBcoxfmPYAKQUGBgDKrgtyAAB42u3IwQmAMBAEwM3lAnkEbSEIeduCD/FrH35syRIsyy7OcGATsjcsyx6AgNgDFOi4eGcIVPZ4pnmyZmb9W+VWVLTL13cBRY/05G1YfRERERERERH93gviVBL6AAAAAAB42mNgZGBgAGIr25LGeH6brwwMzC8YcAMOBiYQBQCgcgQDAAB42mNgZGBg3vafjQE3YAQANUIBwQAAAAAAAAAAAAAAAAAAAAB42mNgZGBgYGKAAUYGNAAAAIYABXjaVYw9C0BgGEWPz2IwSiaTjfgLBqPBYDdIIuqV/+/BW9jOufd2AZcGC8P2MPBBs0kg9rAlHGm2JU01O4QUml1iaioWelZmWgZGjtvVJ08oP9bJSrEzsYlfXS6Pb5/9f05BohNFAAAAeNpjYGYAg/9bGYwYsAAALMIB6gA=") format("woff");
+}
+
+html.privacy-mode .privacy-sensitive:not(.privacy-open, .privacy-open *, .privacy-sensitive-interactive, input) {
+  font-family: "Privacy Blank";
+  /* Not color: the characters the font lacks stay unseen, and an icon keeps its own. */
+  -webkit-text-fill-color: transparent;
   user-select: none;
-  transition: filter 0.2s ease;
-}
-
-html.privacy-mode .privacy-sensitive:not(.privacy-sensitive-interactive) {
   pointer-events: none;
+
+  > * {
+    display: none;
+  }
+
+  &:not(:empty)::after {
+    content: "••••";
+    font-family: var(--font-sans);
+    font-size: 1.25em;
+    font-weight: 400;
+    /* Bigger than the text around, without making its line taller. */
+    line-height: 0;
+    letter-spacing: 0.1em;
+    -webkit-text-fill-color: var(--utility-text-secondary);
+  }
+
+  &:is(.text-xl, .text-2xl, .text-3xl)::after {
+    content: "••••••";
+  }
 }
 
-html:not(.privacy-mode) .privacy-sensitive {
-  transition: filter 0.2s ease;
+/* A field shows its amount again while it is being edited. */
+html.privacy-mode :is(input.privacy-sensitive, .privacy-sensitive input):not(.privacy-open, .privacy-open *, :focus) {
+  -webkit-text-security: disc;
+}
+
+html.privacy-mode .privacy-amount {
+  visibility: hidden;
+}
+
+/* Says little but the amount. */
+html.privacy-mode .chart-tooltip.privacy-sensitive {
+  display: none !important;
 }

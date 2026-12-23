@@ -8,7 +8,7 @@
 <div class="grid grid-cols-1 md:grid-cols-3 bg-container rounded-xl shadow-border-xs md:divide-x divide-y md:divide-y-0 divide-alpha-black-100 theme-dark:divide-alpha-white-200">
   <div class="p-4 space-y-2">
     <p class="text-sm text-secondary"><%= t("transactions.summary.total_transactions") %></p>
-    <p class="text-primary font-medium text-xl privacy-sensitive" id="total-transactions"><%= transactions_count %></p>
+    <p class="text-primary font-medium text-xl privacy-sensitive privacy-open" id="total-transactions"><%= transactions_count %></p>
     <% if totals.excluded_scheduled_count.positive? %>
       <p class="text-xs text-secondary" id="scheduled-transactions-count"><%= t("transactions.summary.scheduled_count", count: totals.excluded_scheduled_count) %></p>
     <% end %>

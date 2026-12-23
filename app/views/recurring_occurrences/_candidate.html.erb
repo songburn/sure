@@ -20,7 +20,7 @@
   <% if used_up %>
     <%= render DS::Pill.new(label: t("recurring_occurrences.show.used_up"), title: t("recurring_occurrences.show.used_up_hint"), tone: :warning, marker: false) %>
   <% elsif remaining %>
-    <span class="privacy-sensitive">
+    <span class="privacy-sensitive privacy-open">
       <%= render DS::Pill.new(label: t("recurring_occurrences.show.amount_left", amount: format_money(Money.new(remaining, entry.currency))), tone: :neutral, marker: false) %>
     </span>
   <% end %>
@@ -38,7 +38,7 @@
           <% end %>
         </p>
       </div>
-      <p class="text-sm font-medium text-primary privacy-sensitive shrink-0"><%= amount %></p>
+      <p class="text-sm font-medium text-primary privacy-sensitive privacy-open shrink-0"><%= amount %></p>
     </div>
 
     <% if reasons.any? || usage_pill.present? %>
@@ -73,7 +73,7 @@
     </span>
     <span class="flex items-center gap-2 shrink-0">
       <%= usage_pill %>
-      <span class="text-sm text-primary privacy-sensitive"><%= amount %></span>
+      <span class="text-sm text-primary privacy-sensitive privacy-open"><%= amount %></span>
     </span>
   <% end %>
 <% end %>

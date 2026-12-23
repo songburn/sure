@@ -479,7 +479,7 @@ export default class extends Controller {
       .append("tspan")
       .attr("x", x)
       .attr("dy", "1.2em")
-      .attr("class", "font-mono text-secondary")
+      .attr("class", "font-mono text-secondary privacy-amount")
       .style("font-size", "0.65rem")
       .text(this.#formatCurrency(d.value));
   }

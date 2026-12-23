@@ -470,6 +470,10 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/components/DS/pill_test.rb` | one test for it (feature 8) |
 | `test/system/reports_categories_test.rb` | replaces upstream's `reports_spending_vs_normal_test.rb`. The partials `_spending_vs_normal`, `_biggest_expenses*` and `_investment_flows` and the treemap controller stay in place unused, so that merges don't conflict (feature 8) |
 | `app/models/user.rb` | one line: the default order of report sections (feature 8) |
+| `app/assets/tailwind/privacy-mode.css` | dots instead of blur; the blank font in it comes from [`blank_font.py`](tools/blank_font.py) (privacy mode) |
+| views and components with `privacy-open` | what privacy mode leaves readable: operations, bills, trips, spending by category, shares, the shape of charts. On a merge conflict take upstream's line and add the class again; new `privacy-sensitive` places are hidden by default (privacy mode) |
+| `app/javascript/controllers/{goal_projection,loan_payoff,multi_series,preview_sankey,sankey}_chart_controller.js` | `privacy-amount` on the amounts drawn in a chart (privacy mode) |
+| `app/components/UI/account/balance_reconciliation.html.erb`, `app/views/investments/_value_tooltip.html.erb`, `app/views/shared/_trend_change.html.erb` | balances privacy mode did not cover; beside a total only the amount of a change is hidden (privacy mode) |
 | `app/javascript/controllers/time_series_chart_controller.js` | axis dates come from the server, in the family's format (feature 8) |
 | `config/locales/views/reports/ru.yml` | three shorter headings in the summary (feature 8) |
 | `test/controllers/reports_controller_test.rb`, `test/system/reports_test.rb`, `test/models/user_test.rb` | follow the changes above (feature 8) |

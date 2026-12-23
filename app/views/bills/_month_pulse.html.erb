@@ -15,7 +15,7 @@
      overdue: @past_due_total&.amount
    ) %>
 
-<div class="bg-container rounded-xl shadow-border-xs p-4 space-y-4">
+<div class="bg-container rounded-xl shadow-border-xs p-4 space-y-4 privacy-open">
   <div class="flex items-baseline justify-between gap-3">
     <p class="text-xs font-medium uppercase text-secondary"><%= l(Date.current, format: "%B") %></p>
     <p class="text-xs text-secondary"><%= t(".bill_count", count: @month_bill_count) %></p>

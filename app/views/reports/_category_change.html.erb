@@ -1,5 +1,5 @@
 <%# locals: (change:) %>
 <%# How far the category is from normal, for as many days as the report covers. %>
-<span class="block text-xs whitespace-nowrap privacy-sensitive <%= change.positive? ? "text-destructive" : "text-success" %>">
+<span class="block text-xs whitespace-nowrap privacy-sensitive privacy-open <%= change.positive? ? "text-destructive" : "text-success" %>">
   <%= t("reports.compact.to_normal", amount: "#{change.positive? ? "+" : "−"}#{Money.new(change.abs, Current.family.currency).format(precision: 0)}") %>
 </span>

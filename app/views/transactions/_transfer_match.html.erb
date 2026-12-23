@@ -52,7 +52,7 @@
       <% end %>
       <% if match.counterpart_visible? %>
         <%= t("transactions.transfer_match.auto_matched_tooltip_html",
-              amount: tag.span(format_money(match.counterpart_entry.amount_money.abs), class: "privacy-sensitive"),
+              amount: tag.span(format_money(match.counterpart_entry.amount_money.abs), class: "privacy-sensitive privacy-open"),
               account: match.counterpart_account.name,
               date: l(match.counterpart_entry.date, format: :long)) %>
       <% else %>

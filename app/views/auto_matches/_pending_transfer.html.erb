@@ -23,7 +23,7 @@
     <div class="text-xs text-secondary">
       <%= transfer.from_account&.name %><%= " • #{transfer.outflow_transaction.merchant.name}" if transfer.outflow_transaction.merchant&.present? %>
     </div>
-    <div class="text-xs text-secondary privacy-sensitive"><%= format_money(transfer.outflow_transaction.entry.amount_money) %></div>
+    <div class="text-xs text-secondary privacy-sensitive privacy-open"><%= format_money(transfer.outflow_transaction.entry.amount_money) %></div>
   </td>
   <td class="py-3 px-2 text-sm">
     <%= link_to entry_path(transfer.inflow_transaction.entry),
@@ -34,7 +34,7 @@
     <div class="text-xs text-secondary">
       <%= transfer.to_account&.name %><%= " • #{transfer.inflow_transaction.merchant.name}" if transfer.inflow_transaction.merchant&.present? %>
     </div>
-    <div class="text-xs text-secondary privacy-sensitive"><%= format_money(transfer.inflow_transaction.entry.amount_money.abs) %></div>
+    <div class="text-xs text-secondary privacy-sensitive privacy-open"><%= format_money(transfer.inflow_transaction.entry.amount_money.abs) %></div>
   </td>
   <td class="py-3 px-2 text-sm text-secondary">
     <div class="whitespace-nowrap"><%= auto_match_date(transfer.date) %></div>

@@ -22,7 +22,7 @@
 
   <% if series.any? %>
     <div id="portfolioValueChart"
-         class="w-full h-52 privacy-sensitive"
+         class="w-full h-52 privacy-sensitive privacy-open"
          data-controller="time-series-chart"
          data-time-series-chart-data-value="<%= series.to_json %>"></div>
   <% end %>

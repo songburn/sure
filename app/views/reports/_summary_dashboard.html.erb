@@ -16,7 +16,7 @@
     <div class="bg-container rounded-xl shadow-border-xs p-4 @lg:p-6 space-y-2">
       <div class="flex items-baseline justify-between gap-2 text-sm">
         <h3 class="font-medium text-secondary"><%= t("reports.summary.budget_performance") %></h3>
-        <p class="font-semibold text-primary privacy-sensitive"><%= metrics[:budget_percent] %>%</p>
+        <p class="font-semibold text-primary privacy-sensitive privacy-open"><%= metrics[:budget_percent] %>%</p>
       </div>
       <div class="h-2 bg-surface-inset rounded-full overflow-hidden">
         <div class="h-full <%= metrics[:budget_percent] >= 100 ? "bg-destructive" : metrics[:budget_percent] >= 80 ? "bg-warning" : "bg-success" %> rounded-full transition-all"

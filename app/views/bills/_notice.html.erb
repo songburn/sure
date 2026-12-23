@@ -8,7 +8,7 @@
     <% when :renewal %>
       <%= t("bills.index.notice_renewal", name: notice.series.display_name, date: l(notice.date, format: :long)) %>
     <% when :price %>
-      <span class="privacy-sensitive">
+      <span class="privacy-sensitive privacy-open">
         <%# The percentage is the part that tells you whether to care. A dollar
             on a ten-dollar subscription reads very differently from a dollar
             on the rent, and from to alone never said which this was. %>

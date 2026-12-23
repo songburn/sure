@@ -31,11 +31,11 @@
                 <div class="flex flex-col gap-2 items-center">
                   <p class="text-sm text-secondary"><%= category[:name] %></p>
 
-                  <p data-donut-chart-target="amount" class="text-3xl font-medium text-primary privacy-sensitive whitespace-nowrap">
+                  <p data-donut-chart-target="amount" class="text-3xl font-medium text-primary privacy-sensitive privacy-open whitespace-nowrap">
                     <%= outflows_data[:currency_symbol] %><%= "\u00A0" if outflows_data[:currency_symbol].match?(/[\p{L}.]\z/) %><%= number_with_delimiter(category[:amount], delimiter: ",") %>
                   </p>
 
-                  <p class="text-sm text-secondary privacy-sensitive"><%= category[:percentage] %>%</p>
+                  <p class="text-sm text-secondary privacy-sensitive privacy-open"><%= category[:percentage] %>%</p>
                 </div>
               </div>
             <% end %>
@@ -84,8 +84,8 @@
                 <span class="text-sm font-medium text-primary truncate"><%= category[:name] %></span>
               </div>
               <div class="flex items-center gap-4 flex-shrink-0 text-right">
-                <span class="text-sm font-medium text-primary whitespace-nowrap privacy-sensitive"><%= format_money Money.new(category[:amount], category[:currency]) %></span>
-                <span class="text-sm text-secondary whitespace-nowrap w-10 @2xl:w-15 privacy-sensitive"><%= category[:percentage] %>%</span>
+                <span class="text-sm font-medium text-primary whitespace-nowrap privacy-sensitive privacy-open"><%= format_money Money.new(category[:amount], category[:currency]) %></span>
+                <span class="text-sm text-secondary whitespace-nowrap w-10 @2xl:w-15 privacy-sensitive privacy-open"><%= category[:percentage] %>%</span>
               </div>
             <% end %>
 

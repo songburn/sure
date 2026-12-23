@@ -97,7 +97,7 @@
               </span>
             <% end %>
           </div>
-          <div class="w-full h-64 privacy-sensitive"
+          <div class="w-full h-64 privacy-sensitive privacy-open"
                data-controller="multi-series-chart"
                data-multi-series-chart-data-value="<%= category_trend.to_json %>"
                data-multi-series-chart-currency-value="<%= Current.family.currency %>"></div>
@@ -110,7 +110,7 @@
                 title: t("reports.trends.category_trend.data_table"),
                 body_class: "mt-3"
               ) do %>
-            <div class="overflow-x-auto privacy-sensitive">
+            <div class="overflow-x-auto privacy-sensitive privacy-open">
               <table class="w-full text-xs">
                 <caption class="sr-only"><%= t("reports.trends.category_trend.data_table_caption") %></caption>
                 <thead>

@@ -317,6 +317,7 @@ export default class extends Controller {
       .call(styleAxis);
     svg
       .append("g")
+      .attr("class", "privacy-amount")
       .attr("transform", `translate(${margin.left},0)`)
       .call(
         d3.axisLeft(y).ticks(4).tickFormat(d3.format("~s")).tickSizeOuter(0),
