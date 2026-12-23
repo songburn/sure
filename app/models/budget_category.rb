@@ -417,7 +417,7 @@ class BudgetCategory < ApplicationRecord
 
     return [ { color: "var(--budget-unallocated-fill)", amount: 1, id: unused_segment_id } ] unless actual_spending > 0
 
-    segments = [ { color: category.color, amount: actual_spending, id: id } ]
+    segments = [ { color: category.theme_color, amount: actual_spending, id: id } ]
 
     if available_to_spend.negative?
       segments.push({ color: "var(--color-destructive)", amount: available_to_spend.abs, id: overage_segment_id })

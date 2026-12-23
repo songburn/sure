@@ -24,8 +24,6 @@ pt-BR:
       trigger_label: Escolher cor e ícone
       color: Cor
       icon: Ícone
-      auto_adjust: ajustar automaticamente.
-      poor_contrast: Contraste insuficiente. Escolha uma cor mais escura ou
     destroy_all:
       success: Todas as categorias foram excluídas
     index:

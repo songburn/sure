@@ -11,8 +11,6 @@ zh-CN:
       trigger_label: 选择颜色和图标
       color_heading: 颜色
       icon_heading: 图标
-      poor_contrast: 对比度较低，请选择更深的颜色或
-      auto_adjust: 自动调整。
     index:
       title: 目标
       subtitle: 为重要目标储蓄。

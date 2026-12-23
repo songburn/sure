@@ -15,13 +15,11 @@ pl:
     edit:
       edit: Edytuj kategorię
     form:
-      auto_adjust: dostosuj automatycznie.
       color: Kolor
       icon: Ikona
       name_label: Nazwa
       parent_category_label: Kategoria nadrzędna (opcjonalnie)
       placeholder: Nazwa kategorii
-      poor_contrast: Słaby kontrast, wybierz ciemniejszy kolor lub
       trigger_label: Wybierz kolor i ikonę
       unassigned: "(nieprzypisana)"
     index:

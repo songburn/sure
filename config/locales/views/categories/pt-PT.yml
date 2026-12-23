@@ -20,8 +20,6 @@ pt-PT:
       trigger_label: Escolher cor e ícone
       color: Cor
       icon: Ícone
-      auto_adjust: ajuste automático.
-      poor_contrast: "Contraste fraco, escolha uma cor mais escura ou"
     destroy_all:
       success: Todas as categorias eliminadas
     index:

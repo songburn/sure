@@ -50,6 +50,8 @@ module DS
     # Returns the color for a given item (used in :badge variant)
     def color_for(item)
       obj = item[:object]
+      return obj.theme_color if obj.respond_to?(:theme_color)
+
       color = obj&.respond_to?(:color) ? obj.color : DEFAULT_COLOR
 
       return DEFAULT_COLOR unless color.is_a?(String)

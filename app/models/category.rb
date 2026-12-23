@@ -54,7 +54,7 @@ class Category < ApplicationRecord
   scope :incomes, -> { all }
   scope :expenses, -> { all }
 
-  COLORS = %w[#e99537 #4da568 #6471eb #db5a54 #df4e92 #c44fe9 #eb5429 #61c9ea #805dee #6ad28a]
+  COLORS = ThemeColor::PALETTE.keys.freeze
 
   UNCATEGORIZED_COLOR = "#737373"
   OTHER_INVESTMENTS_COLOR = "#e99537"
@@ -354,6 +354,11 @@ class Category < ApplicationRecord
 
   def inherit_color_from_parent
     self.color = parent.color if subcategory? && parent
+  end
+
+  # What to display the category in; +color+ is the stored hex.
+  def theme_color
+    ThemeColor.css(color.presence || UNCATEGORIZED_COLOR)
   end
 
   def replace_and_destroy!(replacement)

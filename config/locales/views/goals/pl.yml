@@ -5,10 +5,8 @@ pl:
       invalid_transition: Cel nie może być zarchiwizowany z bieżącego stanu.
       success: Cel zarchiwizowany.
     color_picker:
-      auto_adjust: automatycznie dostosuj.
       color_heading: Kolor
       icon_heading: Ikona
-      poor_contrast: Słaby kontrast, wybierz ciemniejszy kolor lub
       trigger_label: Wybierz kolor i ikonę
     complete:
       invalid_transition: Cel nie może być zakończony z bieżącego stanu.

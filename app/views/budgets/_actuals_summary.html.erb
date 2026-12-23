@@ -12,14 +12,14 @@
       <div>
         <div class="flex h-1.5 mb-3 gap-1">
           <% budget.income_category_totals.each do |category_total| %>
-            <div class="h-full rounded-full" style="background-color: <%= category_total.category.color %>; width: <%= category_total.weight %>%"></div>
+            <div class="h-full rounded-full" style="background-color: <%= category_total.category.theme_color %>; width: <%= category_total.weight %>%"></div>
           <% end %>
         </div>
 
         <div class="flex flex-wrap gap-x-2.5 gap-y-1 text-xs">
           <% budget.income_category_totals.each do |category_total| %>
             <div class="flex items-center gap-1.5">
-              <div class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: <%= category_total.category.color %>"></div>
+              <div class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: <%= category_total.category.theme_color %>"></div>
               <span class="text-secondary"><%= category_total.category.display_name %></span>
               <span class="text-primary"><%= number_to_percentage(category_total.weight, precision: 0) %></span>
             </div>
@@ -38,14 +38,14 @@
       <div>
         <div class="flex h-1.5 mb-3 gap-1">
           <% budget.expense_category_totals.each do |category_total| %>
-            <div class="h-full rounded-full" style="background-color: <%= category_total.category.color %>; width: <%= category_total.weight %>%"></div>
+            <div class="h-full rounded-full" style="background-color: <%= category_total.category.theme_color %>; width: <%= category_total.weight %>%"></div>
           <% end %>
         </div>
 
         <div class="flex flex-wrap gap-x-2.5 gap-y-1 text-xs">
           <% budget.expense_category_totals.each do |category_total| %>
             <div class="flex items-center gap-1.5">
-              <div class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: <%= category_total.category.color %>"></div>
+              <div class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: <%= category_total.category.theme_color %>"></div>
               <span class="text-secondary"><%= category_total.category.display_name %></span>
               <span class="text-primary"><%= number_to_percentage(category_total.weight, precision: 0) %></span>
             </div>

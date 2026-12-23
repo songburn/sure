@@ -20,8 +20,6 @@ it:
       trigger_label: Scegli colore e icona
       color: Colore
       icon: Icona
-      auto_adjust: adattamento automatico.
-      poor_contrast: "Contrasto scarso, scegli un colore più scuro o"
     destroy_all:
       success: Tutte le categorie eliminate
     index:

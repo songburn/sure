@@ -20,8 +20,6 @@ nb:
       trigger_label: Velg farge og ikon
       color: Farge
       icon: Ikon
-      auto_adjust: juster automatisk.
-      poor_contrast: Dårlig kontrast. Velg en mørkere farge eller
     index:
       bootstrap: Bruk standarder (anbefalt)
       categories: Kategorier

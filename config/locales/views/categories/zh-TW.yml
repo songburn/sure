@@ -20,8 +20,6 @@ zh-TW:
       trigger_label: 選擇顏色與圖示
       color: 顏色
       icon: 圖示
-      auto_adjust: 自動調整
-      poor_contrast: 對比不足，請選擇較深的顏色或
     destroy_all:
       success: 所有分類已刪除
     index:

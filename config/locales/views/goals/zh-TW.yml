@@ -5,8 +5,6 @@ zh-TW:
       trigger_label: 選擇顏色與圖示
       color_heading: 顏色
       icon_heading: 圖示
-      poor_contrast: 對比不足，請選擇較深的顏色或
-      auto_adjust: 自動調整
     index:
       title: 目標
       subtitle: 為重要的事情存錢。

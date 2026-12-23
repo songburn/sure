@@ -15,13 +15,11 @@ tr:
     edit:
       edit: Kategoriyi düzenle
     form:
-      auto_adjust: otomatik ayarla.
       color: Renk
       icon: Simge
       name_label: Ad
       parent_category_label: Üst kategori (isteğe bağlı)
       placeholder: Kategori adı
-      poor_contrast: Zayıf kontrast, daha koyu bir renk seçin veya
       unassigned: "(atanmamış)"
       trigger_label: Renk ve simge seçin
     index:

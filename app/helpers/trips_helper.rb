@@ -21,7 +21,7 @@ module TripsHelper
       {
         level: level,
         category_name: row.category.name,
-        category_color: row.category.color,
+        category_color: row.category.theme_color,
         category_icon: row.category.lucide_icon,
         count: row.count,
         total: row.total,

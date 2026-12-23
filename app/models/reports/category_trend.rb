@@ -48,7 +48,7 @@ class Reports::CategoryTrend
 
       {
         name: category.name_with_parent,
-        color: category.color.presence || Category::UNCATEGORIZED_COLOR,
+        color: category.theme_color,
         values: values_for(category)
       }
     end

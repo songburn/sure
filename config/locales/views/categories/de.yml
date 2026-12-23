@@ -14,12 +14,10 @@ de:
       edit: Kategorie bearbeiten
     form:
       placeholder: Kategoriename
-      auto_adjust: automatisch anpassen.
       color: Farbe
       icon: Symbol
       name_label: Name
       parent_category_label: Oberkategorie (optional)
-      poor_contrast: Schwacher Kontrast, wähl eine dunklere Farbe oder
       trigger_label: Farbe und Symbol wählen
       unassigned: "(nicht zugewiesen)"
     index:

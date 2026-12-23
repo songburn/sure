@@ -24,8 +24,6 @@ es:
       trigger_label: Elegir color e icono
       color: Color
       icon: Icono
-      auto_adjust: ajustar automáticamente.
-      poor_contrast: Contraste insuficiente, elige un color más oscuro o
     destroy_all:
       success: Todas las categorías eliminadas
     index:

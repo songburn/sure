@@ -276,8 +276,10 @@ export default class extends Controller {
     }
 
     const reducedOpacityColor = d3.color(color);
-    // CSS variables can't be parsed, so they reach the fill as written.
-    if (!reducedOpacityColor) return color;
+    // d3 can't parse light-dark() and var(), so the browser mixes those.
+    if (!reducedOpacityColor) {
+      return `color-mix(in srgb, ${color} ${this.segmentOpacityValue * 100}%, transparent)`;
+    }
 
     reducedOpacityColor.opacity = this.segmentOpacityValue;
     return reducedOpacityColor;

@@ -18,7 +18,7 @@
   <% if category.parent_id.present? %>
     <span class="ml-2 shrink-0"
           data-testid="category-select-subcategory-indicator"
-          style="color: <%= category.color %>">
+          style="color: <%= category.theme_color %>">
       <%= view_helpers.icon("corner-down-right", size: "sm", color: "current") %>
     </span>
   <% end %>

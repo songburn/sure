@@ -52,7 +52,7 @@
               <% if transaction.transfer? %>
                 <%= render DS::FilledIcon.new(
                   icon: "arrow-right-left",
-                  hex_color: Category::TRANSFER_COLOR,
+                  hex_color: ThemeColor.css(Category::TRANSFER_COLOR),
                   size: "lg",
                   rounded: true
                 ) %>

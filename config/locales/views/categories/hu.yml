@@ -20,7 +20,6 @@ hu:
       trigger_label: Szín és ikon választása
       color: Szín
       icon: Ikon
-      poor_contrast: "Gyenge kontraszt, válassz sötétebb színt vagy"
     destroy_all:
       success: Összes kategória törölve
     index:

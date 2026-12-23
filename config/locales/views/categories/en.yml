@@ -24,8 +24,6 @@ en:
       trigger_label: Choose color and icon
       color: Color
       icon: Icon
-      auto_adjust: auto-adjust.
-      poor_contrast: "Poor contrast, choose a darker color or"
     destroy_all:
       success: All categories deleted
     index:

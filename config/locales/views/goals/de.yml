@@ -5,10 +5,8 @@ de:
       invalid_transition: Dieses Ziel lässt sich in seinem aktuellen Zustand nicht archivieren.
       success: Ziel archiviert.
     color_picker:
-      auto_adjust: automatisch anpassen.
       color_heading: Farbe
       icon_heading: Symbol
-      poor_contrast: Schwacher Kontrast, wähl eine dunklere Farbe oder
       trigger_label: Farbe und Symbol wählen
     complete:
       invalid_transition: Dieses Ziel lässt sich in seinem aktuellen Zustand nicht abschließen.

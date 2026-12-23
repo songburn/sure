@@ -5,10 +5,8 @@ tr:
       invalid_transition: Hedef mevcut durumundan arşivlenemez.
       success: Hedef arşivlendi.
     color_picker:
-      auto_adjust: otomatik ayarla.
       color_heading: Renk
       icon_heading: Simge
-      poor_contrast: Kontrast düşük, daha koyu bir renk seçin veya
       trigger_label: Renk ve simge seçin
     complete:
       invalid_transition: Hedef mevcut durumundan tamamlanamaz.

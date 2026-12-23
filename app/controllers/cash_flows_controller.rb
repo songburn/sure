@@ -17,11 +17,19 @@ class CashFlowsController < ApplicationController
     period = Period.custom(start_date: start_date, end_date: end_date)
     # Resolve reporting dates after ordinary session authentication has set Current.
     Time.use_zone(resolved_timezone) do
-      render json: IncomeStatement::CashFlowGraph.new(statement, period: period, group_by: group_by)
+      render json: themed(IncomeStatement::CashFlowGraph.new(statement, period: period, group_by: group_by).as_json)
     end
   end
 
   private
+    # The graph is shared with the public API, which gives the stored hex.
+    def themed(graph)
+      graph[:sankey][:nodes].each do |node|
+        node[:color] = ThemeColor.css(node[:color]) if node[:color]&.start_with?("#")
+      end
+      graph
+    end
+
     def parse_date(value)
       return unless value.is_a?(String) && value.match?(/\A\d{4}-\d{2}-\d{2}\z/)
       date = Date.iso8601(value)

@@ -5,10 +5,8 @@ fr:
       invalid_transition: L'objectif ne peut pas être archivé dans son état actuel.
       success: Objectif archivé.
     color_picker:
-      auto_adjust: ajustement automatique.
       color_heading: Couleur
       icon_heading: Icône
-      poor_contrast: Contraste faible, choisissez une couleur plus sombre ou
       trigger_label: Choisir la couleur et l'icône
     complete:
       invalid_transition: L'objectif ne peut pas être marqué comme terminé dans son état actuel.

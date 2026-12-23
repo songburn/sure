@@ -5,10 +5,8 @@ ru:
       invalid_transition: Нельзя архивировать цель в текущем состоянии.
       success: Цель архивирована.
     color_picker:
-      auto_adjust: автонастройка.
       color_heading: Цвет
       icon_heading: Иконка
-      poor_contrast: Низкий контраст, выберите более тёмный цвет или
       trigger_label: Выбрать цвет и иконку
     complete:
       invalid_transition: Нельзя завершить цель в текущем состоянии.

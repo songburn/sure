@@ -69,13 +69,13 @@
         <% top_budget_categories.each_with_index do |budget_category, index| %>
           <div class="flex items-center gap-3 py-2.5 <%= "border-b border-divider" unless index == top_budget_categories.size - 1 %>">
             <div class="w-7 h-7 shrink-0 rounded-full flex items-center justify-center"
-                 style="background-color: color-mix(in oklab, <%= budget_category.category.color %> 10%, transparent); color: <%= budget_category.category.color %>;">
+                 style="background-color: color-mix(in oklab, <%= budget_category.category.theme_color %> 10%, transparent); color: <%= budget_category.category.theme_color %>;">
               <% if budget_category.category.lucide_icon %>
                 <%= icon(budget_category.category.lucide_icon, size: "sm", color: "current") %>
               <% else %>
                 <%= render DS::FilledIcon.new(
                   variant: :text,
-                  hex_color: budget_category.category.color,
+                  hex_color: budget_category.category.theme_color,
                   text: budget_category.category.name,
                   size: "sm",
                   rounded: true

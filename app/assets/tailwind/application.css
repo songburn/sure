@@ -8,37 +8,9 @@
 @plugin "@tailwindcss/typography";
 @plugin "@tailwindcss/forms";
 
-@import "./simonweb_pickr.css";
-
 @import "./date-picker-dark-mode.css";
 @import "./print-report.css";
 @import "./privacy-mode.css";
-
-@layer components {
-  .pcr-app{
-    position: static !important;
-    background: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    width: 100% !important;
-  }
-  .pcr-color-palette{
-      height: 12em !important;
-  }
-  .pcr-palette{
-      border-radius: 10px !important;
-  }
-  .pcr-palette:before{
-      border-radius: 10px !important;
-  }
-  .pcr-color-chooser{
-      height: 1.5em !important;
-  }
-  .pcr-picker{
-      height: 20px !important;
-      width: 20px !important;
-  }
-}
 
 .combobox {
   .hw-combobox__main__wrapper,

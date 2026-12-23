@@ -117,6 +117,7 @@ module TransactionsHelper
     app/helpers/transactions_helper.rb
     app/helpers/categories_helper.rb
     app/helpers/privacy_helper.rb
+    app/models/theme_color.rb
     app/components/DS/*.{rb,html.erb}
     config/locales/**/*.yml
   ].freeze

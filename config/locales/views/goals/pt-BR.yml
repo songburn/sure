@@ -11,8 +11,6 @@ pt-BR:
       trigger_label: Escolher cor e ícone
       color_heading: Cor
       icon_heading: Ícone
-      poor_contrast: Contraste insuficiente. Escolha uma cor mais escura ou
-      auto_adjust: ajustar automaticamente.
     index:
       title: Metas
       subtitle: Guarde dinheiro para o que importa.

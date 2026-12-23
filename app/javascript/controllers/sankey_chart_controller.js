@@ -332,7 +332,10 @@ export default class extends Controller {
     if (colorStr.startsWith("var(--")) return colorStr;
 
     const d3Color = d3.color(colorStr);
-    return d3Color ? d3Color.copy({ opacity }) : defaultColor;
+    // d3 can't parse light-dark(), so the browser mixes it.
+    return d3Color
+      ? d3Color.copy({ opacity })
+      : `color-mix(in srgb, ${colorStr} ${opacity * 100}%, transparent)`;
   }
 
   #drawLinks(svg, links) {

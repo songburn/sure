@@ -72,19 +72,29 @@ class CategoriesTest < ApplicationSystemTestCase
     assert_equal "pizza", @user.family.categories.find_by!(name: "Takeout").lucide_icon
   end
 
-  test "picking a color updates the avatar preview" do
+  test "picking a color previews and saves it" do
     visit categories_url
     click_link I18n.t("categories.new.new_category")
+    fill_in "Name", with: "Colorful"
+
+    picker = find("summary[aria-label='#{I18n.t("categories.form.trigger_label")}']")
+    picker.click
 
     avatar = find("[data-color-icon-picker-target='avatar']")
-    initial_color = avatar.evaluate_script("getComputedStyle(this).color")
+    ThemeColor::PALETTE.to_a.values_at(0, 14, 35).each do |light, dark|
+      find("input[type='radio'][value='#{light}']", visible: :all).find(:xpath, "..").click
 
-    find("summary[aria-label='#{I18n.t("categories.form.trigger_label")}']").click
+      { "light" => light, "dark" => dark }.each do |theme, shade|
+        page.execute_script("document.documentElement.dataset.theme = '#{theme}'")
+        assert_equal hex_to_rgb(shade), avatar.evaluate_script("getComputedStyle(this).color")
+      end
+    end
 
-    color = Category::COLORS.find { |c| hex_to_rgb(c) != initial_color }
-    find("input[type='radio'][value='#{color}']", visible: :all).find(:xpath, "..").click
+    picker.click
+    click_button "Create Category"
 
-    assert_equal hex_to_rgb(color), avatar.evaluate_script("getComputedStyle(this).color")
+    assert_text "Colorful"
+    assert_equal Category::COLORS[35], @user.family.categories.find_by!(name: "Colorful").color
   end
 
   test "reopening the icon picker clears the previous search" do

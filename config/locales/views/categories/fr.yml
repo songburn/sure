@@ -15,14 +15,12 @@ fr:
     edit:
       edit: Éditer la catégorie
     form:
-      auto_adjust: réglage automatique.
       trigger_label: Choisir la couleur et l'icône
       color: Couleur
       icon: Icône
       name_label: Nom
       parent_category_label: Catégorie parent (facultatif)
       placeholder: Nom de la catégorie
-      poor_contrast: Mauvais contraste, choisissez une couleur plus foncée ou
       unassigned: "(non attribué)"
     index:
       bootstrap: Utiliser les valeurs par défaut (recommandé)

@@ -5,8 +5,6 @@ ca:
       trigger_label: Tria color i icona
       color_heading: Color
       icon_heading: Icona
-      poor_contrast: Contrast insuficient; tria un color més fosc o
-      auto_adjust: ajusta'l automàticament.
     index:
       title: Objectius
       subtitle: Estalvia per al que t'importa.

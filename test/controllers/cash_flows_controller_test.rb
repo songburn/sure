@@ -54,7 +54,10 @@ class CashFlowsControllerTest < ActionDispatch::IntegrationTest
       assert_equal "12.0", graph.dig("sankey", "spending")
       get "/api/v1/cash_flow", params: @dates.merge(view: "sankey"), headers: { "X-Api-Key" => key.display_key }
       assert_response :success
-      assert_equal graph, response.parsed_body
+      # Only the colors differ: a shade per theme here, the stored hex in the API.
+      api_graph = response.parsed_body
+      api_graph["sankey"]["nodes"].each { |node| node["color"] &&= ThemeColor.css(node["color"]) }
+      assert_equal graph, api_graph
     end
   end
 

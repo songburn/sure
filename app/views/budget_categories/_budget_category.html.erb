@@ -10,15 +10,15 @@
       <div class="flex items-center lg:justify-between gap-2 mb-3">
         <div class="h-9 w-9 flex-shrink-0 group-hover:scale-105 transition-all duration-300 rounded-full flex justify-center items-center"
               style="
-                background-color: color-mix(in oklab, <%= budget_category.category.color %> 10%, transparent);
-                border-color: color-mix(in oklab, <%= budget_category.category.color %> 10%, transparent);
-                color: <%= budget_category.category.color %>;">
+                background-color: color-mix(in oklab, <%= budget_category.category.theme_color %> 10%, transparent);
+                border-color: color-mix(in oklab, <%= budget_category.category.theme_color %> 10%, transparent);
+                color: <%= budget_category.category.theme_color %>;">
           <% if budget_category.category.lucide_icon %>
             <%= icon(budget_category.category.lucide_icon, color: "current") %>
           <% else %>
             <%= render DS::FilledIcon.new(
               variant: :text,
-              hex_color: budget_category.category.color,
+              hex_color: budget_category.category.theme_color,
               text: category_display_name,
               size: "md",
               rounded: true
@@ -108,13 +108,13 @@
     <% else %>
       <%# Uninitialized budget - show simple view %>
       <div class="flex items-center gap-3">
-        <div class="w-8 h-8 flex-shrink-0 group-hover:scale-105 transition-all duration-300 rounded-full flex justify-center items-center" style="color: <%= budget_category.category.color %>">
+        <div class="w-8 h-8 flex-shrink-0 group-hover:scale-105 transition-all duration-300 rounded-full flex justify-center items-center" style="color: <%= budget_category.category.theme_color %>">
           <% if budget_category.category.lucide_icon %>
             <%= icon(budget_category.category.lucide_icon, color: "current") %>
           <% else %>
             <%= render DS::FilledIcon.new(
               variant: :text,
-              hex_color: budget_category.category.color,
+              hex_color: budget_category.category.theme_color,
               text: category_display_name,
               size: "sm",
               rounded: true

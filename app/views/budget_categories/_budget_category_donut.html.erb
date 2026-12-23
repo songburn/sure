@@ -9,13 +9,13 @@
   <div data-donut-chart-target="chartContainer" class="absolute inset-0 pointer-events-none"></div>
 
   <div data-donut-chart-target="contentContainer" class="flex justify-center items-center h-full p-1">
-    <div data-donut-chart-target="defaultContent" class="h-full w-full rounded-full flex flex-col items-center justify-center" style="background-color: <%= hex_with_alpha(budget_category.category.color, 0.05) %>">
+    <div data-donut-chart-target="defaultContent" class="h-full w-full rounded-full flex flex-col items-center justify-center" style="background-color: <%= "color-mix(in oklab, #{budget_category.category.theme_color} 5%, transparent)" %>">
       <% if budget_category.category.lucide_icon %>
-        <span style="color: <%= budget_category.category.color %>">
+        <span style="color: <%= budget_category.category.theme_color %>">
           <%= icon(budget_category.category.lucide_icon, size: "sm", color: "current") %>
         </span>
       <% else %>
-        <span class="text-sm uppercase" style="color: <%= budget_category.category.color %>">
+        <span class="text-sm uppercase" style="color: <%= budget_category.category.theme_color %>">
           <%= budget_category.category.display_name.first.upcase %>
         </span>
       <% end %>

@@ -5,8 +5,6 @@ uk:
       trigger_label: Вибрати колір та іконку
       color_heading: Колір
       icon_heading: Іконка
-      poor_contrast: 'Низька контрастність: виберіть темніший колір або'
-      auto_adjust: налаштуйте автоматично.
     index:
       title: Цілі
       subtitle: Відкладайте на те, що важливо.

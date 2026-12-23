@@ -11,8 +11,6 @@ nl:
       trigger_label: "Kleur en pictogram kiezen"
       color_heading: "Kleur"
       icon_heading: "Pictogram"
-      poor_contrast: "Slecht contrast, kies een donkerdere kleur of"
-      auto_adjust: "pas automatisch aan."
     index:
       title: "Doelen"
       subtitle: "Spaar voor wat belangrijk is."

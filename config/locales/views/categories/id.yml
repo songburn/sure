@@ -24,8 +24,6 @@ id:
       trigger_label: Pilih warna dan ikon
       color: Warna
       icon: Ikon
-      auto_adjust: sesuaikan otomatis.
-      poor_contrast: "Kontras rendah, pilih warna lebih gelap atau"
     destroy_all:
       success: Semua kategori berhasil dihapus
     index:

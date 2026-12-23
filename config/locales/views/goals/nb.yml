@@ -5,8 +5,6 @@ nb:
       trigger_label: Velg farge og ikon
       color_heading: Farge
       icon_heading: Ikon
-      poor_contrast: Dårlig kontrast. Velg en mørkere farge eller
-      auto_adjust: juster automatisk.
     index:
       title: Mål
       subtitle: Spar til det som betyr noe.

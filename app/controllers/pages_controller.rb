@@ -507,7 +507,7 @@ class PagesController < ApplicationController
         next if val.zero?
 
         percentage = total.zero? ? 0 : (val / total * 100).round(1)
-        color = ct.category.color.presence || Category::UNCATEGORIZED_COLOR
+        color = ct.category.theme_color
         node_key = "#{prefix}_#{ct.category.id || ct.category.name}"
 
         all_subs = ct.category.id ? (net_subcategories_by_parent[ct.category.id] || []) : []
@@ -530,7 +530,7 @@ class PagesController < ApplicationController
           same_side_subs.each do |sub|
             sub_val = sub[:total].to_f.round(2)
             sub_pct = val.zero? ? 0 : (sub_val / val * 100).round(1)
-            sub_color = sub[:category].color.presence || color
+            sub_color = sub[:category].theme_color
             sub_key = "#{prefix}_sub_#{sub[:category].id}"
             sub_idx = add_node.call(sub_key, sub[:category].name, sub_val, sub_pct, sub_color, sub[:category].filter_value)
 
@@ -557,7 +557,7 @@ class PagesController < ApplicationController
         opposite_subs.each do |sub|
           sub_val = sub[:total].to_f.round(2)
           sub_pct = total.zero? ? 0 : (sub_val / total * 100).round(1)
-          sub_color = sub[:category].color.presence || color
+          sub_color = sub[:category].theme_color
           sub_key = "#{opposite_prefix}_sub_#{sub[:category].id}"
           sub_idx = add_node.call(sub_key, sub[:category].name, sub_val, sub_pct, sub_color, sub[:category].filter_value)
 
@@ -586,7 +586,7 @@ class PagesController < ApplicationController
             amount: ct.total.to_f.round(2),
             currency: ct.currency,
             percentage: ct.weight.round(1),
-            color: ct.category.color.presence || Category::UNCATEGORIZED_COLOR,
+            color: ct.category.theme_color,
             icon: ct.category.lucide_icon,
             clickable: !ct.category.other_investments?
           }
@@ -673,7 +673,7 @@ class PagesController < ApplicationController
             amount: ct.total.to_f.round(2),
             currency: ct.currency,
             percentage: ring_total.zero? ? 0 : (ct.total.to_f / ring_total.to_f * 100).round(1),
-            color: ct.category.color.presence || Category::UNCATEGORIZED_COLOR,
+            color: ct.category.theme_color,
             icon: ct.category.lucide_icon,
             clickable: clickable
           }

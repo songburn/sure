@@ -1,0 +1,11 @@
+<div class="grid grid-cols-10 gap-y-2 justify-items-center">
+  <% colors.each do |color| %>
+    <label class="relative">
+      <%= form.radio_button method, color, class: "sr-only peer", aria: { label: color }, data: {
+            action: "change->color-icon-picker#handleColorChange",
+            color_icon_picker_css_param: css(color)
+          } %>
+      <div class="w-6 h-6 rounded-full cursor-pointer ring-offset-2 ring-offset-container peer-checked:ring-2 peer-checked:ring-current peer-focus-visible:ring-2 peer-focus-visible:ring-focus-ring" style="background-color: <%= css(color) %>"></div>
+    </label>
+  <% end %>
+</div>

@@ -11,8 +11,6 @@ es:
       trigger_label: Elige color e icono
       color_heading: Color
       icon_heading: Icono
-      poor_contrast: Contraste insuficiente, elige un color más oscuro o
-      auto_adjust: ajústalo automáticamente.
     index:
       title: Objetivos
       subtitle: Ahorra para lo que importa.
