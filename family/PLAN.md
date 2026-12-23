@@ -37,9 +37,47 @@ Commits use the GitHub noreply address (repo-local `user.email`). Never press Gi
 - Feature work happens on branches off `main`, merged after review.
 - **Upstream updates:** `git fetch upstream --tags`, then merge the next *stable* tag
   (date tags without a suffix, e.g. `v2026.12.20`) into `main`. Avoid merging upstream `main`
-  directly: it is the alpha channel.
+  directly: it is the alpha channel. Before each merge, do the
+  [privacy check](#privacy-check-before-an-upstream-update).
 - Upstream uses two tag schemes; date tags (`v2026.M.D`) are the current releases, the
   `v0.7.x` tags are legacy compatibility aliases.
+
+### Privacy check before an upstream update
+
+Sure's authors collect usage events by default. The fork turns them off with
+`POSTHOG_FEEDBACK_ENABLED: "false"` in [`compose.yml`](deploy/compose.yml) (2026-12-23), but a new
+release can add another event, recipient or switch. Before merging, compare the release we run
+with the new one (in bash):
+
+```bash
+old=v2026.12.9   # the stable tag we run
+new=v2026.12.20  # the stable tag to merge
+code="app config lib vendor/javascript"
+
+# 1. Addresses that were not in the code before
+hosts() { git grep -hoiE '(https?|wss?)://[a-z0-9.-]+' "$1" -- $code | tr A-Z a-z | sort -u; }
+comm -13 <(hosts $old) <(hosts $new)
+
+# 2. New lines about statistics, and new dependencies
+git diff -U0 $old $new -- $code | grep -iE '^\+.*(posthog|telemetry|analytics|usage|sentry|tracking)'
+git diff -U0 $old $new -- Gemfile package.json config/importmap.rb
+
+# 3. New environment switches
+envs() { git grep -hoE 'ENV(\.fetch\(|\[) ?"[A-Z0-9_]+"' "$1" -- app config lib | grep -oE '[A-Z0-9_]{3,}"' | sort -u; }
+comm -13 <(envs $old) <(envs $new)
+
+# 4. Our switch still exists and still guards every event
+git grep -n 'POSTHOG_FEEDBACK_ENABLED' $new -- config/initializers
+git show $new:app/models/usage.rb
+```
+
+- Read every hit, and the release notes. The search is by words and literal addresses, so it can miss
+  an address assembled in code or a new library that sends data by itself: look up each new gem.
+- Anything new that sends data out is turned off in `compose.yml` in the same merge. If it has no
+  switch, or is needed for a feature, tell the owner what goes where and wait for a decision.
+- After the NAS updates, the site's `Content-Security-Policy` header must not list PostHog.
+- Tried on v2026.11.30 → v2026.12.9: step 2 finds the new daily API event; step 1 finds nothing,
+  because it went to the same address. So neither step replaces the other.
 
 ## Local tests on the owner's Mac
 
