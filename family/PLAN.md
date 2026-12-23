@@ -94,7 +94,7 @@ Known difference: `RAILS_AI_MAX_THREADS=0` works only after 2026.12.9.
 | Recurring / subscriptions | Large «Bills» subsystem: detection from history, manual items, `bill_type` subscription, frequency, next date, `notify_days_before`, matching to transactions, ICS feed | Behind the per-user *preview* flag. Manual and API entries are matched after the account's sync (about 30 s). Never writes a transaction itself; no push before a payment: both added in feature 5 |
 | Web push | Implemented (VAPID keys in the environment, service worker handler), used for insights | Bills wired in feature 5 |
 | Transfers | Kinds incl. `investment_contribution`; Reports section «investment flows» | Contributions count as spending by default: turn off `investment_contributions_as_spending` in Preferences |
-| Investments | Account subtypes `ike`, `ikze`, `brokerage`, crypto `exchange`; trades with fee; holding lots; **FIFO or average cost per account**; realized gains from lot disposals; portfolio-level FX effect; net worth series | Realized gains converted at sale-date rate (not the Polish NBP method); no per-position price-vs-FX split; Yahoo has no `.WA`/XWAR mapping (to test); market data Mon–Fri only, so crypto has no weekend prices |
+| Investments | Account subtypes `brokerage`, crypto `exchange` (`ike`, `ikze` only on upstream `main`); trades with fee; holding lots; **FIFO or average cost per account**; realized gains from lot disposals; portfolio-level FX effect; net worth series | Realized gains converted at sale-date rate (not the Polish NBP method); no per-position price-vs-FX split; Yahoo has no `.WA`/XWAR mapping (to test); market data Mon–Fri only, so crypto has no weekend prices |
 | Price providers | Twelve Data, Yahoo, Tiingo, EODHD, Alpha Vantage, Binance public (crypto), MOEX, … ; FX: Twelve Data, Yahoo, MOEX, Frankfurter | No Stooq / CoinGecko; add only if Yahoo/Binance fall short |
 | Reports | Reports page: net worth, monthly trends with savings rate, spending vs normal, investment performance and flows, category breakdown, biggest expenses; periods incl. custom; CSV export. Dashboard: sankey, donut, net worth | Month vs average, trips, subscriptions totals |
 | Imports | CSV import with column mapping, category/tag/account mapping, `RuleImport` | No Money Lover format; no merchant column; no rule generation |
@@ -296,15 +296,25 @@ copies of categories.
 
 ### 6. Investments
 
-- Reuse: IKE / brokerage / crypto accounts, trades with fees, FIFO lots, realized gains,
-  net worth series, investment flows.
-- Configure: providers Yahoo (US, Xetra `.DE`, test GPW `.WA`) + Binance public (crypto);
-  set accounts to FIFO.
-- Build as needed: GPW mapping or Stooq; daily crypto prices including weekends (CoinGecko or a
-  weekend job); per-position PnL in PLN and in the security currency with price vs FX split.
-- Approximate prices are fine (owner): no paid providers for GPW unless Yahoo fails completely.
-- Not doing: tax-grade realized gains (NBP rate of the previous business day). The owner computes
-  taxes in another app.
+Scope from the owner (2026-12-23): BTC on an exchange plus shares and funds, US and European, no
+Polish ones. Purchases are entered by hand. Everything needed for that is in Sure:
+
+- Accounts: «Криптобиржа» for BTC (a «Криптокошелёк» takes no manual trades) and a brokerage for
+  shares. An IKE account can be a plain brokerage one: our tag has no IKE type (upstream `main` has).
+- Trades with fees, FIFO or average cost per account, the result in PLN with the exchange rate in it.
+- Prices: Binance (BTC, daily since August 2017) and Yahoo (US, Xetra, Amsterdam, London), checked
+  2026-12-23. They update from Monday to Friday, which is enough.
+- An investment is a transfer: first «Семья» → the investment account, then the purchase. A purchase
+  without the money drives the account's cash below zero. For purchases made before Sure the money
+  comes from the opening balance, dated before the first one. The old «Инвестиции» operations
+  become transfers by hand, from the category menu.
+- To keep transfers out of spending: Preferences → «Считать переводы в инвестиции расходами» off.
+
+Built 2026-12-23: a link to the Portfolio in Reports on phones (the bottom bar is full), and a line
+per position there instead of the table, whose value and result were cut off.
+
+Not doing (owner): an IKE type, an import of trades with fees, weekend prices, a split of the
+result into price and exchange rate, tax-grade gains (taxes are done in another app).
 
 ### 8. Reports
 
@@ -346,7 +356,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `db/schema.rb` | the `trips` table and the schema version, from the fork's own migration; on a merge conflict keep upstream's version line if it is later (feature 7) |
 | `app/models/family.rb` | one line: `has_many :trips` (feature 7) |
 | `app/controllers/transactions_controller.rb` | two lines: the trip's currency in a new form, the trip's tag on a new operation (feature 7) |
-| `app/views/reports/index.html.erb` | the link to trips beside the print button (feature 7) |
+| `app/views/reports/index.html.erb` | the links to trips and, on phones, to the portfolio beside the print button (features 7, 6) |
+| `app/views/portfolios/_holdings.html.erb` | on phones a list instead of the table (feature 6) |
 | `app/views/splits/new.html.erb` | parts of a split start with the operation's tags (feature 7) |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
 
@@ -405,6 +416,5 @@ Debts and loans not now, but the model must allow them later.
 
 - Reports and the per-transaction exchange rate.
 - Recurring matching for manual and API entries.
-- Yahoo prices for `.WA` tickers.
 - Mobile UX on the owner's iPhone (PWA, Access login, drawer editing): first look done,
   see feature 1 for the two layout fixes; Access re-login frequency still to watch.

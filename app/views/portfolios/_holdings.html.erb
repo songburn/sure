@@ -13,6 +13,9 @@
   header = ->(label, key) { holdings_sort_header(label, key, **sorting) }
 %>
 
+<div class="sm:hidden"><%= render "portfolios/holdings_phone", rows: rows %></div>
+
+<div class="hidden sm:block">
 <%= render DS::Table.new(
       rows: rows,
       inset: true,
@@ -92,3 +95,4 @@
     <% end %>
   <% end %>
 <% end %>
+</div>
