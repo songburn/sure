@@ -95,20 +95,94 @@ class PhoneEntryTest < ApplicationSystemTestCase
     assert_equal [ "Cafe on the corner", @cafe ], [ newest.name, newest.transaction.category ]
   end
 
-  test "any other category is found under All" do
+  test "all categories open on a screen of their own and the chosen one stands beside All" do
     open_form
     page.send_keys "9"
     within_form do
       click_on "All"
-      find("[data-category-select-target='option']", text: "Rare").click
-      assert_selector "[data-category-select-target='selectionContainer']", text: "Rare"
-      click_on "Cafe"
-      assert_no_selector "[data-category-select-target='selectionContainer']"
+      assert_selector "h3", text: "Category"
+      fill_in "Search categories", with: "rar"
+      assert_no_selector "[role='option']", text: "Cafe"
+      find("[role='option']", text: "Rare").click
+
+      assert_no_selector "h3", text: "Category"
+      assert_selector "button[aria-pressed='true']", text: "Rare"
+      click_on "Food", exact: true
+      assert_no_button "Rare"
+      assert_selector "button[aria-pressed='true']", text: "Food"
       click_on "All"
-      find("[data-category-select-target='option']", text: "Rare").click
+      find("[role='option']", text: "Rare").click
+      assert_selector "button[aria-pressed='true']", text: "Rare"
     end
     save
     assert_equal @rare, newest.transaction.category
+  end
+
+  test "in a full row the chosen category takes the last one's place" do
+    open_form
+    frequent = within_form { all("[data-phone-entry-target='tile']").map(&:text) }
+    assert_equal 7, frequent.size
+
+    within_form do
+      click_on "All"
+      find("[role='option']", text: "Rare").click
+      assert_button "Rare"
+      assert_button "All"
+      assert_equal frequent.first(6), all("[data-phone-entry-target='tile']").map(&:text)
+      assert_equal 0, page.evaluate_script("[...document.querySelectorAll('dialog[open], dialog[open] *')].filter((e) => e.scrollLeft > 0).length"), "the form moved aside"
+
+      click_on "All"
+      assert_selector "[role='option'][aria-selected='true']", text: "Rare"
+      find("button[aria-label='Back']").click
+      click_on "Rare"
+      assert_no_button "Rare"
+      assert_equal frequent, all("[data-phone-entry-target='tile']").map(&:text)
+    end
+  end
+
+  test "the search stands at the bottom and Back leaves the choice alone" do
+    open_form
+    within_form do
+      click_on "Cafe"
+      click_on "All"
+      search = find("input[type='search']")
+      sleep 0.3 # the screen slides in
+      assert_operator bottom_of(search), :>, 760
+      assert_operator bottom_of(find("[role='option']", text: "Cafe")), :<, search.evaluate_script("this.getBoundingClientRect().top")
+    end
+
+    show_keyboard
+    within_form do
+      assert_operator bottom_of(find("input[type='search']")), :<=, ABOVE_KEYBOARD
+      find("button[aria-label='Back']").click
+      assert_selector "button[aria-pressed='true']", text: "Cafe"
+    end
+  end
+
+  test "OK on the keyboard does not create a category from the letters searched" do
+    open_form
+    within_form do
+      click_on "All"
+      fill_in "Search categories", with: "ca"
+      assert_no_difference "Category.count" do
+        find("input[type='search']").send_keys(:enter)
+        find("[role='option']", text: "Cafe").click
+        assert_selector "button[aria-pressed='true']", text: "Cafe"
+      end
+    end
+  end
+
+  test "a missing category is created from the search" do
+    open_form
+    page.send_keys "9"
+    within_form do
+      click_on "All"
+      fill_in "Search categories", with: "Garden"
+      click_on 'Create "Garden"'
+      assert_selector "button[aria-pressed='true']", text: "Garden"
+    end
+    save
+    assert_equal "Garden", newest.transaction.category.name
   end
 
   test "the plus gives way to the bar of selected operations" do

@@ -524,6 +524,9 @@ Collected 2026-12-22; the owner wants the other features first.
     comes at once. iOS allows that only within the tap, so the form lies ready in the page;
   - under the amount an optional name with past names as buttons, then the seven categories used
     most in 90 days (income has its own) and «Все», then the day; the rest is under «Ещё»;
+  - «Все» opens a screen of its own with the whole list and the search at the bottom (owner,
+    2026-12-23: the dropdown was awkward). A category chosen there stands before «Все», in the place of
+    the seventh;
   - without a name the operation is called by its category and merchant, or «Расход» / «Доход»;
   - phones are told by the browser's user agent, computers and tablets keep the usual form;
   - owner's iPhone, 2026-12-23: the keyboard opens and covers nothing. «Ещё» peeked out and the tiles

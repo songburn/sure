@@ -7,7 +7,7 @@
 <%= render DS::Dialog.new(
       variant: :drawer,
       frame: :modal,
-      content_class: "max-lg:mx-0 in-data-keyboard:pb-0 in-data-keyboard:[&>div]:py-2 [&>div>div]:flex [&>div>div]:flex-col",
+      content_class: "relative overflow-clip max-lg:mx-0 in-data-keyboard:pb-0 in-data-keyboard:[&>div]:py-2 [&>div>div]:flex [&>div>div]:flex-col",
       data: {
         controller: "phone-entry",
         phone_entry_fresh_value: fresh,
@@ -81,19 +81,14 @@
                 <%= render "phone_entries/tile", label: category.display_name, icon_name: category.lucide_icon, color: category.color,
                       data: { phone_entry_target: "tile", category_id: category.id, action: "phone-entry#pickCategory" } %>
               <% end %>
+              <%# A category chosen on the screen of all of them; in a full row it takes the last one's place. %>
+              <%= render "phone_entries/tile", label: "", icon_name: nil, color: Category::UNCATEGORIZED_COLOR, hidden: true,
+                    data: { phone_entry_target: "spareTile", action: "phone-entry#pickCategory" } %>
               <%= render "phone_entries/tile", label: t("phone_entries.all_categories"), icon_name: "layout-grid", color: Category::UNCATEGORIZED_COLOR,
-                    data: { action: "phone-entry#showAllCategories:stop" } %>
+                    data: { action: "phone-entry#showAllCategories" } %>
             </div>
           <% end %>
-          <div class="hidden" data-phone-entry-target="allCategories" data-action="change->phone-entry#showCategory">
-            <%= render DS::CategorySelect.new(
-                  form: ef,
-                  categories: @categories,
-                  selected_id: ef.object.category_id,
-                  blank_label: t("transactions.form.category_prompt"),
-                  locked: Current.family.categories_locked?
-                ) %>
-          </div>
+          <%= render "phone_entries/categories", form: ef %>
         </section>
       <% end %>
 

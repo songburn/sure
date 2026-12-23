@@ -2,6 +2,7 @@
 en:
   phone_entries:
     all_categories: All
+    back: Back
     more: More
     name: Name, optional
     other_day: Another day

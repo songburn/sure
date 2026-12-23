@@ -4,11 +4,12 @@ const KEYBOARD_MIN_HEIGHT = 150;
 // Below this the form does not fit with a row of suggested names, unless the tiles shrink.
 const ROOMY_HEIGHT = 450;
 const NAMES_DELAY = 200;
+const TILES_IN_ROW = 4;
 
 // The form of a new operation on a phone; sits on its <dialog>. The category
-// select stays the one that holds the choice, the tiles press its options.
+// select on the screen of all categories holds the choice, the tiles press its options.
 export default class extends Controller {
-  static targets = ["allCategories", "amount", "date", "day", "name", "names", "nature", "otherDay", "tile", "tiles"];
+  static targets = ["allCategories", "amount", "date", "day", "name", "names", "nature", "otherDay", "spareTile", "tile", "tiles"];
   static values = { fresh: Boolean, locale: String, namesUrl: String };
 
   connect() {
@@ -44,22 +45,56 @@ export default class extends Controller {
     this.#chooseCategory(categoryId === this.#categoryId ? "" : categoryId);
   }
 
-  // Marks the chosen tile. A category without one shows in the select below.
+  // Marks the chosen tile. A category without one gets the spare tile beside "All".
   showCategory() {
     const id = this.#categoryId;
-    let onTile = false;
     for (const tile of this.tileTargets) {
-      const chosen = id !== "" && tile.dataset.categoryId === id;
-      tile.setAttribute("aria-pressed", chosen);
-      if (chosen && !tile.parentElement.classList.contains("hidden")) onTile = true;
+      tile.setAttribute("aria-pressed", id !== "" && tile.dataset.categoryId === id);
     }
-    this.allCategoriesTarget.classList.toggle("hidden", id === "" || onTile);
+
+    for (const spare of this.spareTileTargets) {
+      const frequent = this.tileTargets.filter((tile) => tile.parentElement === spare.parentElement);
+      const needed = id !== "" && !frequent.some((tile) => tile.dataset.categoryId === id);
+      const rowIsFull = (frequent.length + 1) % TILES_IN_ROW === 0;
+
+      spare.classList.toggle("hidden", !needed);
+      frequent.at(-1)?.classList.toggle("hidden", needed && rowIsFull);
+      if (needed) this.#dressTile(spare, this.#option(id));
+    }
+  }
+
+  // A choice comes from the select's hidden field; its search field changes too.
+  categoryChosen({ target }) {
+    if (!target.matches('[data-category-select-target="hiddenInput"]')) return;
+
+    this.showCategory();
+    this.hideAllCategories();
   }
 
   showAllCategories() {
-    this.allCategoriesTarget.classList.remove("hidden");
-    this.allCategoriesTarget.querySelector('[data-category-select-target="button"]').click();
-    this.allCategoriesTarget.scrollIntoView({ block: "start" });
+    const screen = this.allCategoriesTarget;
+    const search = screen.querySelector('[data-category-select-target="search"]');
+    search.value = "";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+
+    // The keyboard would hide half of the list; it comes back with a tap on the search.
+    document.activeElement?.blur();
+    screen.inert = false;
+    screen.toggleAttribute("data-open", true);
+
+    // By hand: scrollIntoView would also drag the form aside after the screen that is still sliding in.
+    const list = screen.querySelector('[data-category-select-target="list"]');
+    const option = this.#option(this.#categoryId);
+    if (option) list.scrollTop = option.offsetTop - list.offsetTop - (list.clientHeight - option.offsetHeight) / 2;
+  }
+
+  hideAllCategories() {
+    const screen = this.allCategoriesTarget;
+    if (!screen.hasAttribute("data-open")) return;
+
+    document.activeElement?.blur();
+    screen.toggleAttribute("data-open", false);
+    screen.inert = true;
   }
 
   pickDay({ params: { ago } }) {
@@ -105,10 +140,43 @@ export default class extends Controller {
     this.nameTarget.blur();
   }
 
+  // The same in the search, where the select would create a category called by the letters typed.
+  finishSearch(event) {
+    if (!event.target.matches('[data-category-select-target="search"]')) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.target.blur();
+  }
+
   #chooseCategory(id) {
-    this.allCategoriesTarget
-      .querySelector(`[data-category-select-target="option"][data-category-id="${CSS.escape(id)}"]`)
-      ?.click();
+    this.#option(id)?.click();
+  }
+
+  #option(id) {
+    return this.allCategoriesTarget.querySelector(
+      `[data-category-select-target="option"][data-category-id="${CSS.escape(id)}"]`,
+    );
+  }
+
+  // Gives a tile the name, the icon and the colour of an option of the select.
+  #dressTile(tile, option) {
+    if (!option) return;
+
+    const [circle, label] = tile.children;
+    const source = option.querySelector("[data-category-select-badge] svg");
+    tile.dataset.categoryId = option.dataset.categoryId;
+    tile.setAttribute("aria-pressed", true);
+    label.textContent = option.dataset.categoryName;
+    if (!source) return;
+
+    const { color } = getComputedStyle(source);
+    const icon = source.cloneNode(true);
+    icon.setAttribute("class", circle.querySelector("svg").getAttribute("class"));
+    circle.replaceChildren(icon);
+    circle.style.color = color;
+    circle.style.backgroundColor = circle.style.borderColor = `color-mix(in oklab, ${color} 10%, transparent)`;
+    tile.style.setProperty("--tw-ring-color", color);
   }
 
   get #categoryId() {
