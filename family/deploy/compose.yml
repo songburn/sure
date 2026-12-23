@@ -24,6 +24,9 @@ x-rails-env: &rails_env
   <<: *db_env
   SECRET_KEY_BASE: "${SECRET_KEY_BASE:?Set SECRET_KEY_BASE in .env (openssl rand -hex 64). Never change it once the app has data.}"
   SELF_HOSTED: "true"
+  # Sure's authors collect daily usage events (with the visitor's IP) in their PostHog project
+  # unless this is false.
+  POSTHOG_FEEDBACK_ENABLED: "false"
   # Cloudflare terminates TLS; the tunnel talks plain HTTP to the app.
   RAILS_FORCE_SSL: "false"
   RAILS_ASSUME_SSL: "true"
