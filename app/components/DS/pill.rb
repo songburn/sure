@@ -2,6 +2,13 @@ class DS::Pill < DesignSystemComponent
   TONES = %i[violet indigo fuchsia amber green gray red].freeze
   STYLES = %i[soft filled outline].freeze
   SIZES = %i[sm md].freeze
+  # Upstream's «Preview» badges: most share one text, a few have their own.
+  PREVIEW_LABELS = %w[
+    shared.preview
+    web_push.preview
+    pages.dashboard.cashflow_preview.preview
+    settings.hostings.categorization_provider_selector.preview_pill
+  ].freeze
 
   # Semantic-name → visual-tone aliases. Lets callers say
   # `tone: :success` instead of binding to the underlying palette name.
@@ -86,7 +93,7 @@ class DS::Pill < DesignSystemComponent
   # The owner of this fork knows which features upstream calls a preview, so their badge and
   # the dot in the menus say nothing. Here, not at each call: upstream keeps adding them.
   def render?
-    !marker || [ label, title ].exclude?(I18n.t("shared.preview"))
+    !marker || PREVIEW_LABELS.none? { |key| [ label, title ].include?(I18n.t(key)) }
   end
 
   def palette

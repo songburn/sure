@@ -463,7 +463,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/reports/{index,_summary_dashboard,_breakdown_table,_transactions_breakdown,_trends_insights,_period_picker}.html.erb` | the short header and summary, phone lists, Russian months in the picker (feature 8) |
 | `app/controllers/reports_controller.rb` | the period compared with, month names, no trends for one month, our own body cache version (feature 8) |
 | `app/views/reports/{_net_worth,_investment_performance}.html.erb` | one row of figures instead of cards (feature 8) |
-| `app/components/DS/pill.rb` | `render?`: no «Preview» badge (feature 8) |
+| `app/components/DS/pill.rb` | `render?`: no «Preview» badge; `PREVIEW_LABELS` lists the texts it goes by, add a new one there (feature 8) |
+| `test/components/DS/pill_test.rb` | one test for it (feature 8) |
 | `test/system/reports_categories_test.rb` | replaces upstream's `reports_spending_vs_normal_test.rb`. The partials `_spending_vs_normal`, `_biggest_expenses*` and `_investment_flows` and the treemap controller stay in place unused, so that merges don't conflict (feature 8) |
 | `app/models/user.rb` | one line: the default order of report sections (feature 8) |
 | `app/javascript/controllers/time_series_chart_controller.js` | axis dates come from the server, in the family's format (feature 8) |

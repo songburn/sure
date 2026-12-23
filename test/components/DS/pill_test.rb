@@ -130,4 +130,16 @@ class DS::PillTest < ViewComponent::TestCase
     pill = page.find("span", text: "default: 3 · 0.1s latency")
     assert_includes pill[:class], "font-mono"
   end
+
+  test "no preview badge is shown, whichever text it uses" do
+    %i[en ru].each do |locale|
+      I18n.with_locale(locale) do
+        DS::Pill::PREVIEW_LABELS.each do |key|
+          assert I18n.exists?(key), "#{key} is gone from the locale files"
+          render_inline(DS::Pill.new(label: I18n.t(key)))
+          assert_empty page.text.strip, key
+        end
+      end
+    end
+  end
 end
