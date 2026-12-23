@@ -359,6 +359,10 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/reports/index.html.erb` | the links to trips and, on phones, to the portfolio beside the print button (features 7, 6) |
 | `app/views/portfolios/_holdings.html.erb` | on phones a list instead of the table (feature 6) |
 | `app/views/splits/new.html.erb` | parts of a split start with the operation's tags (feature 7) |
+| `app/models/transfer.rb` | one line: includes `WholeDeletion`, which deletes a transfer with both its operations (complaints) |
+| `config/routes.rb` | one line: `resource :deletion` in `transfers` (complaints) |
+| `app/views/transfers/show.html.erb` | the delete row replaced by our «Unlink» and «Delete transfer» rows (complaints) |
+| `app/controllers/concerns/entryable_resource.rb`, `app/controllers/transactions/bulk_deletions_controller.rb` | deleting one half of a transfer deletes the other (complaints) |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
 
 ## Owner's complaints to work on

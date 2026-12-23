@@ -1,0 +1,14 @@
+---
+en:
+  transfers:
+    deletions:
+      create:
+        success: Transfer deleted from both accounts
+      settings:
+        delete: Delete transfer
+        delete_confirm: 'This deletes: %{entries}. This cannot be undone.'
+        delete_subtitle: Deletes it from both accounts, along with its fees.
+        delete_title: Delete transfer?
+        unlink: Unlink
+        unlink_subtitle: Both operations stay in their accounts as an ordinary expense and income.
+        unlink_title: Unlink the operations?

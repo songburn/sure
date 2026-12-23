@@ -572,6 +572,7 @@ Rails.application.routes.draw do
       post :mark_as_recurring
       patch :tags, action: :update_tags
     end
+    resource :deletion, only: :create, module: :transfers
   end
 
   resources :imports, only: %i[index new show create update destroy] do

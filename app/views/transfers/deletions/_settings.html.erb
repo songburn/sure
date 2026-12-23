@@ -1,0 +1,34 @@
+<%# locals: (transfer:) %>
+
+<div class="flex items-center justify-between gap-2 p-3">
+  <div class="text-sm space-y-1">
+    <h4 class="text-primary"><%= t(".unlink_title") %></h4>
+    <p class="text-secondary"><%= t(".unlink_subtitle") %></p>
+  </div>
+  <%= render DS::Button.new(
+        text: t(".unlink"),
+        variant: :outline,
+        href: transfer_path(transfer),
+        method: :delete,
+        confirm: CustomConfirm.new(title: t(".unlink_title"), body: t(".unlink_subtitle"), btn_text: t(".unlink")),
+        frame: "_top"
+      ) %>
+</div>
+
+<% if transfer.deletable_by?(Current.user) %>
+  <% entries = transfer.all_entries.map { |entry| "#{entry.account.name} #{format_money(-entry.amount_money)}" }.join("; ") %>
+  <div class="flex items-center justify-between gap-2 p-3">
+    <div class="text-sm space-y-1">
+      <h4 class="text-primary"><%= t(".delete_title") %></h4>
+      <p class="text-secondary"><%= t(".delete_subtitle") %></p>
+    </div>
+    <%= render DS::Button.new(
+          text: t(".delete"),
+          variant: :outline_destructive,
+          href: transfer_deletion_path(transfer),
+          method: :post,
+          confirm: CustomConfirm.new(title: t(".delete_title"), body: t(".delete_confirm", entries: entries), btn_text: t(".delete"), destructive: true),
+          frame: "_top"
+        ) %>
+  </div>
+<% end %>

@@ -1,0 +1,14 @@
+---
+ru:
+  transfers:
+    deletions:
+      create:
+        success: Перевод удалён с обоих счетов
+      settings:
+        delete: Удалить перевод
+        delete_confirm: 'Будет удалено: %{entries}. Вернуть это нельзя.'
+        delete_subtitle: Исчезнет с обоих счетов вместе с комиссиями.
+        delete_title: Удалить перевод?
+        unlink: Разъединить
+        unlink_subtitle: Обе операции останутся на счетах как обычный расход и доход.
+        unlink_title: Разъединить операции?

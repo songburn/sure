@@ -7,11 +7,14 @@ class Transactions::BulkDeletionsController < ApplicationController
                       .where(account_id: writable_account_ids)
                       .where(parent_entry_id: nil)
     kept = []
-    destroyed = entries_scope.where(id: bulk_delete_params[:entry_ids]).filter_map do |entry|
-      entry.destroy_unless_split_part_transferred!
+    destroyed = []
+    entries_scope.where(id: bulk_delete_params[:entry_ids]).each do |entry|
+      # Already gone with the other half of its transfer.
+      next if destroyed.include?(entry)
+
+      destroyed.concat(Transfer.delete_entry!(entry, user: Current.user))
     rescue Entry::SplitPartTransferredError
       kept << entry
-      nil
     end
     destroyed.map(&:account).uniq.each(&:sync_later)
 
