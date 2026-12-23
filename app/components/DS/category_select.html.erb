@@ -7,6 +7,7 @@
      data-category-select-locked-value="<%= locked %>"
      data-category-select-create-label-value="<%= helpers.t("transactions.form.create_category", name: "__CATEGORY_NAME__") %>"
      data-category-select-create-error-message-value="<%= helpers.t("transactions.form.create_category_error") %>"
+     data-category-select-side-titles-value="<%= side_titles.to_json %>"
      data-category-select-parent-picker-label-value="<%= helpers.t("transactions.form.choose_parent", name: "__CATEGORY_NAME__") %>"
      data-action="click@window->category-select#handleOutsideClick transaction-type-tabs:changed@window->category-select#showNature">
 
@@ -86,12 +87,11 @@
           </button>
         <% end %>
 
-        <% group_parts.each_with_index do |groups, index| %>
-          <% if nature && index == 1 %>
+        <% group_sections.each_with_index do |(side, groups), index| %>
+          <% if index.positive? %>
             <p class="<%= class_names("px-3 pt-3 pb-1 text-xs font-medium text-secondary uppercase tracking-wide", "hidden" => groups.empty?) %>"
                role="presentation"
-               data-category-select-target="otherSide"
-               data-labels="<%= other_side_labels.to_json %>"><%= other_side_labels[nature.to_sym] %></p>
+               data-category-select-target="sideHeading"><%= side_titles[side] %></p>
           <% end %>
 
           <% groups.flat_map { |group| [ group.category, *group.subcategories ] }.each do |category| %>

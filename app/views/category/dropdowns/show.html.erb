@@ -72,18 +72,14 @@
           </div>
         <% end %>
         <% if @categories.any? %>
-          <% @category_groups.each do |group| %>
-            <% [ group.category, *group.subcategories ].each do |category| %>
-              <%= render "category/dropdowns/row", category: category %>
-            <% end %>
-          <% end %>
-          <% if @other_side_groups.any? %>
+          <% @category_sections.each_with_index do |(side, groups), index| %>
+            <% next if groups.empty? %>
             <div data-list-filter-target="section" class="flex flex-col gap-0.5">
-              <p class="pl-2 pt-3 pb-1 text-xs font-medium text-secondary uppercase tracking-wide"><%= t("categories.index.#{@nature == "inflow" ? "categories_expenses" : "categories_incomes"}") %></p>
-              <% @other_side_groups.each do |group| %>
-                <% [ group.category, *group.subcategories ].each do |category| %>
-                  <%= render "category/dropdowns/row", category: category %>
-                <% end %>
+              <% if index.positive? %>
+                <p class="pl-2 pt-3 pb-1 text-xs font-medium text-secondary uppercase tracking-wide"><%= category_side_title(side) %></p>
+              <% end %>
+              <% groups.flat_map { |group| [ group.category, *group.subcategories ] }.each do |category| %>
+                <%= render "category/dropdowns/row", category: category %>
               <% end %>
             </div>
           <% end %>

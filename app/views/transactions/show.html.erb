@@ -114,7 +114,7 @@
                     auto_submit: true,
                     blank_label: t(".uncategorized"),
                     locked: Current.family.categories_locked?,
-                    nature: @entry.amount.negative? ? "inflow" : "outflow"
+                    nature: Category::Sides.of_entry(@entry)
                   ) %>
             <% end %>
           <% elsif @entry.transaction.category_set_on_transfer_outflow? %>

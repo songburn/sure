@@ -20,7 +20,7 @@ export default class extends Controller {
     "parentOption",
     "parentOptionTemplate",
     "parentRows",
-    "otherSide",
+    "sideHeading",
   ];
 
   static values = {
@@ -32,6 +32,7 @@ export default class extends Controller {
     createErrorMessage: String,
     locked: Boolean,
     parentPickerLabel: String,
+    sideTitles: Object,
   };
 
   connect() {
@@ -87,7 +88,7 @@ export default class extends Controller {
 
     const canCreate = !this.lockedValue && rawQuery.length > 0 && !exactMatch;
 
-    this.#toggleOtherSideHeading();
+    this.#toggleSideHeadings();
 
     this.createFormTarget.classList.toggle("hidden", !canCreate);
     this.createFormTarget.classList.toggle("flex", canCreate);
@@ -205,9 +206,9 @@ export default class extends Controller {
   }
 
   // The type of the operation was switched in the same dialog: the categories
-  // of its side go first, the rest under the heading, as the server draws them.
+  // of its side go first, the rest under headings, as Category::Sides#arrange.
   showNature({ target, detail: { nature } }) {
-    if (!this.hasOtherSideTarget) return;
+    if (!this.hasSideHeadingTarget) return;
     if (target.closest("dialog") !== this.element.closest("dialog")) return;
 
     const groups = [];
@@ -224,16 +225,22 @@ export default class extends Controller {
     const name = ([option]) => option.dataset.categoryName.toLowerCase();
     groups.sort((a, b) => (name(a) < name(b) ? -1 : 1));
 
-    const goesFirst = (group) => {
-      const sides = group.map((option) => option.dataset.side).filter(Boolean);
-      return sides.length === 0 || sides.includes(nature);
-    };
+    const others = Object.keys(this.sideTitlesValue).filter(
+      (side) => side !== nature,
+    );
+    const sections = new Map([nature, ...others].map((side) => [side, []]));
+    for (const group of groups) {
+      const sides = group.map((option) => option.dataset.side);
+      const side = [...sections.keys()].find((key) => sides.includes(key));
+      sections.get(side ?? nature).push(...group);
+    }
 
-    const heading = this.otherSideTarget;
-    heading.textContent = JSON.parse(heading.dataset.labels)[nature];
-    heading.before(...groups.filter(goesFirst).flat());
-    heading.after(...groups.filter((group) => !goesFirst(group)).flat());
-    this.#toggleOtherSideHeading();
+    this.sideHeadingTarget.before(...sections.get(nature));
+    this.sideHeadingTargets.forEach((heading, index) => {
+      heading.textContent = this.sideTitlesValue[others[index]];
+      heading.after(...sections.get(others[index]));
+    });
+    this.#toggleSideHeadings();
   }
 
   showParentPicker(event) {
@@ -360,23 +367,23 @@ export default class extends Controller {
 
   // Where a new top-level category goes: it has no side yet.
   get #endOfList() {
-    return this.hasOtherSideTarget
-      ? this.otherSideTarget
+    return this.hasSideHeadingTarget
+      ? this.sideHeadingTarget
       : this.createFormTarget;
   }
 
-  // The heading stands only over something: the search may leave nothing there.
-  #toggleOtherSideHeading() {
-    if (!this.hasOtherSideTarget) return;
-
-    const heading = this.otherSideTarget;
-    const below = this.optionTargets.some(
-      (option) =>
-        !option.classList.contains("hidden") &&
-        heading.compareDocumentPosition(option) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    heading.classList.toggle("hidden", !below);
+  // A heading stands only over something: the search may leave nothing there.
+  #toggleSideHeadings() {
+    for (const heading of this.sideHeadingTargets) {
+      let row = heading.nextElementSibling;
+      while (
+        this.optionTargets.includes(row) &&
+        row.classList.contains("hidden")
+      ) {
+        row = row.nextElementSibling;
+      }
+      heading.classList.toggle("hidden", !this.optionTargets.includes(row));
+    }
   }
 
   // A top-level category created inline can be a parent straight away,

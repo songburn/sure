@@ -73,8 +73,9 @@
 
       <%= f.fields_for :entryable do |ef| %>
         <section class="flex flex-col gap-3 in-data-keyboard:contents">
+          <% tiles = Category::Frequent.new(Current.user) %>
           <% %w[outflow inflow].each do |side| %>
-            <% frequent = Category::Frequent.new(Current.user).for(side) %>
+            <% frequent = tiles.for(side) %>
             <%# The highest is a row or two of squares: a quarter of the width less the margins and gaps. %>
             <div class="<%= class_names("grid grid-cols-4 gap-1 grow in-data-keyboard:auto-rows-fr", frequent.size > 3 ? "max-h-[calc(50vw-18px)]" : "max-h-[calc(25vw-11px)]", "hidden" => side != nature) %>" data-phone-entry-target="tiles" data-nature="<%= side %>">
               <% frequent.each do |category| %>

@@ -543,8 +543,12 @@ Collected 2026-12-22; the owner wants the other features first.
   among income. The type stays, categories follow it (`Category::Sides`):
   - most operations of a category tell its side, nobody sets it; a category without operations
     counts for both. Only the order of lists depends on it, never a recorded amount;
+  - a category only transfers use («Взносы в инвестиции», set by the app itself) has a list of its own,
+    the last one: the form of a transfer asks for no category (owner, 2026-12-23);
+  - the tiles of the phone form: room left by the categories of the last 90 days is filled with the
+    others of the type, so income shows «Премия» and «Прочие поступления» too (owner, 2026-12-23);
   - in the forms, the operation window and the menu of the list the chosen side comes first, the
-    other one stands under a heading. The page of categories has a list for each;
+    others stand under headings. The page of categories has a list for each;
   - in a new operation a category of income switches the type to income, before saving and in
     sight; another category takes that back. A type chosen by hand stays: income in a category of
     spending is a refund;

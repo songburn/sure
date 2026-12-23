@@ -30,13 +30,29 @@ class Category::DropdownsControllerTest < ActionDispatch::IntegrationTest
     { spending => [ "Income categories", :income, :one ], refund => [ "Expense categories", :one, :income ] }.each do |entry, (heading, below, above)|
       get category_dropdown_url(transaction_id: entry.entryable.id)
 
-      assert_select "[data-list-filter-target='section']" do
+      assert_select "[data-list-filter-target='section']:last-of-type" do
         assert_select "p", text: heading
         assert_select "##{dom_id(categories(below), 'category_option')}", count: 1
         assert_select "##{dom_id(categories(above), 'category_option')}", count: 0
       end
       assert_select "##{dom_id(categories(above), 'category_option')}", count: 1
     end
+  end
+
+  test "a transfer has the categories of transfers first, the others under headings" do
+    create_transaction(account: accounts(:depository), amount: -100, category: categories(:income))
+    create_transaction(account: accounts(:depository), amount: 5, category: categories(:one))
+    contributions = families(:dylan_family).categories.create!(name: "Contributions", color: "#2563eb", lucide_icon: "shapes")
+    moved = create_transaction(account: accounts(:depository), amount: 5, category: contributions, kind: "investment_contribution")
+
+    get category_dropdown_url(transaction_id: moved.entryable.id)
+
+    assert_select "[data-list-filter-target='section']:first-of-type" do
+      assert_select "p", count: 0
+      assert_select "##{dom_id(contributions, 'category_option')}", count: 1
+      assert_select "##{dom_id(categories(:one), 'category_option')}", count: 0
+    end
+    assert_equal [ "Expense categories", "Income categories" ], css_select("[data-list-filter-target='section'] > p").map { |heading| heading.text.strip }
   end
 
   test "recent and canonical rows for the same category have distinct DOM ids" do

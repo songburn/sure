@@ -1,4 +1,5 @@
-# The categories a user's accounts used most lately, for one-tap choice.
+# The categories a user's accounts used most lately, for one-tap choice. Room left is filled with
+# the other categories of the side.
 class Category::Frequent
   PERIOD = 90.days
   LIMIT = 7
@@ -18,6 +19,14 @@ class Category::Frequent
       .limit(LIMIT)
       .pluck(:category_id)
 
-    @user.family.categories.where(id: ids).in_order_of(:id, ids).to_a
+    recent = @user.family.categories.where(id: ids).in_order_of(:id, ids).to_a
+    return recent if recent.size == LIMIT
+
+    (recent | sides.categories_of(nature)).first(LIMIT)
   end
+
+  private
+    def sides
+      @sides ||= Category::Sides.new(@user.family)
+    end
 end

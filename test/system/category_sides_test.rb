@@ -16,21 +16,35 @@ class CategorySidesTest < ApplicationSystemTestCase
     visit new_transaction_url
     open_menu
     assert_equal %w[Cafe Pay], names
-    assert_selector "[data-category-select-target='otherSide']", text: "INCOME CATEGORIES"
+    assert_selector "[data-category-select-target='sideHeading']", text: "INCOME CATEGORIES"
     fill_in "Search categories", with: "caf"
-    assert_no_selector "[data-category-select-target='otherSide']"
+    assert_no_selector "[data-category-select-target='sideHeading']"
     fill_in "Search categories", with: ""
     find("[role='option']", text: "Pay").click
 
     assert_selector "[aria-current='true']", text: "Income"
     open_menu
     assert_equal %w[Pay Cafe], names
-    assert_selector "[data-category-select-target='otherSide']", text: "EXPENSE CATEGORIES"
+    assert_selector "[data-category-select-target='sideHeading']", text: "EXPENSE CATEGORIES"
 
     find("[role='option']", text: "Cafe").click
     assert_selector "[aria-current='true']", text: "Expense"
     open_menu
     assert_equal %w[Cafe Pay], names
+  end
+
+  test "a category of transfers stands last, under a heading of its own" do
+    moved = @user.family.categories.create!(name: "Moved", color: "#2563eb", lucide_icon: "shapes")
+    @account.entries.create!(name: "x", date: Date.current, amount: 5, currency: "USD", entryable: Transaction.new(category: moved, kind: "investment_contribution"))
+    visit new_transaction_url
+
+    { "Expense" => %w[Cafe Pay Moved], "Income" => %w[Pay Cafe Moved] }.each do |type, order|
+      click_on type
+      open_menu
+      assert_equal order, names(*order)
+      assert_equal "TRANSFER CATEGORIES", all("[data-category-select-target='sideHeading']").last.text
+      find("[data-category-select-target='button']").click
+    end
   end
 
   test "a type chosen by hand stays, so a refund can be entered" do
@@ -84,9 +98,9 @@ class CategorySidesTest < ApplicationSystemTestCase
       find("[data-controller='category-select'] button[aria-haspopup='listbox']").click
     end
 
-    def names
+    def names(*wanted)
       assert_selector "[data-category-select-target='option']"
-      all("[data-category-select-target='option']").map { |option| option["data-category-name"] } & %w[Cafe Pay]
+      all("[data-category-select-target='option']").map { |option| option["data-category-name"] } & (wanted.presence || %w[Cafe Pay])
     end
 
     def add(name, amount, category)

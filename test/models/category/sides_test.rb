@@ -18,10 +18,31 @@ class Category::SidesTest < ActiveSupport::TestCase
     assert_equal [ "outflow", "inflow" ], [ side(@clothes), side(@pay) ]
   end
 
-  test "a category without operations has no side, transfers do not count" do
-    add(@clothes, 5, kind: "funds_movement")
+  test "a category without operations has no side" do
+    assert_nil side(@clothes)
+  end
+
+  test "a category only transfers use is for transfers, spending or income outweighs them" do
+    2.times { add(@clothes, 5, kind: "investment_contribution") }
+    assert_equal "transfer", side(@clothes)
+
+    add(@clothes, 5)
+    assert_equal "outflow", side(@clothes)
+  end
+
+  test "as much spent as received tells nothing, whatever the transfers" do
+    [ 5, -5 ].each { |amount| add(@clothes, amount) }
+    3.times { add(@clothes, 5, kind: "loan_payment") }
 
     assert_nil side(@clothes)
+  end
+
+  test "a subcategory only transfers use stays with a parent of spending" do
+    shoes = category("Shoes", parent: @clothes)
+    add(@clothes, 5)
+    add(shoes, 5, kind: "loan_payment")
+
+    assert_equal "outflow", side(shoes)
   end
 
   test "a subcategory without operations goes with its parent, a parent with its subcategories" do
@@ -41,15 +62,24 @@ class Category::SidesTest < ActiveSupport::TestCase
     assert_equal "outflow", side(shoes)
   end
 
-  test "groups split by the side, an unused one is in the first part of both" do
-    unused = category("Unused")
+  test "groups by side, the given one first and with the unused ones" do
+    moved, unused = category("Moved"), category("Unused")
     add(@clothes, 5)
     add(@pay, -5)
-    groups = Category::Group.for([ @clothes, @pay, unused ])
-    names = ->(nature) { Category::Sides.new(@family).split(groups, nature).map { |part| part.map(&:name) } }
+    add(moved, 5, kind: "investment_contribution")
+    groups = Category::Group.for([ @clothes, moved, @pay, unused ])
+    names = ->(side) { Category::Sides.new(@family).arrange(groups, side).map { |key, part| [ key, part.map(&:name) ] } }
 
-    assert_equal [ %w[Clothes Unused], %w[Pay] ], names["outflow"]
-    assert_equal [ %w[Pay Unused], %w[Clothes] ], names["inflow"]
+    assert_equal [ [ "outflow", %w[Clothes Unused] ], [ "inflow", %w[Pay] ], [ "transfer", %w[Moved] ] ], names["outflow"]
+    assert_equal [ [ "inflow", %w[Pay Unused] ], [ "outflow", %w[Clothes] ], [ "transfer", %w[Moved] ] ], names["inflow"]
+  end
+
+  test "categories of a side, the most used first" do
+    shoes = category("Shoes", parent: @clothes)
+    2.times { add(shoes, 5) }
+
+    assert_equal [ shoes, @clothes ], Category::Sides.new(@family).categories_of("outflow")
+    assert_empty Category::Sides.new(@family).categories_of("inflow")
   end
 
   test "a group counts for both sides when a subcategory has its own" do
@@ -59,7 +89,7 @@ class Category::SidesTest < ActiveSupport::TestCase
     groups = Category::Group.for([ @clothes, gifts ])
 
     %w[outflow inflow].each do |nature|
-      assert_empty Category::Sides.new(@family).split(groups, nature).last
+      assert_equal groups, Category::Sides.new(@family).arrange(groups, nature)[nature]
     end
   end
 

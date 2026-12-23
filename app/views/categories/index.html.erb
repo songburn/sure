@@ -47,8 +47,9 @@
 
   <% if @categories.any? %>
     <div class="space-y-4">
-      <% { "outflow" => t(".categories_expenses"), "inflow" => t(".categories_incomes"), nil => t(@groups_by_side.one? ? ".categories" : ".categories_unused") }.each do |side, title| %>
+      <% [ *Category::Sides::ALL, nil ].each do |side| %>
         <% groups = @groups_by_side[side] or next %>
+        <% title = side ? category_side_title(side) : t(@groups_by_side.one? ? ".categories" : ".categories_unused") %>
         <%= render "categories/category_list_group",
                    title: title,
                    categories: groups.flat_map { |group| [ group.category, *group.subcategories ] },

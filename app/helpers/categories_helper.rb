@@ -1,4 +1,13 @@
 module CategoriesHelper
+  # The heading over the categories of a side, one of Category::Sides::ALL.
+  def category_side_title(side)
+    case side
+    when "outflow" then t("categories.index.categories_expenses")
+    when "inflow" then t("categories.index.categories_incomes")
+    when "transfer" then t("categories.index.categories_transfers")
+    end
+  end
+
   def transfer_category
     Category.new \
       name: I18n.t("categories.virtual.transfer"),

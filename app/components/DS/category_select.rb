@@ -29,20 +29,19 @@ class DS::CategorySelect < DesignSystemComponent
     @selected_category || categories.find { |category| category.id.to_s == selected_id }
   end
 
-  # With a nature ("outflow" or "inflow") the categories of that side come first and the other side's
-  # stand under a heading; the menu follows when the type is switched in the same dialog.
-  def group_parts
+  # With a nature (one of Category::Sides::ALL) the categories of that side come first and the others
+  # stand under headings; the menu follows when the type is switched in the same dialog.
+  def group_sections
     groups = Category::Group.for(categories)
-    nature ? sides.split(groups, nature) : [ groups, [] ]
+    nature ? sides.arrange(groups, nature) : { nil => groups }
   end
 
   def side_of(category)
     sides.of(category) if nature
   end
 
-  # What the heading over the other side says, by the nature chosen.
-  def other_side_labels
-    { outflow: helpers.t("categories.index.categories_incomes"), inflow: helpers.t("categories.index.categories_expenses") }
+  def side_titles
+    Category::Sides::ALL.index_with { |side| helpers.category_side_title(side) }
   end
 
   def field_name
