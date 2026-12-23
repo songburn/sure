@@ -135,11 +135,35 @@ class PhoneEntryTest < ApplicationSystemTestCase
     within_form { assert_operator bottom_of(find_button("Yesterday")), :<=, button_top }
   end
 
+  test "tiles are square when there is room, and More waits for the keyboard to close" do
+    open_form
+    within_form { assert_selector "summary", text: "MORE" }
+    assert_equal 1, tile_proportion
+
+    show_keyboard 500
+    assert_equal 1, tile_proportion
+    within_form { assert_no_selector "summary", text: "MORE" }
+
+    show_keyboard
+    assert_operator tile_proportion, :>, 1
+  end
+
+  test "More stays in sight with the keyboard once opened" do
+    open_form
+    within_form { find("summary", text: "MORE").click }
+    show_keyboard
+    within_form { assert_selector "summary", text: "MORE" }
+  end
+
   private
+    def tile_proportion
+      find("[data-phone-entry-target='tile']", text: "Cafe").evaluate_script("this.offsetWidth / this.offsetHeight").round(1)
+    end
+
     # iOS lays the keyboard over the page: only the visual viewport shrinks.
-    def show_keyboard
+    def show_keyboard(height = ABOVE_KEYBOARD)
       page.execute_script(<<~JS)
-        Object.defineProperty(window.visualViewport, "height", { value: #{ABOVE_KEYBOARD}, configurable: true });
+        Object.defineProperty(window.visualViewport, "height", { value: #{height}, configurable: true });
         window.visualViewport.dispatchEvent(new Event("resize"));
       JS
       assert_selector "dialog[data-keyboard]"

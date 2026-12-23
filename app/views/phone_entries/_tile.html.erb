@@ -1,12 +1,12 @@
 <%# locals: (label:, icon_name:, color:, data:) %>
-<%# Smaller while past names are suggested: the row of names takes the room, and the day under the
-    tiles stays where it was, above the keyboard. %>
+<%# Smaller while past names are suggested and the keyboard leaves little room (data-tight). %>
 <%= tag.button type: "button",
-      class: "flex flex-col items-center gap-1 min-w-0 px-2.5 py-1.5 rounded-lg focus-ring aria-pressed:bg-container-inset aria-pressed:font-medium aria-pressed:ring-2 aria-pressed:ring-inset " \
+      class: "flex flex-col items-center justify-center gap-1 min-w-0 aspect-square in-data-keyboard:aspect-auto px-2.5 py-1.5 rounded-lg focus-ring " \
+             "aria-pressed:bg-container-inset aria-pressed:font-medium aria-pressed:ring-2 aria-pressed:ring-inset " \
              "motion-safe:transition-[padding,gap] motion-safe:[&>div]:transition-[width,height] motion-safe:[&_svg]:transition-[width,height] " \
              "motion-safe:duration-200 motion-safe:[&>div]:duration-200 motion-safe:[&_svg]:duration-200 " \
-             "group-has-[[data-phone-entry-target=names]_button]/entry:gap-0 group-has-[[data-phone-entry-target=names]_button]/entry:py-1 " \
-             "group-has-[[data-phone-entry-target=names]_button]/entry:[&>div]:size-6 group-has-[[data-phone-entry-target=names]_button]/entry:[&_svg]:size-4",
+             "in-data-tight:group-has-[[data-phone-entry-target=names]_button]/entry:gap-0 in-data-tight:group-has-[[data-phone-entry-target=names]_button]/entry:py-1 " \
+             "in-data-tight:group-has-[[data-phone-entry-target=names]_button]/entry:[&>div]:size-6 in-data-tight:group-has-[[data-phone-entry-target=names]_button]/entry:[&_svg]:size-4",
       style: "--tw-ring-color: #{color}", aria: { pressed: false }, data: data do %>
   <%= render DS::FilledIcon.new(icon: icon_name.presence || "shapes", hex_color: color, rounded: true, size: "md") %>
   <span class="w-full truncate text-xs text-center text-primary"><%= label %></span>

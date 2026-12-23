@@ -526,7 +526,11 @@ Collected 2026-12-22; the owner wants the other features first.
     most in 90 days (income has its own) and «Все», then the day; the rest is under «Ещё»;
   - without a name the operation is called by its category and merchant, or «Расход» / «Доход»;
   - phones are told by the browser's user agent, computers and tablets keep the usual form;
-  - to verify on the owner's iPhone: the keyboard opens by itself and covers nothing.
+  - owner's iPhone, 2026-12-23: the keyboard opens and covers nothing. «Ещё» peeked out and the tiles
+    were flat, so the tiles now take the height left above the keyboard, up to a square, and «Ещё»
+    waits for the keyboard to close. The row of words above the keyboard is turned off for the name
+    (`autocorrect`, `spellcheck`, `writingsuggestions`): to verify on the iPhone. The row with the
+    arrows cannot be turned off by a page.
 - The operation window (the sheet that opens from the bottom on a tap) was overloaded. Shortened
   2026-12-23, scope from the owner: name, date, type, amount and category in sight, everything else
   under one «Ещё», «Удалить» at the bottom.

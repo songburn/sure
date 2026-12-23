@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus";
 
 const KEYBOARD_MIN_HEIGHT = 150;
+// Below this the form does not fit with a row of suggested names, unless the tiles shrink.
+const ROOMY_HEIGHT = 450;
 const NAMES_DELAY = 200;
 
 // The form of a new operation on a phone; sits on its <dialog>. The category
@@ -127,6 +129,7 @@ export default class extends Controller {
     const { height, offsetTop } = this.viewport;
     const keyboard = window.innerHeight - height > KEYBOARD_MIN_HEIGHT;
     this.element.toggleAttribute("data-keyboard", keyboard);
+    this.element.toggleAttribute("data-tight", keyboard && height < ROOMY_HEIGHT);
     this.element.style.height = keyboard ? `${height}px` : "";
     this.element.style.marginBlock = keyboard ? `${offsetTop}px auto` : "";
   };
