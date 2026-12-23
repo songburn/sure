@@ -60,7 +60,11 @@ RSpec.describe 'API V1 Quick entries', type: :request do
                          'absent). Required unless `text` is sent.',
             example: '$12.50'
           },
-          merchant: { type: :string, example: 'Corner Cafe' },
+          merchant: {
+            type: :string,
+            description: "Becomes the transaction's name and its merchant, which is created when the family has none of that name.",
+            example: 'Corner Cafe'
+          },
           text: {
             type: :string,
             description: 'Both in one field, for what `amount` and `merchant` leave blank. First line: the ' \

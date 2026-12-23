@@ -30,8 +30,9 @@ class QuickEntry
       return false
     end
 
-    # Unlike a hand-typed transaction, the attributes are not locked: the name is the
-    # payment terminal's text, and a rule must be able to rename it.
+    # Unlike a hand-typed transaction, the attributes are not locked: the name and the merchant
+    # are the payment terminal's text, and a rule must be able to replace them.
+    entry.transaction.update!(merchant: family_merchant) if merchant_text.present?
     Trip.mark(entry, user: user)
     entry.sync_account_later
     entry.apply_immediate_rules_later
@@ -49,6 +50,12 @@ class QuickEntry
 
     def merchant_name
       merchant_text.presence || I18n.t("quick_entries.unnamed")
+    end
+
+    # Terminals of one shop don't agree on capitals.
+    def family_merchant
+      user.family.merchants.find_by("LOWER(merchants.name) = LOWER(?)", merchant_text) ||
+        FamilyMerchant.find_or_create_with_name(user.family, merchant_text).first
     end
 
     def parsed_amount

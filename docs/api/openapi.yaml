@@ -9270,6 +9270,8 @@ paths:
                   example: "$12.50"
                 merchant:
                   type: string
+                  description: Becomes the transaction's name and its merchant, which
+                    is created when the family has none of that name.
                   example: Corner Cafe
                 text:
                   type: string

@@ -216,6 +216,8 @@ Each entry: what to reuse, what to build, open points.
     turns that into the merchant's name alone. The fields must be «Транзакция › Сумма» and
     «Транзакция › Продавец». A payment without an amount is refused with its own message.
   - The merchant name is not locked (the stock API locks it), so a rule can rename it.
+  - The first real Apple Pay payment came through on 2026-12-23. Since then the merchant field is
+    filled in too (the owner's request), with an existing merchant of that name or a new one.
   - During a trip the operation joins it (feature 7).
 - Cloudflare Access: service token headers `CF-Access-Client-Id` / `CF-Access-Client-Secret`.
 - Deliverable: step-by-step Shortcut build guide.

@@ -41,6 +41,36 @@ class Api::V1::QuickEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "Hotel", "EUR", "1234.5" ], response.parsed_body.values_at("name", "currency", "amount")
   end
 
+  test "fills in the merchant, the same one for every payment there" do
+    assert_difference "@family.merchants.count", 1 do
+      create_quick_entry(nil, amount: "9,99 zł", merchant: "Corner  Shop")
+      create_quick_entry("5,00 zł\nCORNER SHOP")
+    end
+
+    merchant = @family.merchants.find_by!(name: "Corner Shop")
+    assert_equal 2, @family.transactions.where(merchant: merchant).count
+    assert_equal "CORNER SHOP", response.parsed_body["name"]
+  end
+
+  test "a payment without a merchant, or one refused, adds no merchant" do
+    assert_no_difference "Merchant.count" do
+      create_quick_entry("5,00 zł")
+      create_quick_entry(nil, amount: "", merchant: "Corner Shop")
+    end
+  end
+
+  test "a rule can replace the merchant" do
+    chain = @family.merchants.create!(name: "Corner")
+    rule = @family.rules.build(resource_type: "transaction", active: true, apply_immediately: true)
+    rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "corner")
+    rule.actions.build(action_type: "set_transaction_merchant", value: chain.id)
+    rule.save!
+
+    perform_enqueued_jobs(only: ApplyImmediateRulesJob) { create_quick_entry("5,00 zł\nCorner Shop 1234") }
+
+    assert_equal chain, Transaction.find(response.parsed_body["id"]).merchant
+  end
+
   test "says that the phone sent no amount" do
     @user.update_columns(locale: "ru")
 
