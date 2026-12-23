@@ -43,7 +43,7 @@ class TransfersController < ApplicationController
     return unless require_account_permission!(source_account, redirect_path: transactions_path)
     return unless require_account_permission!(destination_account, redirect_path: transactions_path)
 
-    @transfer = Transfer::Creator.new(
+    creator = Transfer::Creator.new(
       family: Current.family,
       source_account_id: source_account.id,
       destination_account_id: destination_account.id,
@@ -54,7 +54,8 @@ class TransfersController < ApplicationController
       destination_fee_amount: transfer_params[:destination_fee_amount],
       tag_ids: transfer_params[:tag_ids],
       idempotency_key: submitted_idempotency_key
-    ).create
+    )
+    @transfer = BitcoinPurchase.with_transfer(params.dig(:transfer, :bitcoin_qty)) { creator.create }
 
     if @transfer.persisted?
       success_message = "Transfer created"
@@ -108,6 +109,7 @@ class TransfersController < ApplicationController
       Transfer.lock.find(@transfer.id)
       update_transfer_status
       update_transfer_fees_and_amount
+      BitcoinPurchase.follow!(@transfer)
       update_transfer_details
       update_investment_contribution
     end

@@ -117,6 +117,28 @@ class UI::Account::Chart < ApplicationComponent
     end
   end
 
+  # The currency of the chart and its figures: the one picked for investments, or the account's own.
+  # Gains stay in the account's: in another currency they depend on the rate of each purchase.
+  def currency
+    @currency ||= begin
+      chosen = PortfolioCurrency.chosen_by(Current.user) if currency_selectable?
+      chosen && ExchangeRate.rates_for([ account.currency ], to: chosen).any? ? chosen : account.currency
+    end
+  end
+
+  def currency_selectable?
+    account.balance_type == :investment && view != "gains"
+  end
+
+  # Money of the account in the chart's currency.
+  def shown(money)
+    money.exchange_to(currency)
+  end
+
+  def currency_menu_params
+    chart_view_hidden_fields.to_h.merge("chart_view" => view)
+  end
+
   def holdings_value_money
     account.balance_money - account.cash_balance_money
   end
@@ -138,7 +160,7 @@ class UI::Account::Chart < ApplicationComponent
   # Formatted main indicator. Gains are signed explicitly (e.g. "+€79.53") since
   # a gain of zero-or-more is otherwise indistinguishable from a balance.
   def view_balance_display
-    signed_format(view_balance_money)
+    signed_format(shown(view_balance_money))
   end
 
   # Formatted family-currency amount for foreign-currency accounts, signed the
@@ -184,6 +206,7 @@ class UI::Account::Chart < ApplicationComponent
   # Main indicator converted to the family currency for foreign-currency accounts,
   # or nil when no conversion applies (same currency or missing exchange rate).
   def converted_balance_money
+    return view_balance_money unless currency == account.currency
     return nil unless foreign_currency?
 
     begin
@@ -200,7 +223,7 @@ class UI::Account::Chart < ApplicationComponent
 
   # Read by the trend, its comparison label and the chart mount; built once.
   def series
-    @series ||= account.balance_series(period: period, view: view)
+    @series ||= account.balance_series(period: period, view: view, currency: currency)
   end
 
   # Current total unrealized gains, taken from the series so the main indicator

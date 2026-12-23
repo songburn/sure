@@ -1,0 +1,15 @@
+<%# locals: (account:) %>
+<%# Shown on an account kept in BTC. A one-off, see BitcoinPurchase::AccountConversion. %>
+<% if BitcoinPurchase::AccountConversion.possible?(account) && AccountPolicy.new(Current.user, account).permits?(:write) %>
+  <%= render DS::Alert.new(title: t("bitcoin_purchases.conversion.notice"), variant: :warning) do %>
+    <div class="mt-3">
+      <%= render DS::Link.new(
+            text: t("bitcoin_purchases.conversion.button", currency: account.family.currency),
+            href: new_account_bitcoin_conversion_path(account),
+            variant: :primary,
+            size: :sm,
+            frame: :modal
+          ) %>
+    </div>
+  <% end %>
+<% end %>

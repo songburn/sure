@@ -1,11 +1,11 @@
-<%# locals: (rows:) %>
+<%# locals: (rows:, statement:) %>
 <%# The holdings on a phone, where the table hides the value and the return behind its right
     edge: a line per position with what it is worth and what it brought. A tap opens the
     position. A security held in several accounts takes a line in each. %>
 <ul class="bg-container-inset rounded-xl p-1" aria-label="<%= t("portfolios.holdings.label") %>">
   <% rows.each do |row| %>
     <% row.positions.each do |holding| %>
-      <% trend = row.positions.one? ? row.unrealized : holding.trend %>
+      <% trend = statement.position_trend(holding) %>
       <li>
         <%= link_to holding_path(holding),
               class: "flex items-center gap-3 p-3 rounded-lg text-sm hover:bg-container-hover focus-ring",
@@ -25,7 +25,7 @@
             </p>
           </div>
           <div class="text-right shrink-0">
-            <p class="font-medium text-primary privacy-sensitive"><%= format_money(holding.amount_money) %></p>
+            <p class="font-medium text-primary privacy-sensitive"><%= format_money(statement.position_value(holding)) %></p>
             <% if trend %>
               <p class="text-xs privacy-sensitive" style="color: <%= trend.color %>;">
                 <%= format_money(trend.value) %> (<%= trend.percent.finite? ? number_to_percentage(trend.percent, precision: 1) : trend.percent_formatted %>)

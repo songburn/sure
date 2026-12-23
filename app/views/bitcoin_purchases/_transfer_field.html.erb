@@ -1,0 +1,6 @@
+<%# locals: (form:) %>
+<%# Shown by the bitcoin-purchase controller once the money goes to an account that can hold BTC. %>
+<div class="hidden space-y-1" data-bitcoin-purchase-target="fields">
+  <%= form.number_field :bitcoin_qty, label: t("bitcoin_purchases.fields.transfer_qty"), value: params.dig(:transfer, :bitcoin_qty), min: "0.00000001", step: "any", placeholder: "0.01", disabled: true %>
+  <p class="px-1 text-xs text-secondary"><%= t("bitcoin_purchases.transfer_hint") %></p>
+</div>

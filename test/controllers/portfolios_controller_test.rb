@@ -51,17 +51,16 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: I18n.t("portfolios.show.title")
     assert_equal %w[holdings accounts], css_select("[data-section-key]").map { |node| node["data-section-key"] }
-    assert_select "header + div[role=list]"
+    assert_select "header + [data-testid=portfolio-overview] + div[role=list]"
   end
 
-  # No section reads the period yet, so the page offers no control that
-  # would change nothing.
-  test "the page carries no period picker" do
+  # The chart above the sections reads the period.
+  test "the page carries a period picker" do
     get portfolio_path(period: "last_5_years")
 
     assert_response :success
-    assert_select "button[aria-label=?]", I18n.t("UI.period_picker.aria_label", period: "5Y"), count: 0
-    assert_select "a[href^=?]", "#{portfolio_path}?period=", count: 0
+    assert_select "button[aria-label=?]", I18n.t("UI.period_picker.aria_label", period: "5Y")
+    assert_select "a[href^=?]", "#{portfolio_path}?period=", minimum: 1
   end
 
   test "an unknown period falls back rather than erroring" do
@@ -451,8 +450,8 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     baseline = capture_sql_queries { get portfolio_path }
     assert_response :success
 
-    # Measured: 42 queries for this page (layout included) with the holdings
-    # and accounts sections, 10 accounts and 60 holdings, none of them per
+    # Measured: 54 queries for this page (layout included) with the overview,
+    # the holdings and accounts sections, 10 accounts and 60 holdings, none of them per
     # holding. The ceiling is that figure plus a little headroom, not a
     # guess; the assertion below is the one that matters.
     assert_operator baseline.size, :<=, PORTFOLIO_QUERY_CEILING, "GET /portfolio issued #{baseline.size} queries"
@@ -464,7 +463,7 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_equal baseline.size, grown.size, "adding 20 holdings changed the query count:\n#{(grown - baseline).join("\n")}"
   end
 
-  PORTFOLIO_QUERY_CEILING = 50
+  PORTFOLIO_QUERY_CEILING = 60
 
   private
     def enable_preview(user)

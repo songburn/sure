@@ -1,4 +1,6 @@
-<%# locals: (account:, url:, logo: true, turbo: account.persisted?) %>
+<%# locals: (account:, url:, logo: true, opening: true, turbo: account.persisted?) %>
+<%# `opening: false` leaves out the opening balance and its date, for a form that asks for
+    something else to start the account with (cryptos). %>
 <%# `logo: false` hides the icon block for forms whose controller does not
     save it (properties). With `turbo`, the form submits through Turbo inside
     the modal: an edit saved from an account's page returns to that page as a
@@ -16,11 +18,11 @@
 
     <%= form.text_field :name, placeholder: t(".name_placeholder"), required: "required", label: t(".name_label") %>
 
-    <% unless account.linked? %>
+    <% if opening && !account.linked? %>
       <%= form.money_field :balance, label: t(".balance"), required: true, default_currency: Current.family.currency %>
     <% end %>
 
-    <% if account.new_record? && !account.linked? %>
+    <% if opening && account.new_record? && !account.linked? %>
       <%= form.date_field :opening_balance_date,
           label: t(".opening_balance_date_label"),
           value: Time.zone.today - 2.years,

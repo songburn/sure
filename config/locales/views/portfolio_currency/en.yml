@@ -1,0 +1,10 @@
+---
+en:
+  portfolio_currency:
+    menu_aria: "Investments currency: %{currency}"
+    overview:
+      cash_html: "Including cash in accounts: %{amount}."
+      gain: Gain
+      invested: Invested
+      unknown_cost: Positions without a purchase price are left out of the invested sum and the gain.
+      value: Value

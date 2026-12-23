@@ -19,9 +19,9 @@ module Transfer::WholeDeletion
     end
   end
 
-  # Both halves, then the fees.
+  # Both halves, then the fees and the BTC bought with the money.
   def all_entries
-    [ outflow_transaction, inflow_transaction, *fee_transactions.includes(entry: :account) ].filter_map { |transaction| transaction&.entry }
+    [ outflow_transaction, inflow_transaction, *fee_transactions.includes(entry: :account) ].filter_map { |transaction| transaction&.entry } + BitcoinPurchase.entries_of(self).includes(:account).to_a
   end
 
   # A suggested match is not a transfer yet, and a part of a split goes only with its whole.

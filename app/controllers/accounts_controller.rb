@@ -6,6 +6,7 @@ class AccountsController < ApplicationController
   before_action :set_manageable_account, only: %i[logo_options toggle_active toggle_exclude_from_reports reconcile_all destroy unlink confirm_unlink select_provider]
   before_action :ensure_linked_account, only: %i[confirm_unlink unlink]
   include Periodable
+  include PortfolioCurrencySelectable
 
   helper_method :visible_card_accounts
 

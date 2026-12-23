@@ -1,5 +1,5 @@
 <% account_currencies = Current.family.accounts.map { |a| [a.id, a.currency] }.to_h.to_json %>
-<%= styled_form_with model: transfer, class: "space-y-4", data: { turbo_frame: "_top", controller: "transfer-form", transfer_form_exchange_rate_url_value: exchange_rate_path, transfer_form_account_currencies_value: account_currencies } do |f| %>
+<%= styled_form_with model: transfer, class: "space-y-4", data: { turbo_frame: "_top", controller: "transfer-form bitcoin-purchase", action: "change->bitcoin-purchase#toggle", bitcoin_purchase_accounts_value: @accounts.select { |account| BitcoinPurchase.bookable_in?(account) }.map(&:id), transfer_form_exchange_rate_url_value: exchange_rate_path, transfer_form_account_currencies_value: account_currencies } do |f| %>
   <% if transfer.errors.present? %>
     <div class="text-destructive flex items-center gap-2">
       <%= icon "circle-alert", size: "sm" %>
@@ -40,6 +40,8 @@
     <%= f.date_field :date, value: transfer.inflow_transaction&.entry&.date || Date.current, label: t(".date"), required: true, data: { transfer_form_target: "date", action: "change->transfer-form#checkCurrencyDifference" } %>
 
     <%= f.number_field :amount, label: t(".source_amount"), required: true, min: 0, placeholder: "100", step: 0.00000001, data: { transfer_form_target: "amount", action: "input->transfer-form#onSourceAmountChange" } %>
+
+    <%= render "bitcoin_purchases/transfer_field", form: f %>
 
     <%= render DS::TagSelect.new(
           form: f,

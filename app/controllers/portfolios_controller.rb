@@ -4,13 +4,18 @@ class PortfoliosController < ApplicationController
   before_action :require_preview_features!
 
   include Periodable
+  include PortfolioCurrencySelectable
 
   def show
     # `as_of` is captured once and passed down, so every section that takes a
     # date reads the same one and the partials stay pure (no Date.current /
     # Current.family lookups of their own).
     @as_of = Date.current
-    @statement = Current.family.investment_statement(user: Current.user)
+    @statement = InvestmentStatement::InCurrency.new(
+      Current.family,
+      currency: PortfolioCurrency.chosen_by(Current.user) || Current.family.primary_currency_code,
+      user: Current.user
+    )
     # Query-string state for the holdings sort, reduced to the statement's
     # whitelists so the sort links never carry anything else back into the URL.
     @sort = params[:sort].presence_in(InvestmentStatement::HOLDINGS_SORT_KEYS)

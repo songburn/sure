@@ -1,0 +1,13 @@
+<%# locals: (form:) %>
+<%# What a new crypto account starts with: BTC and what was paid for it, instead of a balance.
+    The account itself is always kept in the family's currency. %>
+<% opening = @opening_bitcoin || BitcoinPurchase::Opening.new(date: Date.current, currency: Current.family.currency) %>
+
+<%= form.hidden_field :balance, value: 0 %>
+<%= form.hidden_field :currency, value: Current.family.currency %>
+
+<%= form.fields_for :opening_bitcoin, opening do |bitcoin| %>
+  <%= bitcoin.number_field :qty, label: t("bitcoin_purchases.fields.qty"), value: opening.qty&.to_s("F"), min: "0.00000001", step: "any", placeholder: "0.01" %>
+  <%= bitcoin.date_field :date, label: t("bitcoin_purchases.fields.date"), value: opening.date, max: Date.current %>
+  <%= render "bitcoin_purchases/price_fields", form: bitcoin, opening: opening %>
+<% end %>

@@ -338,7 +338,7 @@ class InvestmentStatement
       convert_to_family_currency(h.amount, h.currency)
     end
     previous = holdings_with_cost_basis.sum do |h|
-      convert_to_family_currency(h.qty * h.avg_cost.amount, h.currency)
+      cost_in_family_currency(h)
     end
 
     Trend.new(
@@ -509,6 +509,11 @@ class InvestmentStatement
       return numeric if from_currency == family.currency
       rate = exchange_rates[from_currency]
       rate ? numeric * rate : 0
+    end
+
+    # What a holding with a known cost was bought for. InCurrency converts it differently.
+    def cost_in_family_currency(holding)
+      convert_to_family_currency(holding.qty * holding.avg_cost.amount, holding.currency)
     end
 
     def all_time_totals
@@ -775,7 +780,7 @@ class InvestmentStatement
       unrealized = nil
       known_qty = known.sum(&:qty)
       if known.any?
-        cost = known.sum { |holding| convert_to_family_currency(holding.qty * holding.avg_cost.amount, holding.currency) }
+        cost = known.sum { |holding| cost_in_family_currency(holding) }
         known_value = known.sum { |holding| convert_to_family_currency(holding.amount, holding.currency) }
         unrealized = Trend.new(current: Money.new(known_value, family.currency), previous: Money.new(cost, family.currency))
       end

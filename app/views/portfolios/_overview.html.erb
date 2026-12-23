@@ -1,0 +1,29 @@
+<%# locals: (statement:, period:) %>
+<%# The whole portfolio: what it is worth, what was paid for it, what it brought, and its value over
+    time. Cash and positions of unknown cost are in the value only, so they get a line of their own. %>
+<% gain = statement.unrealized_gains_trend %>
+<% series = statement.value_series(period: period) %>
+<% cash = statement.cash_balance_money %>
+
+<section class="bg-container shadow-border-xs rounded-xl p-4 space-y-4" data-testid="portfolio-overview">
+  <%= render "reports/figures", testid: "portfolio-figures", figures: [
+        { label: t("portfolio_currency.overview.value"), amount: statement.portfolio_value_money },
+        ({ label: t("portfolio_currency.overview.invested"), amount: gain.previous } if gain),
+        ({ label: t("portfolio_currency.overview.gain"), amount: gain.value, change: gain.percent, color: (gain.value.amount.negative? ? "text-destructive" : "text-success" unless gain.value.amount.round.zero?) } if gain)
+      ].compact %>
+
+  <% notes = [
+       (t("portfolio_currency.overview.cash_html", amount: tag.span(cash.format(precision: 0), class: "privacy-sensitive")) if cash.amount.round.positive?),
+       (t("portfolio_currency.overview.unknown_cost") if statement.holdings_with_avg_costs.any? { |holding| holding.avg_cost.nil? })
+     ].compact %>
+  <% if notes.any? %>
+    <p class="text-xs text-secondary"><%= safe_join(notes, " ") %></p>
+  <% end %>
+
+  <% if series.any? %>
+    <div id="portfolioValueChart"
+         class="w-full h-52 privacy-sensitive"
+         data-controller="time-series-chart"
+         data-time-series-chart-data-value="<%= series.to_json %>"></div>
+  <% end %>
+</section>

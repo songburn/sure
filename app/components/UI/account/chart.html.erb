@@ -7,11 +7,11 @@
         <% if account.supports_trades? %>
           <% has_scheduled = account.scheduled_entries_total_money.amount.abs.round.nonzero? %>
           <%= render "investments/value_tooltip",
-                balance: account.balance_money,
-                holdings: holdings_value_money,
-                cash: account.cash_balance_money,
-                scheduled: (account.scheduled_entries_total_money if has_scheduled),
-                projected: (account.projected_balance_money if has_scheduled) %>
+                balance: shown(account.balance_money),
+                holdings: shown(holdings_value_money),
+                cash: shown(account.cash_balance_money),
+                scheduled: (shown(account.scheduled_entries_total_money) if has_scheduled),
+                projected: (shown(account.projected_balance_money) if has_scheduled) %>
         <% elsif account.scheduled_entries_total_money.amount.abs.round.nonzero? %>
           <%= render "accounts/scheduled_balance_tooltip", account: account %>
         <% end %>
@@ -38,6 +38,10 @@
             autocomplete: "off",
             data: { "auto-submit-form-target": "auto" } %>
         <% end %>
+      <% end %>
+
+      <% if currency_selectable? %>
+        <%= render "portfolios/currency_menu", family: account.family, selected: currency, url: account_path(account), extra_params: currency_menu_params %>
       <% end %>
 
       <%= render UI::PeriodPicker.new(

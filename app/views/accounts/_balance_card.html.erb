@@ -1,4 +1,4 @@
-<%# locals: (account:, href:, truncate: false, focus_ring: false) %>
+<%# locals: (account:, href:, balance: account.balance_money, truncate: false, focus_ring: false) %>
 <%# An account's logo, name, type and balance as one link. The balance stays on
     one line, so a grouped amount like "1 284 960,00 kr" never breaks; a long
     name wraps beside it, or with `truncate` stays on one line inside a narrow
@@ -11,5 +11,5 @@
       <p class="<%= class_names("text-xs text-secondary", "truncate" => truncate) %>"><%= account.short_subtype_label %></p>
     </div>
   </div>
-  <p class="font-medium text-primary whitespace-nowrap privacy-sensitive"><%= format_money(account.balance_money) %></p>
+  <p class="font-medium text-primary whitespace-nowrap privacy-sensitive"><%= format_money(balance) %></p>
 <% end %>

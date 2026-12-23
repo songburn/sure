@@ -353,6 +353,28 @@ Polish ones. Purchases are entered by hand. Everything needed for that is in Sur
 Built 2026-12-23: a link to the Portfolio in Reports on phones (the bottom bar is full), and a line
 per position there instead of the table, whose value and result were cut off.
 
+BTC as a position (built 2026-12-23, owner's request). An account kept in BTC counts in net worth but
+has a flat chart, no position and no purchase price, and rounds its amounts to four places. So:
+
+- A new crypto account opens with BTC: how much, since when and, if known, the price, in total or for
+  one BTC, in PLN, EUR or USD. The account is always in the family's currency, holds the BTC as a
+  position (`BTCUSD`, Binance), and its opening balance is the cost, dated the day before.
+- Without a price the units count as moved in: the account shows the value and no gain until the cost
+  is set in the position's lots.
+- A transfer to such an account takes «Куплено BTC» and books the purchase for the money that arrived.
+  The trade keeps the transfer's id in `extra`: it follows a corrected amount and is deleted with it.
+- One-off: a button on an account kept in BTC converts it (`BitcoinPurchase::AccountConversion`).
+  Transfers become purchases for the money sent, the opening balance asks its price, amounts can be
+  corrected. **Remove once the owner has converted the account**: the class, its test,
+  `BitcoinConversionsController` and its test, `app/views/bitcoin_conversions/`, the
+  `bitcoin_purchases.conversion` texts, the route and the line in `account_page.html.erb`.
+- The Portfolio opens with value, invested, gain and a chart, and has a currency menu (PLN, EUR, USD)
+  remembered per user; the charts of investment accounts follow it. Home and Reports stay in PLN.
+  What was invested converts at the rate of each purchase (`InvestmentStatement::InCurrency`), today's
+  value at today's. So for an account kept in EUR the gain in PLN differs from the one on the home
+  page, which converts both at today's rate. The «gains» chart of an account stays in its currency.
+- Rates for a picked currency come with a job at once and then with the daily import.
+
 Not doing (owner): an IKE type, an import of trades with fees, weekend prices, a split of the
 result into price and exchange rate, tax-grade gains (taxes are done in another app).
 
@@ -432,6 +454,14 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `config/routes.rb` | one line: `resource :deletion` in `transfers` (complaints) |
 | `app/views/transfers/show.html.erb` | the delete row replaced by our «Unlink» and «Delete transfer» rows (complaints) |
 | `app/controllers/concerns/entryable_resource.rb`, `app/controllers/transactions/bulk_deletions_controller.rb` | deleting one half of a transfer deletes the other (complaints) |
+| `app/controllers/cryptos_controller.rb`, `app/views/cryptos/_form.html.erb`, `app/views/accounts/_form.html.erb` | a crypto account opens with BTC and its price instead of a balance (feature 6) |
+| `app/controllers/transfers_controller.rb`, `app/views/transfers/_form.html.erb` | the BTC bought with a transfer (feature 6) |
+| `app/components/UI/account_page.html.erb`, `config/routes.rb` | one line each: the one-off conversion of an account kept in BTC (feature 6) |
+| `app/models/investment_statement.rb` | the cost of a holding in a method of its own, which `InCurrency` overrides (feature 6) |
+| `app/controllers/{portfolios,accounts}_controller.rb`, `app/views/portfolios/{show,_holdings,_holding_positions,_accounts}.html.erb`, `app/views/accounts/_balance_card.html.erb` | the overview, the currency menu, amounts in the picked currency (feature 6) |
+| `app/components/UI/account/chart.{rb,html.erb}`, `app/models/account/chartable.rb`, `app/models/balance/linked_investment_series_normalizer.rb` | an investment account's chart in the picked currency (feature 6) |
+| `app/models/market_data_importer.rb` | one line: the rates of picked currencies (feature 6) |
+| `test/controllers/portfolios_controller_test.rb` | the overview, the period picker and the number of queries (feature 6) |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
 
 ## Owner's complaints to work on

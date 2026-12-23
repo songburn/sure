@@ -185,7 +185,7 @@ class AccountsTest < ApplicationSystemTestCase
       notes = "Test notes for #{accountable_type}"
 
       fill_in "Account name*", with: account_name
-      fill_in "account[balance]", with: 100.99
+      fill_in "account[balance]", with: 100.99 unless accountable_type == "Crypto" # opens with BTC instead
       find("summary", text: "Additional details").click
       fill_in "Institution name", with: institution_name
       fill_in "Institution domain", with: institution_domain

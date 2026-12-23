@@ -134,6 +134,8 @@ class MarketDataImporter
         pair_dates[key] = [ pair_dates[key], chosen_date ].compact.min
       end
 
+      PortfolioCurrency.rate_pairs.each { |key, date| pair_dates[key] = [ pair_dates[key], date ].compact.min }
+
       # Convert to array of hashes for ease of use
       pair_dates.map do |(source, target), date|
         { source: source, target: target, start_date: date }

@@ -72,4 +72,51 @@ class CryptosControllerTest < ActionDispatch::IntegrationTest
     assert_equal "exchange", @account.accountable.subtype
     assert @account.cost_basis_fifo?
   end
+
+  test "a new account opens with BTC as a position bought for the price given" do
+    stub_bitcoin
+
+    post cryptos_path, params: { account: {
+      name: "BTC", balance: 0, currency: @family.currency, accountable_type: "Crypto", accountable_attributes: { subtype: "exchange" },
+      opening_bitcoin: { qty: "0.00523456", date: 20.days.ago.to_date, price: "300", price_kind: "total", currency: "USD" }
+    } }
+
+    created = @family.accounts.order(:created_at).last
+    assert_redirected_to created
+    purchase = created.entries.find_by!(entryable_type: "Trade")
+    assert_equal [ BigDecimal("0.00523456"), 300, 20.days.ago.to_date ], [ purchase.trade.qty, purchase.amount, purchase.date ]
+    assert_equal [ 300, 21.days.ago.to_date ], [ created.opening_anchor_balance, created.opening_anchor_date ]
+  end
+
+  test "a wrong opening comes back with the form and creates nothing" do
+    stub_bitcoin
+
+    assert_no_difference "Account.count" do
+      post cryptos_path, params: { account: {
+        name: "BTC", balance: 0, currency: @family.currency, accountable_type: "Crypto",
+        opening_bitcoin: { qty: "0.005", date: 2.days.from_now.to_date }
+      } }
+    end
+    assert_response :unprocessable_entity
+    assert_select "input[name=?][value=?]", "account[opening_bitcoin][qty]", "0.005"
+  end
+
+  test "a new account cannot be kept in BTC" do
+    post cryptos_path, params: { account: { name: "BTC", balance: 1, currency: "BTC", accountable_type: "Crypto" } }
+
+    assert_equal @family.currency, @family.accounts.order(:created_at).last.currency
+  end
+
+  test "a new account asks for BTC rather than for a balance in some currency" do
+    get new_crypto_url
+
+    assert_select "input[name=?]", "account[opening_bitcoin][qty]"
+    assert_select "input[type=hidden][name=?][value=?]", "account[currency]", @family.currency
+    assert_select "select[name=?]", "account[currency]", count: 0
+  end
+
+  private
+    def stub_bitcoin
+      BitcoinPurchase.stubs(:security).returns(Security.create!(ticker: "BTCUSD", exchange_operating_mic: "BNCX", name: "Bitcoin", offline: true))
+    end
 end

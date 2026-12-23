@@ -13,7 +13,7 @@
   header = ->(label, key) { holdings_sort_header(label, key, **sorting) }
 %>
 
-<div class="sm:hidden"><%= render "portfolios/holdings_phone", rows: rows %></div>
+<div class="sm:hidden"><%= render "portfolios/holdings_phone", rows: rows, statement: statement %></div>
 
 <div class="hidden sm:block">
 <%= render DS::Table.new(
@@ -23,7 +23,7 @@
       label: t("portfolios.holdings.label"),
       row_class: ->(_row) { "hover:bg-container-hover" },
       row_opts: ->(row) { { data: { portfolio_holding: row.ticker } } },
-      row_detail: ->(row) { render("portfolios/holding_positions", row: row) }
+      row_detail: ->(row) { render("portfolios/holding_positions", row: row, statement: statement) }
     ) do |table| %>
   <% table.with_column(header.call(t("portfolios.holdings.columns.security"), "name"), row_header: true, aria_sort: holdings_aria_sort("name", **sorting)) do |row, index| %>
     <%# The name wraps rather than truncating: in an auto-layout table a

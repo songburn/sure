@@ -1,0 +1,42 @@
+---
+ru:
+  activemodel:
+    attributes:
+      bitcoin_purchase/opening:
+        date: Дата покупки
+        price: Цена покупки
+        qty: Количество BTC
+  bitcoin_purchases:
+    conversion:
+      bought: "%{date}, %{money}: куплено BTC"
+      button: Перевести в %{currency}
+      confirm: Перевести
+      done: Счёт переведён в %{currency}, BTC теперь видны позицией
+      explanation: "Счёт будет вестись в %{currency}, а BTC станут позицией на нём: с ценой покупки, графиком и результатом. Переводы останутся на месте, к каждому добавится покупка."
+      no_rate: Нет курса BTC на %{date}. Попробуйте позже.
+      not_possible: Этот счёт перевести нельзя
+      notice: "Счёт ведётся в BTC, поэтому график плоский, а в портфеле нет позиции."
+      opening: Начальный остаток
+      qty_hint: Количество было округлено до четырёх знаков. Если помните точное, исправьте.
+      sold: "%{date}, %{money}: продано BTC"
+      title: Перевести счёт в %{currency}
+      transfers: Переводы
+    entry:
+      bought: Покупка BTC
+      moved: Перемещение BTC
+      sold: Продажа BTC
+    errors:
+      no_rate: не пересчиталась, нет курса на этот день
+    fields:
+      currency: Валюта цены
+      date: Дата покупки
+      price: Цена покупки
+      price_kind: Это цена
+      qty: Количество BTC
+      transfer_qty: Куплено BTC
+    new_account: Новый криптосчёт
+    price_hint: Без цены счёт покажет стоимость, но не результат. Цену можно указать позже, в позиции BTC.
+    price_kinds:
+      per_unit: за 1 BTC
+      total: за всё
+    transfer_hint: Перевод и покупка запишутся сразу. Без количества деньги просто придут на счёт.

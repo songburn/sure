@@ -1,0 +1,9 @@
+<%# locals: (form:, opening:) %>
+<%= form.number_field :price, label: t("bitcoin_purchases.fields.price"), value: opening.price&.to_s("F"), min: 0, step: "any" %>
+<div class="grid grid-cols-2 gap-2">
+  <%= form.select :price_kind,
+        BitcoinPurchase::Opening::PRICE_KINDS.map { |kind| [ t("bitcoin_purchases.price_kinds.#{kind}"), kind ] },
+        { label: t("bitcoin_purchases.fields.price_kind") } %>
+  <%= form.select :currency, PortfolioCurrency.options(Current.family), { label: t("bitcoin_purchases.fields.currency") } %>
+</div>
+<p class="text-xs text-secondary"><%= t("bitcoin_purchases.price_hint") %></p>

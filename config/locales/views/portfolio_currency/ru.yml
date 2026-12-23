@@ -1,0 +1,10 @@
+---
+ru:
+  portfolio_currency:
+    menu_aria: "Валюта инвестиций: %{currency}"
+    overview:
+      cash_html: "В том числе деньги на счетах: %{amount}."
+      gain: Прибыль
+      invested: Вложено
+      unknown_cost: Позиции без цены покупки не входят во вложенное и прибыль.
+      value: Стоимость

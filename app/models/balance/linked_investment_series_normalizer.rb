@@ -102,7 +102,8 @@ class Balance::LinkedInvestmentSeriesNormalizer
     active_points = series.values.select { |value| value.date >= first_supported_history_date }
     return series if active_points.blank?
 
-    opening_money = Money.new(opening_amount(first_supported_history_date), active_points.first.value.currency)
+    opening_money = Money.new(opening_amount(first_supported_history_date), account.currency)
+      .exchange_to(active_points.first.value.currency, date: first_supported_history_date)
 
     if first_supported_history_date >= series.start_date && active_points.first.date > first_supported_history_date
       # Periodic sampling missed the exact opening date (e.g. coarse 1-month or

@@ -1,4 +1,4 @@
-<%# locals: (row:) %>
+<%# locals: (row:, statement:) %>
 
 <%# A holding's positions, one per account, each opening the holding drawer.
     The row's missing-cost-basis badge explains itself only on hover, so the
@@ -16,13 +16,13 @@
       it here too. %>
   <% table.with_column(t("portfolios.holdings.columns.cost_basis_per_share"), numeric: true, class: "text-secondary privacy-sensitive") do |holding| %>
     <% if holding.avg_cost %>
-      <%= format_money(holding.avg_cost) %>
+      <%= format_money(statement.position_avg_cost(holding)) %>
     <% else %>
       <%= tag.span "—", title: t("portfolios.holdings.position_missing_cost_basis_hint") %>
     <% end %>
   <% end %>
 
-  <% table.with_column(t("portfolios.holdings.columns.value"), numeric: true, class: "privacy-sensitive") { |holding| format_money(holding.amount_money) } %>
+  <% table.with_column(t("portfolios.holdings.columns.value"), numeric: true, class: "privacy-sensitive") { |holding| format_money(statement.position_value(holding)) } %>
 
   <% table.with_column(tag.span(t("portfolios.holdings.open_position"), class: "sr-only"), align: :right) do |holding| %>
     <%= link_to t("portfolios.holdings.open_position"), holding_path(holding), data: { turbo_frame: :drawer }, class: "text-link hover:underline text-xs" %>
