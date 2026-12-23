@@ -45,6 +45,18 @@ HwComboboxController.prototype._filterAsync = async function(inputType) {
   }
 };
 
+// Keep free text entered before the suggestions arrive. The combobox accepts new
+// text only once the server has answered; closed earlier (the keyboard's OK button
+// on a phone), it took the text for an invalid choice and erased it.
+const originalClearInvalidQuery = HwComboboxController.prototype._clearInvalidQuery;
+HwComboboxController.prototype._clearInvalidQuery = function() {
+  if (this._isUnjustifiablyBlank && this._isQueried && this._allowNew) {
+    this._selectNew();
+  } else {
+    originalClearInvalidQuery.call(this);
+  }
+};
+
 // Fix Back after a frame visit with data-turbo-action (the period picker).
 // Turbo promotes it to a page visit that renders nothing, because turbo_rails'
 // frame layout has none of the page's data-turbo-track assets, so Turbo never
