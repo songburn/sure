@@ -173,6 +173,8 @@
 
 <%= render "reports/body", report: @report, sections: @reports_sections %>
 
+<%= render "reports/commitments", commitments: @commitments if @report[:has_transactions] %>
+
 <%# When the report was built. A stale one is being rebuilt in the
     background; Refresh rebuilds it now, while the member waits. %>
 <div class="flex items-center gap-2 text-xs text-secondary pb-6" data-testid="report-built-at">

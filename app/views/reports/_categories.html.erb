@@ -1,0 +1,25 @@
+<%# locals: (overview:, transactions:, period_type:, start_date:, end_date:, filter_tags:) %>
+<%# One section for where the money went: the main categories as a map, or everything as a list. %>
+<div class="@container" data-controller="report-view" data-report-view-key-value="reports:categories:view">
+  <div class="flex items-center justify-between gap-4 mb-4">
+    <p class="text-sm text-secondary">
+      <% if overview.normal_total %>
+        <span class="block text-xs"><%= t(overview.in_progress? ? "reports.compact.normal_so_far" : "reports.compact.normal") %></span>
+        <span class="whitespace-nowrap privacy-sensitive"><%= Money.new(overview.normal_total, Current.family.currency).format(precision: 0) %></span>
+      <% end %>
+    </p>
+    <%= render DS::SegmentedControl.new(aria_label: t("reports.compact.view_aria")) do |control| %>
+      <% %w[map list].each_with_index do |view, index| %>
+        <% control.with_segment(t("reports.compact.views.#{view}"), active: index.zero?, data: { report_view_target: "button", view: view, action: "report-view#choose" }) %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div data-report-view-target="panel" data-view="map">
+    <%= render "reports/categories_map", overview: overview, start_date: start_date, end_date: end_date, filter_tags: filter_tags %>
+  </div>
+
+  <div data-report-view-target="panel" data-view="list" hidden>
+    <%= render "reports/transactions_breakdown", transactions: transactions, overview: overview, period_type: period_type, start_date: start_date, end_date: end_date, filter_tags: filter_tags %>
+  </div>
+</div>

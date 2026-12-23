@@ -10,9 +10,12 @@
       concat(tag.span(icon(item[:category_icon].presence || "shapes", color: "current", size: "sm"),
         class: "h-7 w-7 shrink-0 rounded-full flex justify-center items-center",
         style: "background-color: color-mix(in oklab, #{item[:category_color]} 10%, transparent); color: #{item[:category_color]};"))
-      concat(tag.span(class: "min-w-0 flex-1 flex items-center gap-1") do
-        concat tag.span(item[:category_name], class: "truncate font-medium text-primary")
-        concat disclosure_chevron if chevron
+      concat(tag.span(class: "min-w-0 flex-1") do
+        concat(tag.span(class: "flex items-center gap-1") do
+          concat tag.span(item[:category_name], class: "truncate font-medium text-primary")
+          concat disclosure_chevron if chevron
+        end)
+        concat render("reports/category_change", change: item[:change]) if item[:change]
       end)
       concat tag.span(Money.new(item[:total], Current.family.currency).format, class: "shrink-0 privacy-sensitive #{color_class}")
       concat tag.span(share.positive? && share < 1 ? "<1%" : "#{share.round}%", class: "w-9 shrink-0 text-right text-xs text-subdued")

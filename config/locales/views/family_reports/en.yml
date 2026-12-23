@@ -15,3 +15,25 @@ en:
         monthly: Month
         quarterly: Quarter
         ytd: Year
+      categories: By category
+      change: Change
+      gain: Gain
+      more: More
+      normal: Normal for this long
+      normal_so_far: Normal by this day
+      now: Now
+      of_expenses: "%{percent}% of expenses"
+      of_portfolio: "%{percent} of portfolio"
+      per_month: "%{amount} a month"
+      per_year: "%{amount} a year"
+      period_gain: This period
+      portfolio: Portfolio
+      subscriptions: Subscriptions
+      to_normal: "%{amount} to normal"
+      view_aria: View
+      rest:
+        one: "%{count} more"
+        other: "%{count} more"
+      views:
+        list: List
+        map: Map

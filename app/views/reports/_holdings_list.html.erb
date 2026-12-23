@@ -1,0 +1,25 @@
+<%# locals: (holdings:) %>
+<%# The largest positions: what each is worth and has brought, and its share of the portfolio. %>
+<ul class="bg-container-inset rounded-xl p-1">
+  <% holdings.each do |holding| %>
+    <li>
+      <%= link_to holding_path(holding), class: "flex items-center gap-3 p-2 rounded-lg text-sm hover:bg-container-hover focus-ring", data: { turbo_frame: :drawer, turbo_prefetch: false } do %>
+        <% if (logo = holding.security.display_logo_url).present? %>
+          <%= image_tag Setting.transform_brand_fetch_url(logo), class: "w-7 h-7 rounded-full shrink-0", loading: "lazy", alt: "" %>
+        <% else %>
+          <%= render DS::FilledIcon.new(variant: :text, text: holding.ticker, size: "md", rounded: true) %>
+        <% end %>
+        <span class="min-w-0 flex-1">
+          <span class="block font-medium text-primary truncate"><%= holding.name %></span>
+          <span class="block text-xs text-secondary"><%= t("reports.compact.of_portfolio", percent: number_to_percentage(holding.weight || 0, precision: 0)) %></span>
+        </span>
+        <span class="text-right shrink-0 privacy-sensitive">
+          <span class="block font-medium text-primary"><%= format_money(holding.amount_money) %></span>
+          <% if holding.trend %>
+            <span class="block text-xs" style="color: <%= holding.trend.color %>"><%= holding.trend.percent_formatted %></span>
+          <% end %>
+        </span>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

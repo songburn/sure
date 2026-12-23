@@ -32,7 +32,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
   # Reports renders the shared section list with its own endpoint, param and
   # labels, and leaves the collapse control on its default endpoint.
   test "the section list posts to the reports endpoint under the reports keys" do
-    get reports_path
+    get reports_path(period_type: :last_6_months)
 
     assert_response :success
     assert_select "[data-controller~=sortable-list][data-sortable-list-url-value=?][data-sortable-list-param-value=?][aria-label=?]",
@@ -302,23 +302,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       sections.each do |section|
         assert_equal section["data-sortable-list-id"], section["data-section-key"]
       end
-    end
-  end
-
-  test "spending vs normal is a preview section" do
-    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => false))
-    get reports_path
-    assert_select "section[data-section-key='spending_vs_normal']", count: 0
-
-    @user.update!(preferences: @user.preferences.merge("preview_features_enabled" => true))
-    # The treemap only draws spending inside the period, which for the current
-    # month runs up to today; fixture transactions are dated a few days ago, so
-    # on the 1st there would be nothing to draw.
-    create_transaction(date: Date.current, amount: 50, category: categories(:food_and_drink))
-    get reports_path
-    assert_response :ok
-    assert_select "section[data-section-key='spending_vs_normal']" do
-      assert_select "[data-controller='spending-treemap']"
     end
   end
 
@@ -2310,13 +2293,13 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     create_transaction(name: "Move to savings", amount: 2_500, date: BIGGEST_MONTH + 6, kind: "funds_movement")
     create_transaction(name: "Card payoff", amount: 2_600, date: BIGGEST_MONTH + 7, kind: "cc_payment")
 
-    get biggest_expenses_reports_path
+    get printed_biggest_expenses_path
 
     assert_response :ok
     assert_equal [ "Garage invoice", "Rent", "Coffee" ], biggest_expense_names
-    assert_select "[data-section-key=biggest_expenses] tbody tr:first-child", text: /One-time/
-    assert_select "[data-section-key=biggest_expenses] tbody tr:first-child", text: /Big Repairs/
-    assert_select "[data-section-key=biggest_expenses] tbody tr:nth-child(2)", text: /One-time/, count: 0
+    assert_match(/One-time/, biggest_expense_rows.first.text)
+    assert_match(/Big Repairs/, biggest_expense_rows.first.text)
+    assert_no_match(/One-time/, biggest_expense_rows[1].text)
   end
 
   test "biggest expenses leaves out trades" do
@@ -2324,7 +2307,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     create_trade(security, account: accounts(:investment), qty: 100, date: BIGGEST_MONTH + 1, price: 500)
     create_transaction(name: "Rent", amount: 900, date: BIGGEST_MONTH + 1)
 
-    get biggest_expenses_reports_path
+    get printed_biggest_expenses_path
 
     assert_equal [ "Rent" ], biggest_expense_names
   end
@@ -2334,11 +2317,11 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     create_transaction(name: "Rent", amount: 900, date: BIGGEST_MONTH + 1)
 
     @family.update!(investment_contributions_as_spending: true)
-    get biggest_expenses_reports_path
+    get printed_biggest_expenses_path
     assert_equal [ "Brokerage deposit", "Rent" ], biggest_expense_names
 
     @family.update!(investment_contributions_as_spending: false)
-    get biggest_expenses_reports_path
+    get printed_biggest_expenses_path
     assert_equal [ "Rent" ], biggest_expense_names
   end
 
@@ -2351,10 +2334,10 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     create_transaction(name: "Rent", amount: 900, date: BIGGEST_MONTH + 1)
     create_transaction(name: "Refund", amount: -2_000, date: BIGGEST_MONTH + 1)
 
-    get biggest_expenses_reports_path
+    get printed_biggest_expenses_path
 
     assert_equal [ "Imported contribution", "Rent", "Imported loan payment" ], biggest_expense_names
-    assert_select "[data-section-key=biggest_expenses] tbody tr:first-child", text: /\$1,500\.00/
+    assert_match(/\$1,500\.00/, biggest_expense_rows.first.text)
   end
 
   test "biggest expenses ranks a foreign-currency expense by its converted amount" do
@@ -2363,21 +2346,20 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     create_transaction(name: "Rent", amount: 900, date: BIGGEST_MONTH + 1)
     create_transaction(account: eur, name: "Paris hotel", amount: 600, currency: "EUR", date: BIGGEST_MONTH + 2)
 
-    get biggest_expenses_reports_path
+    get printed_biggest_expenses_path
 
     assert_equal [ "Paris hotel", "Rent" ], biggest_expense_names
-    assert_select "[data-section-key=biggest_expenses] tbody tr:first-child", text: /\$1,200\.00/
+    assert_match(/\$1,200\.00/, biggest_expense_rows.first.text)
   end
 
   test "biggest expenses shows as many rows as the user chose" do
     12.times { |i| create_transaction(name: "Expense #{i}", amount: 100 + i, date: BIGGEST_MONTH + 1) }
 
-    get biggest_expenses_reports_path
+    get printed_biggest_expenses_path
     assert_equal 10, biggest_expense_names.size
-    assert_select "[data-section-key=biggest_expenses] summary [aria-pressed=true]", text: "10"
 
     @user.update_columns(preferences: (@user.preferences || {}).merge("reports_biggest_expenses_limit" => 5))
-    get biggest_expenses_reports_path
+    get printed_biggest_expenses_path
     assert_equal (7..11).map { |i| "Expense #{i}" }.reverse, biggest_expense_names
   end
 
@@ -2386,7 +2368,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     create_transaction(name: "Flight", amount: 400, date: BIGGEST_MONTH + 1, tags: [ tag ])
     create_transaction(name: "Rent", amount: 900, date: BIGGEST_MONTH + 1)
 
-    get biggest_expenses_reports_path(filter_tag_ids: [ tag.id ])
+    get printed_biggest_expenses_path(filter_tag_ids: [ tag.id ])
 
     assert_equal [ "Flight" ], biggest_expense_names
   end
@@ -2394,10 +2376,10 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
   test "biggest expenses is hidden when the period has no expenses" do
     create_transaction(name: "Salary", amount: -3_000, date: BIGGEST_MONTH + 1)
 
-    get biggest_expenses_reports_path
+    get printed_biggest_expenses_path
 
     assert_response :ok
-    assert_select "[data-section-key=biggest_expenses]", count: 0
+    assert_empty biggest_expense_rows
   end
 
   test "the printed report lists the biggest expenses" do
@@ -2434,12 +2416,17 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       yield
     end
 
-    def biggest_expenses_reports_path(**params)
-      reports_path(period_type: :custom, start_date: BIGGEST_MONTH, end_date: BIGGEST_MONTH.end_of_month, **params)
+    def printed_biggest_expenses_path(**params)
+      print_reports_path(period_type: :custom, start_date: BIGGEST_MONTH, end_date: BIGGEST_MONTH.end_of_month, **params)
     end
 
     def biggest_expense_names
-      css_select("[data-section-key=biggest_expenses] tbody tr td:first-child a").map { |node| node.text.strip }
+      biggest_expense_rows.map { |row| row.at_css("td:nth-child(2)").children.first.text.strip }
+    end
+
+    def biggest_expense_rows
+      section = css_select("section").find { |node| node.text.include?(I18n.t("reports.print.biggest_expenses.title")) }
+      section ? section.css("tbody tr") : []
     end
 
     def enable_preview!

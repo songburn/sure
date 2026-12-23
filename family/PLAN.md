@@ -364,11 +364,21 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
     the report was built stands at the bottom; no print button on phones;
   - income, expenses and savings in one row, whole amounts, the change beside the heading;
   - the change compares calendar periods, an unfinished one with the same days of the one before;
-  - sections: spending vs normal, breakdown, biggest expenses, trends, net worth. A member who
-    has dragged sections keeps their own order. A single month has no trends section;
+  - sections: by category, trends, net worth, investments. A member who has dragged sections
+    keeps their own order. A single month has no trends section;
   - on phones the breakdown and the months are lists that fit the width; subcategories open on tap;
   - Russian months in the nominative («декабрь 2026»), chart dates in the family's format.
-- Not built yet, to agree with the owner: subscriptions total and trips line.
+- The second round (owner, 2026-12-23):
+  - «Spending vs normal» and the breakdown are one section, «По категориям», with a switch
+    between a map and a list; the choice stays on the device. The map holds main categories
+    only, in their own colours, those under 2.5% in one tile. The normal total stands above it,
+    and the list marks a category that is 15% or more away from normal;
+  - no «Biggest expenses» on the page (the printed report still has them);
+  - net worth only from half a year on, in one row, debts only when there are any;
+  - investments in one row with contributions and withdrawals, then the positions; tax
+    treatment and accounts under «Подробнее»;
+  - below the sections: subscriptions a month and a year, trips and their share of the spending;
+  - no «Preview» badge or dot anywhere in the app.
 
 ### Later (not MVP)
 
@@ -408,6 +418,9 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/portfolios/_holdings.html.erb` | on phones a list instead of the table (feature 6) |
 | `app/views/reports/{index,_summary_dashboard,_breakdown_table,_transactions_breakdown,_trends_insights,_period_picker}.html.erb` | the short header and summary, phone lists, Russian months in the picker (feature 8) |
 | `app/controllers/reports_controller.rb` | the period compared with, month names, no trends for one month, our own body cache version (feature 8) |
+| `app/views/reports/{_net_worth,_investment_performance}.html.erb` | one row of figures instead of cards (feature 8) |
+| `app/components/DS/pill.rb` | `render?`: no «Preview» badge (feature 8) |
+| `test/system/reports_categories_test.rb` | replaces upstream's `reports_spending_vs_normal_test.rb`. The partials `_spending_vs_normal`, `_biggest_expenses*` and `_investment_flows` and the treemap controller stay in place unused, so that merges don't conflict (feature 8) |
 | `app/models/user.rb` | one line: the default order of report sections (feature 8) |
 | `app/javascript/controllers/time_series_chart_controller.js` | axis dates come from the server, in the family's format (feature 8) |
 | `config/locales/views/reports/ru.yml` | three shorter headings in the summary (feature 8) |

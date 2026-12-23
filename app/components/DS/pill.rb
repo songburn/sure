@@ -83,6 +83,12 @@ class DS::Pill < DesignSystemComponent
     @mono = mono
   end
 
+  # The owner of this fork knows which features upstream calls a preview, so their badge and
+  # the dot in the menus say nothing. Here, not at each call: upstream keeps adding them.
+  def render?
+    !marker || [ label, title ].exclude?(I18n.t("shared.preview"))
+  end
+
   def palette
     # Light-mode `text` is mixed 30% with black on top of the 700 stop so
     # the 10–11px uppercase label still reads against the very pale 50

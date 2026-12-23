@@ -1,0 +1,23 @@
+<%# locals: (figures:, testid: nil) %>
+<%# Key figures side by side, three to a row even on a phone. A figure is a hash: `label`,
+    `amount` (Money, shown whole), `color`, and optionally `change`, a percentage set beside the
+    label, with `good` saying which way it is welcome (:up by default). %>
+<%= tag.div class: "grid grid-cols-3 gap-3", data: { testid: testid }.compact do %>
+  <% figures.each do |figure| %>
+    <div class="min-w-0 space-y-1" data-testid="summary-figure">
+      <div class="flex items-baseline gap-1 text-xs @lg:text-sm text-secondary whitespace-nowrap">
+        <h3><%= figure[:label] %></h3>
+        <% if figure[:change]&.finite? && !figure[:change].round.zero? %>
+          <% rose = figure[:change].positive? %>
+          <span class="font-medium privacy-sensitive <%= rose == (figure.fetch(:good, :up) == :up) ? "text-success" : "text-destructive" %>">
+            <%= "+" if rose %><%= figure[:change].round %>%<% if figure[:change_hint] %><span class="sr-only"> <%= figure[:change_hint] %></span><% end %>
+          </span>
+        <% end %>
+      </div>
+      <%# Whole amounts, so that three of them fit across a phone. %>
+      <p class="text-base @lg:text-2xl font-semibold whitespace-nowrap privacy-sensitive <%= figure[:color] || "text-primary" %>">
+        <%= figure[:amount].format(precision: 0) %>
+      </p>
+    </div>
+  <% end %>
+<% end %>

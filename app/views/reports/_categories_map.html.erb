@@ -1,0 +1,44 @@
+<%# locals: (overview:, start_date:, end_date:, filter_tags: []) %>
+<%# Box size is the category's share of the spending. On a phone a box too small for its name
+    has the category's icon instead, the one it has in the list view. %>
+<% tiles = overview.tiles %>
+<% if tiles.empty? %>
+  <p class="text-sm text-secondary py-6 text-center"><%= t("reports.spending_vs_normal.no_spending") %></p>
+<% else %>
+  <ul class="relative h-72 @2xl:h-96" data-testid="categories-map">
+    <% tiles.each do |tile| %>
+      <%
+        rest = tile.item.is_a?(Reports::CategoryOverview::Rest)
+        name = rest ? t("reports.compact.rest", count: tile.item.count) : tile.item[:category_name]
+        total = rest ? tile.item.total : tile.item[:total]
+        color = rest ? "var(--color-gray-500)" : tile.item[:category_color]
+        href = breakdown_transactions_path(tile.item, start_date, end_date, tags: filter_tags) unless rest
+        share = overview.share(total)
+        symbol = rest ? "ellipsis" : tile.item[:category_icon]
+        # Roughly: a phone's map is 320 px wide, a letter of its small text 6.6.
+        fits = symbol.blank? || name.length * 6.6 <= tile.width * 3.2 - 20
+        full_name = "#{name}: #{Money.new(total, Current.family.currency).format(precision: 0)}, #{share.round}%"
+        options = {
+          class: "flex flex-col items-start justify-start h-full w-full overflow-hidden rounded-lg px-2 py-1.5 text-left text-primary focus-ring #{"transition-opacity hover:opacity-80" if href || rest}",
+          style: "background-color: color-mix(in oklab, #{color} 35%, var(--color-container));",
+          title: full_name,
+          aria: { label: full_name }
+        }
+        label = capture do
+          concat tag.span(icon(symbol, size: "sm", color: "current"), class: "shrink-0 @2xl:hidden") unless fits
+          concat tag.span(name, class: class_names("max-w-full shrink-0 truncate font-medium @2xl:text-sm", tile.width < 25 ? "text-xs" : "text-sm", "hidden @2xl:block" => !fits))
+          concat tag.span("#{share.round}%", class: class_names("shrink-0 text-xs text-secondary", "hidden @2xl:block" => tile.height < 18 || tile.width < 12))
+        end
+      %>
+      <li class="absolute p-0.5" style="left: <%= tile.x %>%; top: <%= tile.y %>%; width: <%= tile.width %>%; height: <%= tile.height %>%;">
+        <% if rest %>
+          <%= tag.button label, type: "button", **options, data: { action: "report-view#choose", view: "list" } %>
+        <% elsif href %>
+          <%= link_to label, href, **options, data: { turbo_frame: "_top", turbo_prefetch: false } %>
+        <% else %>
+          <%= tag.div label, **options %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

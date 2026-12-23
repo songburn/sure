@@ -5,7 +5,7 @@ class ReportsController < ApplicationController
 
   # Bump when the body's markup changes, so a deploy never serves the old one.
   # The suffix is the fork's own count, so upstream's next number never meets our markup.
-  REPORT_BODY_CACHE_VERSION = "6-family-1"
+  REPORT_BODY_CACHE_VERSION = "6-family-2"
   # Every parameter the body is built from, as a background rebuild repeats
   # it and as part of the cache key: the period, the tag and entry filters,
   # the breakdown's sort and the trend chart's selection.
@@ -46,6 +46,8 @@ class ReportsController < ApplicationController
     @report_built_at = served.built_at
     @report_stale = served.stale
     @reports_sections = order_reports_sections(@report[:sections])
+    # Outside the kept body: subscriptions and trips are not part of its version.
+    @commitments = Reports::Commitments.new(Current.user, period: @period)
 
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.reports"), nil ] ]
   end
@@ -53,6 +55,7 @@ class ReportsController < ApplicationController
   def print
     # The print view does not render the chart, so skip its bucket queries.
     setup_report_data(show_flash: false, include_trend: false)
+    @biggest_expenses = build_biggest_expenses(Current.user.reports_biggest_expenses_limit)
 
     render layout: "print"
   end
@@ -222,17 +225,11 @@ class ReportsController < ApplicationController
       @transactions = build_transactions_breakdown
       @category_trend = include_trend ? build_category_trend : nil
 
-      @biggest_expenses_limit = Current.user.reports_biggest_expenses_limit
-      @biggest_expenses = build_biggest_expenses(@biggest_expenses_limit)
-
       # Investment metrics
       @investment_metrics = build_investment_metrics
 
       # Spending vs normal (preview): this period against the year before it
       @spending_comparison = build_spending_comparison
-
-      # Investment flows (contributions/withdrawals)
-      @investment_flows = InvestmentFlowStatement.new(Current.family, user: Current.user).period_totals(period: @period)
 
       # Flags for view rendering
       @has_accounts = accessible_accounts.any?
@@ -370,7 +367,7 @@ class ReportsController < ApplicationController
           title: "reports.net_worth.title",
           partial: "reports/net_worth",
           locals: { net_worth_metrics: @net_worth_metrics },
-          visible: accessible_accounts.any?,
+          visible: accessible_accounts.any? && long_enough_for_net_worth?,
           collapsible: true
         },
         {
@@ -383,15 +380,6 @@ class ReportsController < ApplicationController
           collapsible: true
         },
         {
-          key: "spending_vs_normal",
-          title: "reports.spending_vs_normal.title",
-          partial: "reports/spending_vs_normal",
-          locals: { comparison: @spending_comparison, start_date: @start_date, end_date: @end_date },
-          visible: @has_accounts && @spending_comparison.present?,
-          collapsible: true,
-          preview: true
-        },
-        {
           key: "investment_performance",
           title: "reports.investment_performance.title",
           partial: "reports/investment_performance",
@@ -400,18 +388,11 @@ class ReportsController < ApplicationController
           collapsible: true
         },
         {
-          key: "investment_flows",
-          title: "reports.investment_flows.title",
-          partial: "reports/investment_flows",
-          locals: { investment_flows: @investment_flows },
-          visible: @investment_metrics[:has_investments] && (@investment_flows.contributions.amount > 0 || @investment_flows.withdrawals.amount > 0),
-          collapsible: true
-        },
-        {
           key: "transactions_breakdown",
-          title: "reports.transactions_breakdown.title",
-          partial: "reports/transactions_breakdown",
+          title: "reports.compact.categories",
+          partial: "reports/categories",
           locals: {
+            overview: Reports::CategoryOverview.new(groups: @transactions, comparison: @spending_comparison),
             transactions: @transactions,
             period_type: @period_type,
             start_date: @start_date,
@@ -419,16 +400,6 @@ class ReportsController < ApplicationController
             filter_tags: filter_tags
           },
           visible: @has_accounts,
-          collapsible: true
-        },
-        {
-          key: "biggest_expenses",
-          title: "reports.biggest_expenses.title",
-          partial: "reports/biggest_expenses",
-          locals: { expenses: @biggest_expenses },
-          header_partial: "reports/biggest_expenses_limit",
-          header_locals: { limit: @biggest_expenses_limit },
-          visible: @has_accounts && @biggest_expenses.any?,
           collapsible: true
         }
       ]
@@ -517,6 +488,11 @@ class ReportsController < ApplicationController
       else
         Date.current.end_of_month.to_date
       end
+    end
+
+    # Capital moves slowly: over a month or a quarter its section says little.
+    def long_enough_for_net_worth?
+      @period_type.in?(%i[ytd last_6_months last_12_months all_time]) || @start_date + 6.months <= @end_date + 1.day
     end
 
     # What the summary's percentages compare with: the calendar period before this one, and for

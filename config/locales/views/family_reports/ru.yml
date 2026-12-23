@@ -12,3 +12,27 @@ ru:
         monthly: Месяц
         quarterly: Квартал
         ytd: Год
+      categories: По категориям
+      change: Изменение
+      gain: Прибыль
+      more: Подробнее
+      normal: Обычно за такой срок
+      normal_so_far: Обычно к этому дню
+      now: Сейчас
+      of_expenses: "%{percent}% расходов"
+      of_portfolio: "%{percent} портфеля"
+      per_month: "%{amount} в месяц"
+      per_year: "%{amount} в год"
+      period_gain: За период
+      portfolio: Портфель
+      subscriptions: Подписки
+      to_normal: "%{amount} к обычному"
+      view_aria: Вид
+      rest:
+        few: "Ещё %{count}"
+        many: "Ещё %{count}"
+        one: "Ещё %{count}"
+        other: "Ещё %{count}"
+      views:
+        list: Список
+        map: Схема

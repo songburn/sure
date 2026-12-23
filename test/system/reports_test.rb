@@ -20,6 +20,7 @@ class ReportsTest < ApplicationSystemTestCase
   end
 
   test "the arrow keys leave section moves and dialogs alone" do
+    show_list
     find("section[data-sortable-list-id]", match: :first).send_keys(:enter)
     page.send_keys(:arrow_left)
     assert_empty clicked_hotkeys
@@ -37,6 +38,7 @@ class ReportsTest < ApplicationSystemTestCase
   end
 
   test "the arrow keys scroll a focused breakdown table instead of changing the period" do
+    show_list
     find("section[data-section-key='transactions_breakdown'] [role='region']", match: :first).send_keys(:arrow_left)
     assert_empty clicked_hotkeys
 
@@ -81,6 +83,7 @@ class ReportsTest < ApplicationSystemTestCase
   end
 
   test "Enter on a link inside a section follows the link instead of grabbing the section" do
+    show_list
     section = find("section[data-section-key='transactions_breakdown']")
     section.find_link(I18n.t("reports.transactions_breakdown.export.google_sheets")).send_keys(:enter)
 
@@ -89,6 +92,10 @@ class ReportsTest < ApplicationSystemTestCase
   end
 
   test "following a link while a section is held saves its new place first" do
+    # The breakdown comes first by default, and there has to be a section to move it above.
+    users(:family_admin).update_section_preferences("reports", order: %w[investment_performance transactions_breakdown])
+    visit reports_path(period_type: :monthly)
+    show_list
     keys = all("section[data-section-key]").map { |section| section["data-section-key"] }
     moved = "transactions_breakdown"
     above = keys[keys.index(moved) - 1]
@@ -190,6 +197,11 @@ class ReportsTest < ApplicationSystemTestCase
   end
 
   private
+    # The breakdown's table is the second view of its section.
+    def show_list
+      click_button I18n.t("reports.compact.views.list")
+    end
+
     # Records the links the hotkeys click instead of following them. A hotkey
     # clicks synchronously, so the list is complete when the key returns.
     def record_clicked_hotkeys

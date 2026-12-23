@@ -1,0 +1,28 @@
+<%# locals: (commitments:) %>
+<%
+  rows = []
+  if commitments.subscriptions_monthly.positive?
+    rows << { icon: "calendar-sync", name: t("reports.compact.subscriptions"), href: bills_path(view: "all", q: { bill_type: "subscription" }),
+              amount: t("reports.compact.per_month", amount: commitments.subscriptions_monthly.format(precision: 0)),
+              detail: t("reports.compact.per_year", amount: commitments.subscriptions_yearly.format(precision: 0)) }
+  end
+  if commitments.trips_total.positive?
+    rows << { icon: "luggage", name: t("trips.index.title"), href: trips_path,
+              amount: commitments.trips_total.format(precision: 0),
+              detail: t("reports.compact.of_expenses", percent: commitments.trips_share.round) }
+  end
+%>
+<% if rows.any? %>
+  <div class="bg-container rounded-xl shadow-border-xs p-1 mb-6" data-testid="report-commitments">
+    <% rows.each do |row| %>
+      <%= link_to row[:href], class: "flex items-center gap-3 p-3 rounded-lg hover:bg-container-hover focus-ring" do %>
+        <%= icon(row[:icon]) %>
+        <span class="flex-1 min-w-0 text-sm font-medium text-primary truncate"><%= row[:name] %></span>
+        <span class="text-right shrink-0">
+          <span class="block text-sm font-medium text-primary privacy-sensitive"><%= row[:amount] %></span>
+          <span class="block text-xs text-secondary privacy-sensitive"><%= row[:detail] %></span>
+        </span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

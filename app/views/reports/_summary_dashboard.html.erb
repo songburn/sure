@@ -1,30 +1,14 @@
 <%# locals: (metrics:, period_type: nil) %>
 <%
   figures = [
-    { label: t("reports.summary.total_income"), amount: metrics[:current_income], change: metrics[:income_change], good: :up, color: "text-primary" },
-    { label: t("reports.summary.total_expenses"), amount: metrics[:current_expenses], change: metrics[:expense_change], good: :down, color: "text-primary" },
+    { label: t("reports.summary.total_income"), amount: metrics[:current_income], change: metrics[:income_change], change_hint: t("reports.summary.vs_previous") },
+    { label: t("reports.summary.total_expenses"), amount: metrics[:current_expenses], change: metrics[:expense_change], change_hint: t("reports.summary.vs_previous"), good: :down },
     { label: t("reports.summary.net_savings"), amount: metrics[:net_savings], color: metrics[:net_savings] >= 0 ? "text-success" : "text-destructive" }
   ]
 %>
 <div class="space-y-4">
-  <div class="grid grid-cols-3 gap-3 bg-container rounded-xl shadow-border-xs p-4 @lg:p-6" data-testid="report-summary">
-    <% figures.each do |figure| %>
-      <div class="min-w-0 space-y-1" data-testid="summary-figure">
-        <div class="flex items-baseline gap-1 text-xs @lg:text-sm text-secondary whitespace-nowrap">
-          <h3><%= figure[:label] %></h3>
-          <% if figure[:change] && !figure[:change].zero? %>
-            <% rose = figure[:change].positive? %>
-            <span class="font-medium privacy-sensitive <%= rose == (figure[:good] == :up) ? "text-success" : "text-destructive" %>">
-              <%= "+" if rose %><%= figure[:change].round %>%<span class="sr-only"> <%= t("reports.summary.vs_previous") %></span>
-            </span>
-          <% end %>
-        </div>
-        <%# Whole amounts, so that three of them fit across a phone. The sections below are exact. %>
-        <p class="text-base @lg:text-2xl font-semibold whitespace-nowrap privacy-sensitive <%= figure[:color] %>">
-          <%= figure[:amount].format(precision: 0) %>
-        </p>
-      </div>
-    <% end %>
+  <div class="bg-container rounded-xl shadow-border-xs p-4 @lg:p-6">
+    <%= render "reports/figures", figures: figures, testid: "report-summary" %>
   </div>
 
   <%# Budget performance, only for a month with a budget %>

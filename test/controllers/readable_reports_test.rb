@@ -84,6 +84,44 @@ class ReadableReportsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=months-phone] tfoot th", text: I18n.t("reports.compact.average")
   end
 
+  test "net worth waits for half a year or more" do
+    spend 10, Date.current
+    get reports_path
+    assert_select "[data-section-key=net_worth]", count: 0
+
+    get reports_path(period_type: :quarterly)
+    assert_select "[data-section-key=net_worth]", count: 0
+
+    %i[last_6_months last_12_months ytd].each do |type|
+      get reports_path(period_type: type)
+      assert_select "[data-section-key=net_worth]", count: 1
+    end
+
+    get reports_path(period_type: :custom, start_date: "2026-01-01", end_date: "2026-06-30")
+    assert_select "[data-section-key=net_worth]", count: 1
+  end
+
+  test "net worth says nothing of debts when there are none" do
+    spend 10, Date.current
+    get reports_path(period_type: :last_6_months)
+    assert_select "[data-section-key=net_worth]", text: /#{I18n.t("reports.net_worth.total_liabilities")}/, count: 0
+
+    @family.accounts.create!(name: "Card", balance: 500, currency: @family.currency, accountable: CreditCard.new, owner: @user)
+    get reports_path(period_type: :last_6_months)
+    assert_select "[data-section-key=net_worth] [data-testid=summary-figure]", text: /#{I18n.t("reports.net_worth.total_liabilities")}/
+  end
+
+  test "no preview badges, even with preview features on" do
+    @user.update!(preferences: @user.preferences.to_h.merge("preview_features_enabled" => true))
+
+    [ reports_path(period_type: :last_6_months), bills_path, portfolio_path, settings_preferences_path ].each do |path|
+      get path
+      assert_response :success
+      assert_select "main span, nav span", text: /\A\s*#{I18n.t("shared.preview")}\s*\z/, count: 0
+      assert_select "[title=?]", I18n.t("shared.preview"), count: 0
+    end
+  end
+
   test "on a phone a category opens its subcategories, and each row leads to its operations" do
     spend 30, Date.current, @food
     spend 70, Date.current, @cafe
