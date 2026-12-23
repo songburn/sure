@@ -418,6 +418,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | --- | --- |
 | `config/routes.rb` | one line: `resources :quick_entries, only: :create` in `api/v1` (feature 4) |
 | `.github/workflows/family-image.yml` | a new file, but in an upstream folder: GitHub reads workflows only from there |
+| `Dockerfile` | `BUILD_COMMIT_SHA` is set at the end of the last stage, not in `base`: there it changed with every commit and the gems were installed anew each time. On a merge conflict keep it after the last `COPY` |
+| `test/models/background_job_health_test.rb` | one `require`: it leaned on another test file to load the class, which four test jobs keep apart |
 | `app/views/layouts/application.html.erb` | budgets and goals left out of the menus; sticky top bar on phones (feature 1) |
 | `app/views/layouts/shared/_head.html.erb` | no `black-translucent` status bar, which iOS blurs (feature 1) |
 | `app/views/layouts/settings.html.erb` | the same sticky top bar (feature 1) |

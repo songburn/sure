@@ -1,4 +1,5 @@
 require "test_helper"
+require "sidekiq/capsule"
 
 class BackgroundJobHealthTest < ActiveSupport::TestCase
   setup { Rails.cache.delete(BackgroundJobHealth::CACHE_KEY) }

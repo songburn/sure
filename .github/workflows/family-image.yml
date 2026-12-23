@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     env:
       PLAID_CLIENT_ID: foo
       PLAID_SECRET: bar
