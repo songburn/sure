@@ -271,13 +271,9 @@ loaded again. Money Lover is only a source to check against. To do in Sure:
 4. Done by the owner (2026-12-23): a fresh Money Lover export compared with Sure, the missing
    payments added. Money Lover is no longer needed.
 
-Steps 2 and 3 are one command (approved and built 2026-12-22): `family_history:preview` shows every
-change and saves nothing, `family_history:apply` carries it out (`Family::HistoryCorrection`,
-`family/deploy/README.md`, «Correcting the history»). The plan it reads is
-`family/private/history.json`. Rules and bills follow a merged category. Tried on a copy of the
-history: 5,288 operations, none lost or left without a category. The owner ran it on the NAS on
-2026-12-22. Remove the class, the task, its
-texts and tests once the owner has looked through the result.
+Steps 2 and 3 were one command, run by the owner on the NAS on 2026-12-22 with the plan in
+`family/private/history.json`. The owner looked through the trips and categories on 2026-12-23, and
+the command was removed; its code is in `30d9fec8b`.
 
 Not needed any more: a Money Lover preset for the CSV import.
 
@@ -335,6 +331,8 @@ copies of categories.
 - Opened from Reports. Parts of a split operation start with its tags, so a trip is not lost.
 - Not built: a trip budget, a map, separate travel categories.
 - Past trips are restored in place, see feature 9.
+- Everywhere tags are listed, trips come first, the latest on top (owner, 2026-12-23): the scope
+  `Tag.alphabetically`. The trips page is sorted by date too.
 
 ### 6. Investments
 
@@ -459,6 +457,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `config/routes.rb` | `resources :trips` with its collection (feature 7) |
 | `db/schema.rb` | the `trips` table and the schema version, from the fork's own migration; on a merge conflict keep upstream's version line if it is later (feature 7) |
 | `app/models/family.rb` | one line: `has_many :trips` (feature 7) |
+| `app/models/tag.rb` | the order of tags: trips first, the latest on top (feature 7) |
 | `app/controllers/transactions_controller.rb` | two lines: the trip's currency in a new form, the trip's tag on a new operation (feature 7) |
 | `app/views/reports/index.html.erb` | the links to trips and, on phones, to the portfolio beside the print button (features 7, 6) |
 | `app/views/portfolios/_holdings.html.erb` | on phones a list instead of the table (feature 6) |

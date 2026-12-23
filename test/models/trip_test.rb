@@ -84,6 +84,16 @@ class TripTest < ActiveSupport::TestCase
     assert Entry.exists?(entry.id)
   end
 
+  test "in lists of tags trips come first, the latest on top" do
+    old = @family.trips.create!(name: "April", starts_on: 90.days.ago.to_date, ends_on: 85.days.ago.to_date)
+    older = @family.trips.create!(name: "Zoo", starts_on: 200.days.ago.to_date, ends_on: 199.days.ago.to_date)
+
+    names = @family.tags.alphabetically.pluck(:name)
+
+    assert_equal [ @trip, old, older ].map(&:name), names.first(3)
+    assert_equal [ "Emergency fund", "Test", "Trips" ], names.drop(3)
+  end
+
   test "days passed" do
     assert_equal 4, @trip.days_passed
     assert_equal 0, Trip.new(starts_on: Date.tomorrow, ends_on: 5.days.from_now.to_date).days_passed

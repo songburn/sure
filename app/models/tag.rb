@@ -20,7 +20,10 @@ class Tag < ApplicationRecord
   validates :name, exclusion: { in: [ UNTAGGED_FILTER_VALUE ] }
   validates :color, format: { with: /\A#[0-9A-Fa-f]{6}\z/ }, allow_nil: true
 
-  scope :alphabetically, -> { order(:name, :id) }
+  # Trips come first, the latest on top: their names say nothing about when they were.
+  scope :alphabetically, -> {
+    order(Arel.sql("(SELECT trips.starts_on FROM trips WHERE trips.tag_id = tags.id) DESC NULLS LAST"), :name, :id)
+  }
 
   class << self
     def untagged

@@ -20,6 +20,16 @@ class TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", trips_path
   end
 
+  test "the latest trip is on top of the list" do
+    old = @family.trips.create!(name: "April", starts_on: 90.days.ago.to_date, ends_on: 85.days.ago.to_date)
+    later = @family.trips.create!(name: "Spain", starts_on: 30.days.from_now.to_date, ends_on: 35.days.from_now.to_date)
+
+    get trips_url
+
+    links = css_select("a[href^='/trips/']").map { |link| link["href"] } - [ new_trip_path ]
+    assert_equal [ later, @trip, old ].map { |trip| trip_path(trip) }, links
+  end
+
   test "an empty list offers to add a trip" do
     @trip.destroy_with_tag!
 
