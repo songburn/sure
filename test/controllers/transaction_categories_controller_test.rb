@@ -62,6 +62,16 @@ class TransactionCategoriesControllerTest < ActionDispatch::IntegrationTest
     assert_match %r{/rules/new\?[^"]*name=AMZN\+Mktp\+UK}, response.body
   end
 
+  test "the offered rule looks for the shop, not for the terminal's whole text" do
+    @entry.update!(name: "Zabka Z6845 k.2")
+
+    patch transaction_category_url(@entry),
+      params: { entry: { entryable_type: "Transaction", entryable_attributes: { id: @transaction.id, category_id: categories(:income).id } } },
+      as: :turbo_stream
+
+    assert_match %r{/rules/new\?[^"]*name=Zabka[&"]}, response.body
+  end
+
   test "does not offer a rule prompt when an existing rule already covers this transaction" do
     category = categories(:income)
     @entry.update!(name: "AMZN Mktp UK")

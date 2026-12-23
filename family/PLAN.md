@@ -197,7 +197,8 @@ Each entry: what to reuse, what to build, open points.
   short merchant words, 11 rules in `family/private/sure-rules.csv` (source
   `category_rules.json`). They start on 2026-12-22, so the history stays as it is. A category
   set by hand is locked and rules leave it alone.
-- Not done: the shortened substring in the «create a rule?» prompt.
+- The «create a rule?» prompt offers the shop's name without the number, company form and amount
+  that terminals add (`Rule::ShortName`, 2026-12-23).
 
 ### 4. Apple Shortcuts endpoint
 
@@ -267,8 +268,8 @@ loaded again. Money Lover is only a source to check against. To do in Sure:
    tickets and lodging paid in advance.
 3. Move operations from the old categories to the agreed ones and remove the emptied ones, with the
    exceptions in the complaints below. Investments are left for feature 6.
-4. Compare a fresh Money Lover export with Sure once, to find payments recorded only there since
-   the trial import, and add them. After that the owner can stop recording in both apps.
+4. Done by the owner (2026-12-23): a fresh Money Lover export compared with Sure, the missing
+   payments added. Money Lover is no longer needed.
 
 Steps 2 and 3 are one command (approved and built 2026-12-22): `family_history:preview` shows every
 change and saves nothing, `family_history:apply` carries it out (`Family::HistoryCorrection`,
@@ -432,6 +433,9 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `.github/workflows/family-image.yml` | a new file, but in an upstream folder: GitHub reads workflows only from there |
 | `Dockerfile` | `BUILD_COMMIT_SHA` is set at the end of the last stage, not in `base`: there it changed with every commit and the gems were installed anew each time. On a merge conflict keep it after the last `COPY` |
 | `test/models/background_job_health_test.rb` | one `require`: it leaned on another test file to load the class, which four test jobs keep apart |
+| `app/javascript/application.js` | free text typed into a combobox survives closing it before the server answers (complaints) |
+| `app/controllers/pages_controller.rb` | two labels of the cash flow chart were in English (feature 8) |
+| `app/views/rules/_category_rule_cta.html.erb`, `test/controllers/transaction_categories_controller_test.rb` | the offered rule takes the shop's short name (feature 3) |
 | `app/views/layouts/application.html.erb` | budgets and goals left out of the menus; sticky top bar on phones (feature 1) |
 | `app/views/layouts/shared/_head.html.erb` | no `black-translucent` status bar, which iOS blurs (feature 1) |
 | `app/controllers/{insights,pages}_controller.rb`, `app/models/assistant.rb`, `app/views/settings/{preferences,ai_prompts}/show.html.erb`, `app/views/layouts/application.html.erb` | insights taken out (notifications) |
@@ -510,7 +514,11 @@ Collected 2026-12-22; the owner wants the other features first.
   and the words added to `data-filter-name` in the pickers. The old Money Lover names can fill it.
   Until then a longer name does the job («Услуги: парикмахерская, ногти»).
 - Tags: not happy with them as they are; ask what exactly before designing.
-- A name has to be typed for every operation entered by hand: make it optional.
+- Entering an operation on a phone (owner, 2026-12-23: impossible, to be reworked as a whole):
+  - the name was erased when «OK» was tapped before the suggestions had arrived, on a slow network
+    nearly always. Fixed the same day in `app/javascript/application.js`;
+  - the name has to be typed for every operation: make it optional;
+  - a new form for phones: scope proposed, waiting for the owner.
 - The operation window (the sheet that opens from the bottom on a tap) was overloaded. Shortened
   2026-12-23, scope from the owner: name, date, type, amount and category in sight, everything else
   under one «Ещё», «Удалить» at the bottom.
