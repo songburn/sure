@@ -54,7 +54,8 @@ class Category < ApplicationRecord
   scope :incomes, -> { all }
   scope :expenses, -> { all }
 
-  COLORS = ThemeColor::PALETTE.keys.freeze
+  # What a new category gets until a color is picked: the bright row of the palette.
+  COLORS = ThemeColor::PALETTE.keys.first(10).freeze
 
   UNCATEGORIZED_COLOR = "#737373"
   OTHER_INVESTMENTS_COLOR = "#e99537"

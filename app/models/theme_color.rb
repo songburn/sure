@@ -3,14 +3,14 @@
 class ThemeColor
   # The pickable colours: the stored hex, which is the light theme's shade, and
   # its counterpart for the dark theme. Rows of ten by hue: bright, deep, darkest
-  # (palest in the dark theme), then muted ones and greys.
+  # (lightest in the dark theme), then muted ones and greys.
   PALETTE = {
     "#cc0021" => "#ff6661", "#a74d03" => "#f47301", "#886005" => "#c99005", "#557100" => "#7fa705", "#05773b" => "#01b05a",
     "#047473" => "#01aaa7", "#056ca6" => "#09a0f2", "#4f4bfa" => "#8192ff", "#942ce1" => "#bc7cfd", "#c3027b" => "#f565ad",
-    "#a00218" => "#ffada5", "#843b01" => "#ffb083", "#6b4a00" => "#f2b84b", "#425802" => "#aacf64", "#015d2d" => "#6fd68f",
-    "#025a59" => "#11d6d3", "#005484" => "#83c9ff", "#3e2add" => "#b1bfff", "#7703bc" => "#d6b3ff", "#990060" => "#ffa8ce",
-    "#79010f" => "#fededb", "#622b01" => "#fedfce", "#4f3602" => "#ffe1af", "#2f4001" => "#d1f09e", "#02441f" => "#a9f7bd",
-    "#024241" => "#7ef8f4", "#013e62" => "#cde9ff", "#2c2995" => "#dee5ff", "#561685" => "#ede0ff", "#730247" => "#ffdcea",
+    "#a00218" => "#fe9e96", "#843b01" => "#ffa16a", "#6b4a00" => "#ebad2e", "#425802" => "#9fc550", "#015d2d" => "#5dcd82",
+    "#025a59" => "#04cbc8", "#005484" => "#6cc0ff", "#3e2add" => "#a6b5fe", "#7703bc" => "#cfa7fe", "#990060" => "#ff98c6",
+    "#79010f" => "#ffc3bd", "#622b01" => "#fec5a6", "#4f3602" => "#ffc865", "#2f4001" => "#b4e057", "#02441f" => "#65e991",
+    "#024241" => "#0ee6e3", "#013e62" => "#a5d7fe", "#2c2995" => "#c5d0fe", "#561685" => "#e0c7fe", "#730247" => "#fec0da",
     "#855553" => "#d19f9c", "#80593f" => "#cba388", "#6a6235" => "#b3ac80", "#446a4c" => "#8eb495", "#2e6977" => "#7db3c1",
     "#506187" => "#99abd2", "#775779" => "#c1a1c3", "#686868" => "#9a9a9a", "#505050" => "#c2c2c2", "#3b3b3b" => "#e5e5e5"
   }.freeze
@@ -28,12 +28,17 @@ class ThemeColor
 
   SEARCH_STEPS = 12
 
+  CSS_CACHE = Concurrent::Map.new
+  private_constant :CSS_CACHE
+
   class << self
     # The CSS value to use wherever the colour is displayed. The browser takes
     # the side of the active theme, so cached markup suits both.
     def css(hex)
-      color = new(hex)
-      "light-dark(#{color.light}, #{color.dark})"
+      CSS_CACHE.compute_if_absent(hex) do
+        color = new(hex)
+        "light-dark(#{color.light}, #{color.dark})"
+      end
     end
 
     def contrast(rgb, surface)

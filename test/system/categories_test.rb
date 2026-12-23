@@ -94,7 +94,7 @@ class CategoriesTest < ApplicationSystemTestCase
     click_button "Create Category"
 
     assert_text "Colorful"
-    assert_equal Category::COLORS[35], @user.family.categories.find_by!(name: "Colorful").color
+    assert_equal ThemeColor::PALETTE.keys[35], @user.family.categories.find_by!(name: "Colorful").color
   end
 
   test "reopening the icon picker clears the previous search" do
