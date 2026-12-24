@@ -5,7 +5,8 @@
 <% category = bills_series_category(series) %>
 <% privacy = class_names("privacy-sensitive", privacy_open_for_series(series)) %>
 <%= link_to to_check ? recurring_occurrence_path(occurrence) : bill_path(series, **(occurrence ? { display: "drawer", occurrence: occurrence.id } : {})),
-      class: "flex items-center gap-3 p-3 @2xl:gap-4 @2xl:p-4 text-sm hover:bg-container-hover first:rounded-t-lg last:rounded-b-lg focus-ring",
+      id: (dom_id(occurrence, :payment) if occurrence),
+      class: "group/payment flex items-center gap-3 p-3 @2xl:gap-4 @2xl:p-4 text-sm hover:bg-container-hover first:rounded-t-lg last:rounded-b-lg focus-ring",
       data: { turbo_frame: "drawer", turbo_prefetch: false, testid: "payment-row" } do %>
   <span class="shrink-0 @2xl:hidden">
     <%= render DS::FilledIcon.new(icon: category.lucide_icon.presence || "receipt", hex_color: category.theme_color, size: "lg", rounded: true) %>
@@ -14,8 +15,10 @@
   <span class="min-w-0 flex-1">
     <span class="block font-medium text-primary truncate"><%= series.display_name %></span>
     <% if line.present? %>
-      <span class="<%= class_names("block text-xs truncate", tone) %>"><%= line %></span>
+      <span class="<%= class_names("block text-xs truncate group-data-paid/payment:hidden", tone) %>"><%= line %></span>
     <% end %>
+    <%# Marked paid by instant_saves.js, until the list comes back from the server. %>
+    <span class="hidden group-data-paid/payment:block text-xs text-success truncate"><%= t("bills.paid_label") %></span>
   </span>
 
   <span class="hidden @2xl:flex w-1/3 min-w-0">

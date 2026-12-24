@@ -331,6 +331,8 @@ class PhoneEntryTest < ApplicationSystemTestCase
     def save
       find("[form='phone_entry_form']").click
       assert_no_selector "#phone_entry_form"
+      # In the list at once, on the server a moment later.
+      assert_no_selector "[data-pending-entry]"
     end
 
     def newest = @account.entries.order(:created_at).last

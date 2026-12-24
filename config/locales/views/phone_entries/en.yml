@@ -5,6 +5,11 @@ en:
     more: More
     name: Name, optional
     other_day: Another day
+    pending:
+      discard: Discard
+      discard_body: It has not been saved yet and will be lost.
+      discard_title: Discard the operation?
+      unsaved: Not saved
     submit: Add
     today: Today
     unnamed:

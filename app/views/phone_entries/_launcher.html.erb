@@ -1,7 +1,7 @@
 <%# locals: (entry:) %>
 <%# The «+» over the list, with the form ready beside it. The link still works without JavaScript.
     The box is as high as the button, which would otherwise cover the end of the list. It gives way to the bar of selected operations. %>
-<div class="h-18" data-controller="phone-entry-launcher">
+<%= tag.div class: "h-18", data: { controller: "phone-entry-launcher", **pending_entries_data(entry) } do %>
   <%= render "shared/floating_add",
         href: new_transaction_path,
         label: t("transactions.new.new_transaction"),
@@ -10,4 +10,5 @@
   <template data-phone-entry-launcher-target="template">
     <%= render "phone_entries/dialog", entry: entry %>
   </template>
-</div>
+  <%= render "phone_entries/pending" %>
+<% end %>

@@ -7,15 +7,20 @@
 // Page visits are left alone: Turbo reloads the page, which shows what is wrong.
 
 const TAP_TO_REQUEST_MS = 1000;
-const SIGN_IN_PATH = "/sessions/new";
+export const SIGN_IN_PATH = "/sessions/new";
 const PROBE_TIMEOUT_MS = 3000;
+export const ANSWER_TIMEOUT_MS = 15000;
+// Turbo waits for ever. Only quick requests get a limit: an import may take longer.
+const QUICK =
+  'turbo-frame#drawer, #drawer form[data-controller~="auto-submit-form"], turbo-frame#category_dropdown form';
 
 let lastClick = Number.NEGATIVE_INFINITY;
 const submitters = new WeakMap();
 const tappedFrames = new WeakSet();
 
-// Forms and frames the server has not answered yet, with the reason. The fields
-// of an operation are forms of their own: saving one leaves the others unsaved.
+// What the server has not taken yet, with the reason: forms, frames, and saves sent without Turbo
+// (instant_saves.js), which are objects that can `retry`. The fields of an operation are forms of
+// their own: saving one leaves the others unsaved.
 const failed = new Map();
 let retrying = null;
 
@@ -32,7 +37,14 @@ document.addEventListener(
   { capture: true },
 );
 
-document.addEventListener("turbo:before-fetch-request", ({ target }) => {
+document.addEventListener("turbo:before-fetch-request", (event) => {
+  const { target, detail } = event;
+  if (target.matches(QUICK) && AbortSignal.any) {
+    detail.fetchOptions.signal = AbortSignal.any([
+      detail.fetchOptions.signal,
+      AbortSignal.timeout(ANSWER_TIMEOUT_MS),
+    ]);
+  }
   if (target.localName !== "turbo-frame") return;
 
   if (performance.now() - lastClick < TAP_TO_REQUEST_MS) {
@@ -46,14 +58,24 @@ document.addEventListener("turbo:submit-start", ({ target, detail }) => {
   submitters.set(target, {
     submitter: detail.formSubmission.submitter,
     saves: !detail.formSubmission.isSafe,
+    // Turbo makes such a form for a link with a method and removes it afterwards.
+    ofLink: target.hidden && target.parentElement === document.body,
   });
 });
 
-document.addEventListener("turbo:fetch-request-error", async ({ target }) => {
-  if (!isForm(target) && !isTappedFrame(target)) return;
+document.addEventListener(
+  "turbo:fetch-request-error",
+  async ({ target, detail }) => {
+    if (!isForm(target) && !isTappedFrame(target)) return;
 
-  fail(target, (await signedOut()) ? "signedOut" : "offline");
-});
+    fail(target, await reasonOf(detail.error));
+  },
+);
+
+export async function reasonOf(error) {
+  if (error.name === "TimeoutError") return "timeout";
+  return (await signedOut()) ? "signedOut" : "offline";
+}
 
 // Handled here, an error leaves the form or the frame as it was.
 document.addEventListener("turbo:before-fetch-response", (event) => {
@@ -83,23 +105,42 @@ document.addEventListener("turbo:submit-end", ({ target, detail }) => {
   if (target !== retrying) return;
 
   retrying = null;
+  if (submitters.get(target)?.ofLink) target.remove();
   if (detail.success) setTimeout(retryNext);
 });
 
-function retryNext() {
-  const [form] = unsavedForms();
-  if (!form) return showFailed();
+async function retryNext() {
+  const [next] = unsaved();
+  if (!next) return showFailed();
 
-  retrying = form;
-  const { submitter } = submitters.get(form);
-  form.requestSubmit(submitter?.isConnected ? submitter : null);
+  if (!isForm(next)) {
+    failed.delete(next);
+    if (await next.retry()) retryNext();
+    return;
+  }
+
+  retrying = next;
+  const { submitter } = submitters.get(next);
+  if (!next.isConnected) document.body.append(next);
+  next.requestSubmit(submitter?.isConnected ? submitter : null);
 }
 
-function unsavedForms() {
+function unsaved() {
   for (const target of failed.keys()) {
-    if (!target.isConnected) failed.delete(target);
+    const gone = target instanceof Element && !target.isConnected;
+    if (gone && !submitters.get(target)?.ofLink) failed.delete(target);
   }
-  return [...failed.keys()].filter(isForm);
+  return [...failed.keys()].filter((target) => target.retry || isForm(target));
+}
+
+// `message` is what the server itself has to say about it.
+export function reportUnsaved(save, reason, message) {
+  save.message = message;
+  fail(save, reason);
+}
+
+export function forgetUnsaved(save) {
+  if (failed.delete(save)) showFailed();
 }
 
 function fail(target, reason) {
@@ -130,10 +171,10 @@ function hide() {
   document.getElementById("connection-error-toast")?.remove();
 }
 
-// The latest unsaved form, or else the latest frame that did not open.
+// The latest unsaved change, or else the latest frame that did not open.
 function showFailed() {
   hide();
-  const target = unsavedForms().at(-1) ?? [...failed.keys()].at(-1);
+  const target = unsaved().at(-1) ?? [...failed.keys()].at(-1);
   const template = document.getElementById("connection-error");
   if (!target || !template) return;
 
@@ -141,20 +182,38 @@ function showFailed() {
   const toast = template.content.firstElementChild.cloneNode(true);
   toast.id = "connection-error-toast";
 
-  const key = `${submitters.get(target)?.saves ? "unsaved" : "unopened"}-${reason}`;
+  const saves = target.retry || submitters.get(target)?.saves;
+  const key = `${saves ? "unsaved" : "unopened"}-${reason}`;
   for (const message of toast.querySelectorAll("[data-connection-error]")) {
     message.hidden = message.dataset.connectionError !== key;
+  }
+  if (reason === "refused") {
+    toast.querySelector(`[data-connection-error="${key}"]`).textContent =
+      target.message;
   }
 
   const retry = toast.querySelector("[data-connection-retry]");
   const signIn = toast.querySelector("[data-connection-sign-in]");
-  retry.hidden = reason === "signedOut" || !isForm(target);
+  retry.hidden =
+    ["signedOut", "refused"].includes(reason) ||
+    !(target.retry || isForm(target));
   signIn.hidden = reason !== "signedOut";
 
   // Gone from the dialog by the time the click gets there, the toast would pass
   // for a click outside, which closes the dialog.
   toast.addEventListener("click", (event) => event.stopPropagation());
   signIn.addEventListener("click", () => window.location.reload());
+  // A form in sight still shows what was typed. Of the rest nothing is left on the screen, so the
+  // message closed means it is given up, and trying another change again must not bring it along.
+  toast
+    .querySelector("[data-connection-close]")
+    .addEventListener("click", () => {
+      for (const change of unsaved()) {
+        const inSight = isForm(change) && change.getClientRects().length > 0;
+        if (!inSight) failed.delete(change);
+      }
+    });
+  if (reason === "refused") failed.delete(target);
   retry.addEventListener("click", () => {
     hide();
     retryNext();

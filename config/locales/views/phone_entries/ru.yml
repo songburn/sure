@@ -5,6 +5,11 @@ ru:
     more: Ещё
     name: Название, необязательно
     other_day: Другой день
+    pending:
+      discard: Удалить
+      discard_body: Она ещё не сохранена и пропадёт.
+      discard_title: Удалить операцию?
+      unsaved: Не сохранено
     submit: Добавить
     today: Сегодня
     unnamed:

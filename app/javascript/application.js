@@ -3,7 +3,11 @@ import "@hotwired/turbo-rails";
 import "controllers";
 import HwComboboxController from "controllers/hw_combobox_controller";
 import "utils/tap_feedback";
+import "utils/opening_window";
 import "utils/connection_errors";
+import "utils/instant_saves";
+import "utils/instant_category";
+import "utils/pending_entries";
 
 // Fix hotwire_combobox race condition: when typing quickly, a slow response for
 // an early query (e.g. "A") can overwrite the correct results for the final query

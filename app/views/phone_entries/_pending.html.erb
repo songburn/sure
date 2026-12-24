@@ -1,0 +1,32 @@
+<%# What pending_entries.js draws a new operation from until the server has it: a row like those of
+    `transactions/_transaction`, and a day of its own for when the list has none of that date. %>
+<template data-pending-template="row">
+  <div class="group/pending overflow-clip" data-testid="pending-entry">
+    <div class="flex items-center gap-3 p-3 text-primary text-sm font-medium motion-safe:transition-opacity motion-safe:duration-200 group-data-[state=saving]/pending:opacity-50">
+      <div class="shrink-0" data-pending-icon>
+        <%= render "categories/badge_mobile", category: nil %>
+      </div>
+
+      <div class="grow min-w-0 space-y-0.5">
+        <p class="truncate" data-pending-name></p>
+        <p class="truncate text-secondary text-xs font-normal group-data-[state=failed]/pending:hidden" data-pending-category></p>
+        <p class="hidden text-destructive text-xs font-normal group-data-[state=failed]/pending:block" role="status" data-pending-message><%= t("phone_entries.pending.unsaved") %></p>
+      </div>
+
+      <p class="shrink-0 privacy-sensitive" data-pending-amount></p>
+    </div>
+
+    <div class="hidden group-data-[state=failed]/pending:flex justify-end gap-2 px-3 pb-3">
+      <%= render DS::Button.new(text: t("phone_entries.pending.discard"), variant: :ghost, size: :sm, data: { pending_discard: true }) %>
+      <%= render DS::Button.new(text: t("layouts.shared.connection_error.retry"), variant: :secondary, size: :sm, data: { pending_retry: true }) %>
+      <%= render DS::Button.new(text: t("layouts.shared.connection_error.sign_in"), variant: :secondary, size: :sm, data: { pending_sign_in: true }) %>
+    </div>
+  </div>
+</template>
+
+<template data-pending-template="tray">
+  <div class="bg-surface-inset rounded-xl p-1 w-full mb-3">
+    <p class="py-2 px-4 font-medium text-xs text-secondary uppercase" data-pending-day></p>
+    <div class="bg-container shadow-border-xs rounded-lg"></div>
+  </div>
+</template>

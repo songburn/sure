@@ -458,7 +458,8 @@
             href: entry_path(@entry),
             method: :delete,
             confirm: CustomConfirm.for_resource_deletion("transaction"),
-            frame: "_top"
+            frame: "_top",
+            data: { instant_save: "deleted", instant_row: dom_id(@entry) }
           ) %>
     </div>
   <% end %>

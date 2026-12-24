@@ -436,6 +436,18 @@ class RecurringOccurrencesControllerTest < ActionDispatch::IntegrationTest
     assert_match old.name, response.body, "a search must be able to reach it"
   end
 
+  test "mark_paid sent again, after an answer that got lost, changes nothing" do
+    instant = { "X-Instant-Save" => "1" }
+    post mark_paid_recurring_occurrence_url(@occurrence), headers: instant
+    assert_response :no_content
+
+    assert_no_difference -> { @occurrence.allocations.count } do
+      post mark_paid_recurring_occurrence_url(@occurrence), headers: instant
+    end
+    assert_response :no_content
+    assert_predicate @occurrence.reload, :paid?
+  end
+
   test "mark_paid settles the occurrence" do
     post mark_paid_recurring_occurrence_url(@occurrence)
 

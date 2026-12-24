@@ -277,7 +277,8 @@
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <%= render DS::Link.new(text: t(".mark_paid"), variant: "secondary",
-                    href: mark_paid_recurring_occurrence_path(@occurrence), method: :post) %>
+                    href: mark_paid_recurring_occurrence_path(@occurrence), method: :post,
+                    data: { instant_save: "paid", instant_row: dom_id(@occurrence, :payment) }) %>
               <p class="text-xs text-secondary pt-1"><%= t(".mark_paid_hint") %></p>
             </div>
 

@@ -1,6 +1,7 @@
 class TransactionsController < ApplicationController
   include EntryableResource
   include FilterClearable
+  include InstantSaves
   include PhoneEntryForm
   include TransactionFilterParams
 

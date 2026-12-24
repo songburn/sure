@@ -1,31 +1,25 @@
 require "application_system_test_case"
+require "support/phone_browser"
 
 class TapFeedbackTest < ApplicationSystemTestCase
-  IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1".freeze
+  include PhoneBrowser
 
   setup do
-    skip "needs Chrome DevTools" unless page.driver.browser.respond_to?(:execute_cdp)
+    skip "needs Chrome DevTools" unless devtools?
 
     @user = users(:family_admin)
     @user.update!(locale: "en")
     @entry = accounts(:depository).entries.create!(name: "Cafe on the corner", date: Date.current, amount: 5, currency: "USD",
       entryable: Transaction.new(category: categories(:food_and_drink)))
 
-    cdp "Network.enable"
-    cdp "Network.setBypassServiceWorker", bypass: true
-    cdp "Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+    start_phone
     sign_in @user
     visit transactions_path
     assert_text @entry.name
   end
 
   teardown do
-    if page.driver.browser.respond_to?(:execute_cdp)
-      online
-      cdp "Emulation.clearDeviceMetricsOverride"
-      cdp "Network.setUserAgentOverride", userAgent: ""
-      cdp "Network.setBypassServiceWorker", bypass: false
-    end
+    stop_phone if devtools?
   end
 
   test "the tapped tab is the current one before the page arrives" do
@@ -110,24 +104,6 @@ class TapFeedbackTest < ApplicationSystemTestCase
     assert_no_text "Not saved"
   end
 
-  test "a new operation tried again is recorded once" do
-    @user.update!(default_account: accounts(:depository))
-    cdp "Network.setUserAgentOverride", userAgent: IPHONE
-    visit transactions_path
-    find("[data-testid='phone-entry']").click
-    assert_selector "dialog[open]"
-    page.send_keys "48.5"
-    offline
-    find("dialog[open] button[type=submit]").click
-    assert_text "Not saved: no connection to the server."
-
-    assert_difference -> { Entry.where(amount: 48.5).count }, 1 do
-      online
-      click_on "Try again"
-      assert_no_selector "dialog[open]"
-    end
-  end
-
   test "an error of the server leaves the form with what was typed" do
     click_on @entry.name
     assert_selector "dialog[open]"
@@ -180,8 +156,6 @@ class TapFeedbackTest < ApplicationSystemTestCase
   end
 
   private
-    def cdp(command, **params) = page.driver.browser.execute_cdp(command, **params)
-
     def bottom_bar = find("nav[data-viewport-target='bottomNav']")
 
     def current_tab
@@ -201,36 +175,11 @@ class TapFeedbackTest < ApplicationSystemTestCase
       JS
     end
 
-    def offline = cdp("Network.emulateNetworkConditions", offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1)
-
-    def online = cdp("Network.emulateNetworkConditions", offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1)
-
-    def hold_requests
-      page.execute_script(<<~JS)
-        window.held = [];
-        window.holdRequest = (event) => { event.preventDefault(); window.held.push(event.detail.resume); };
-        document.addEventListener("turbo:before-fetch-request", window.holdRequest);
-      JS
-    end
-
-    def release_requests
-      page.execute_script(<<~JS)
-        document.removeEventListener("turbo:before-fetch-request", window.holdRequest);
-        window.held.forEach((resume) => resume());
-      JS
-    end
-
     def answer_with(response)
       page.execute_script(<<~JS)
         document.addEventListener("turbo:before-fetch-request", (event) => {
           event.detail.fetchRequest = { response: Promise.resolve(#{response}) };
         });
       JS
-    end
-
-    def assert_eventually(timeout: 5)
-      deadline = Time.current + timeout
-      sleep 0.05 until yield || Time.current > deadline
-      assert yield
     end
 end

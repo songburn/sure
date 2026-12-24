@@ -8,9 +8,10 @@
     </div>
 
     <div class="grow min-w-0 space-y-3">
-      <% %w[unsaved unopened].product(%w[offline serverError signedOut]).each do |what, reason| %>
+      <% %w[unsaved unopened].product(%w[offline timeout serverError signedOut]).each do |what, reason| %>
         <p class="text-primary text-sm font-medium" data-connection-error="<%= "#{what}-#{reason}" %>" hidden><%= t(".#{what}_#{reason.underscore}") %></p>
       <% end %>
+      <p class="text-primary text-sm font-medium" data-connection-error="unsaved-refused" hidden></p>
 
       <div class="not-has-[button:not([hidden])]:hidden">
         <%= render DS::Button.new(text: t(".retry"), variant: :secondary, size: :sm, type: "button", data: { connection_retry: true }) %>
@@ -18,6 +19,6 @@
       </div>
     </div>
 
-    <%= icon "x", as_button: true, size: "sm", title: t("ds.dialog.close"), aria_label: t("ds.dialog.close"), class: "-mt-1 -mr-2", data: { action: "element-removal#remove" } %>
+    <%= icon "x", as_button: true, size: "sm", title: t("ds.dialog.close"), aria_label: t("ds.dialog.close"), class: "-mt-1 -mr-2", data: { action: "element-removal#remove", connection_close: true } %>
   </div>
 </template>

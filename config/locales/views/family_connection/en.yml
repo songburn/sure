@@ -7,7 +7,9 @@ en:
         sign_in: Sign in
         unopened_offline: "Couldn't open it: no connection to the server."
         unopened_server_error: "Couldn't open it: the server answered with an error."
+        unopened_timeout: "Couldn't open it: the server is not answering."
         unopened_signed_out: Your sign-in has expired. Sign in again to go on.
         unsaved_offline: "Not saved: no connection to the server."
         unsaved_server_error: "Not saved: the server answered with an error."
+        unsaved_timeout: The server is not answering. The change may not have been saved.
         unsaved_signed_out: "Not saved: your sign-in has expired. Sign in and repeat the change."
