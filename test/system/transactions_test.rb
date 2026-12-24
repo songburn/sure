@@ -122,15 +122,13 @@ class TransactionsTest < ApplicationSystemTestCase
 
     assert_text "No entries found"
 
-    # Remove all filters by clicking their X buttons
-    # Get all the filter buttons at once to avoid stale elements
-    filter_count = page.all("ul#transaction-search-filters li button").count
-
-    # Click each one with a small delay to let Turbo update
-    filter_count.times do
-      page.all("ul#transaction-search-filters li button").first.click
-      sleep 0.1
+    # Remove all filters by clicking their X buttons, each once the one before it is gone
+    filters = "ul#transaction-search-filters li button"
+    page.all(filters, minimum: 1).count.downto(1) do |left|
+      assert_selector filters, count: left
+      first(filters).click
     end
+    assert_no_selector filters
 
     assert_text @transaction.name
   end

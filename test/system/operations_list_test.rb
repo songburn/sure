@@ -82,6 +82,8 @@ class OperationsListTest < ApplicationSystemTestCase
     assert_equal bodies, count_full_pages
     assert_selector "[data-mark=kept]"
 
+    # Turbo notes the new address a moment after the list has changed.
+    assert_eventually { page.evaluate_script("Turbo.session.view.lastRenderedLocation.href === location.href") }
     page.go_back
     assert_text (@last_month << 1).strftime("%B %Y")
     assert_selector "#entry-group-#{(@last_month << 1).end_of_month}"

@@ -498,7 +498,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/javascript/controllers/{sync_toast,bulk_select,checkbox_toggle}_controller.js` | a sync refreshes the list alone, rows loaded later can be selected (speed) |
 | `app/views/layouts/shared/_head.html.erb` | one line: the check of a failed start (complaints) |
 | `app/views/layouts/_dark_mode_check.html.erb`, `app/javascript/controllers/theme_controller.js` | the system theme is asked of the system (complaints) |
-| `test/controllers/{transactions,accounts}_controller_test.rb` | parts of the list in place of pages (speed) |
+| `test/controllers/{transactions,accounts}_controller_test.rb`, `test/system/transactions_test.rb` | parts of the list in place of pages; filters go without a page load (speed) |
 | `app/controllers/pages_controller.rb` | `/` leads to «Операции»; the code that builds the dashboard, its views and the settings behind it stay in place unused, so that merges don't conflict (feature 8) |
 | `app/views/rules/_category_rule_cta.html.erb`, `test/controllers/transaction_categories_controller_test.rb` | the offered rule takes the shop's short name (feature 3) |
 | `app/views/layouts/application.html.erb` | budgets, goals and Home left out of the menus; sticky top bar on phones (features 1, 8) |

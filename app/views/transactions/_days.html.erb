@@ -19,7 +19,7 @@
 
 <% if list&.more? %>
   <%= tag.div id: "transactions-more",
-        class: "flex flex-col items-center justify-center gap-3 min-h-28 text-sm text-secondary",
+        class: "flex flex-col items-center justify-center gap-3 pt-4 pb-24 md:pb-4 text-sm text-secondary",
         data: { controller: "endless-list", endless_list_url_value: transactions_path(request.query_parameters.merge(before: list.last_day.iso8601)) } do %>
     <div role="status" aria-label="<%= t("transactions.list.loading_more") %>" data-endless-list-target="loading">
       <%= icon("loader-circle", class: "animate-spin") %>
