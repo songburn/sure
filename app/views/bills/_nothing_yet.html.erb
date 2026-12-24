@@ -1,0 +1,19 @@
+<%# locals: (can_detect:) %>
+<div class="bg-container rounded-xl shadow-border-xs p-4">
+  <%= render DS::EmptyState.new(
+        icon: "receipt",
+        title: t("bills.index.empty.title"),
+        description: can_detect ? t("bills.index.empty.description") : t("bills.index.empty.no_history_description")
+      ) do |empty| %>
+    <% empty.with_action do %>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <%# Without operations detection finds nothing, so it is not offered. %>
+        <% if can_detect %>
+          <%= render DS::Link.new(text: t("bills.index.empty.action"), icon: "search", variant: "primary", href: detect_bills_path, method: :post) %>
+        <% end %>
+        <%= render DS::Link.new(text: t("bills.index.add_bill"), icon: "plus", variant: can_detect ? "outline" : "primary",
+              href: new_recurring_transaction_path, frame: :modal) %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

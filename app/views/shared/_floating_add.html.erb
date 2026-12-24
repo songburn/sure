@@ -1,0 +1,12 @@
+<%# locals: (href:, label:, class_name: nil, data: {}) %>
+<%# The one main action of a phone screen, floating over the bar at the bottom. %>
+<%= render DS::Link.new(
+      icon: "plus",
+      variant: "icon-inverse",
+      size: :xl,
+      href: href,
+      frame: :modal,
+      class: class_names("fixed inset-x-0 mx-auto bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lg [&_svg]:size-9", class_name),
+      aria: { label: label },
+      data: data
+    ) %>

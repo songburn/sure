@@ -1,0 +1,72 @@
+---
+en:
+  breadcrumbs:
+    bills: Bills
+  date:
+    formats:
+      day_month: "%B %-d"
+  bills:
+    list:
+      all_regular: All recurring
+      back: Back to bills
+      detect: Find bills in transactions
+      found:
+        one: "%{count} new bill found"
+        other: "%{count} new bills found"
+      income_plan: Income plan
+      reset_feed: Reset calendar link
+      subscribe: Subscribe in a calendar
+    month:
+      all_paid: All paid
+      empty: No bills this month
+      owed: Left to pay
+      paid: Paid
+      passed_over: Skipped
+      rare_ahead: Rare ones ahead
+    period:
+      choose: Choose a month
+      next: Next month
+      open: "Open %{month}"
+      previous: Previous month
+    regular:
+      empty: No recurring bills yet
+      groups:
+        bills: Bills
+        finished: Finished
+        paused: Paused
+        subscriptions: Subscriptions
+        transfers: Transfers
+      in_month: a month
+      in_year: "%{amount} a year"
+      per_month: "%{amount} a month"
+      per_month_and_year: "a month, %{year} a year"
+    rhythm:
+      monthly:
+        one: "every %{count} month"
+        other: "every %{count} months"
+      once: one-off
+      semimonthly: twice a month
+      weekly:
+        one: "every %{count} week"
+        other: "every %{count} weeks"
+      weekly_single: every week
+      yearly:
+        one: "every %{count} year"
+        other: "every %{count} years"
+      yearly_single: once a year
+    row:
+      due_in:
+        one: "%{date}, in %{count} day"
+        other: "%{date}, in %{count} days"
+      late:
+        one: "%{count} day overdue, due %{date}"
+        other: "%{count} days overdue, due %{date}"
+      looks_like: "Check: looks like “%{entry}”"
+      next: "Next %{date}"
+      out_of: "of %{amount}"
+      price_rise: "Was %{amount}, went up %{date}"
+      snoozed: "Snoozed until %{date}"
+      today: Today
+      tomorrow: Tomorrow
+      trial: "Trial until %{date}"
+      was_due: "Was due %{date}"

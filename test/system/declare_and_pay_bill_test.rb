@@ -43,8 +43,7 @@ class DeclareAndPayBillTest < ApplicationSystemTestCase
     # chase yet -- and the verb lives in the drawer, spelled out.
     #
     # Targeted by name: the index materializes the fixture family's series on
-    # first visit now, so "first row" is no longer this bill. Its Next up item
-    # may come first, and opens the same drawer.
+    # first visit, so "first row" is not this bill.
     find("a[data-turbo-frame='drawer']", text: "Watson Property", match: :first).click
     within("dialog[open]") do
       click_on I18n.t("bills.find_payment")
@@ -71,10 +70,9 @@ class DeclareAndPayBillTest < ApplicationSystemTestCase
 
     # Linking lands back on the worklist, and the row must say the bill is
     # partly paid rather than settled: $537.50 against $2,150 is not rent.
-    within(find("[class~='@container'] a[data-turbo-frame=drawer]", text: I18n.t("bills.attention.partial"))) do
-      assert_text "Watson Property"
+    within(find("[data-testid=payment-row]", text: "Watson Property")) do
       assert_text "$1,612.50"
-      assert_text I18n.t("bills.remaining_label")
+      assert_text I18n.t("bills.row.out_of", amount: "$2,150.00")
     end
 
     # Journey C picks up exactly where that leaves off. The bill is still ten

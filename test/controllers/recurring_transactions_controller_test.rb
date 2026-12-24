@@ -1835,7 +1835,7 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
       post recurring_transactions_url, params: covered_create_params(entry).merge(allow_duplicate: "1")
     end
 
-    assert_redirected_to bills_path
+    assert_redirected_to %r{\A#{Regexp.escape(bills_url)}(\?month=\d{4}-\d{2})?\z}
   end
 
   # The dialog only ever posts "1". Anything else, such as the "0" or "false"
@@ -1878,7 +1878,7 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
       post recurring_transactions_url, params: covered_create_params(entry)
     end
 
-    assert_redirected_to bills_path
+    assert_redirected_to %r{\A#{Regexp.escape(bills_url)}(\?month=\d{4}-\d{2})?\z}
   end
 
   # "Create a separate bill anyway" is a choice the user already made. A

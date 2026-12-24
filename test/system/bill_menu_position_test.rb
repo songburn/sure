@@ -1,8 +1,8 @@
 require "application_system_test_case"
 
-# A bill's "..." menu opens against its button. The All bills list sits in a
-# size container, and floating-ui 0.2.9 took any `container-type` ancestor for
-# the containing block of a `position: fixed` menu, so it subtracted the
+# The page's "..." menu opens against its button. The page sits in a size
+# container, and floating-ui 0.2.9 took any `container-type` ancestor for the
+# containing block of a `position: fixed` menu, so it subtracted the
 # container's offset and the menu opened a container's width away, mid-page.
 class BillMenuPositionTest < ApplicationSystemTestCase
   setup do
@@ -17,7 +17,7 @@ class BillMenuPositionTest < ApplicationSystemTestCase
     )
   end
 
-  test "on a desktop, the All bills menu opens against its button, right edges aligned" do
+  test "on a desktop, the page menu opens against its button, right edges aligned" do
     button, menu = open_first_menu
 
     # Not near the button: on it. The defect put the right edge 445px left of
@@ -26,7 +26,7 @@ class BillMenuPositionTest < ApplicationSystemTestCase
     assert_adjacent button, menu
   end
 
-  test "on a phone, the All bills menu opens directly against its button" do
+  test "on a phone, the page menu opens directly against its button" do
     page.current_window.resize_to(375, 812)
     button, menu = open_first_menu
 
@@ -40,8 +40,7 @@ class BillMenuPositionTest < ApplicationSystemTestCase
   private
     def open_first_menu
       visit bills_url(view: "all")
-      # A row's menu, not the page header's, which sits outside the container.
-      button = find(%q(.\@container [data-DS--menu-target="button"]), match: :first)
+      button = find("#main header [data-DS--menu-target='button']")
       button.click
       menu = find("##{button["aria-controls"]}", visible: true)
 

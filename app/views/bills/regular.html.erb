@@ -1,0 +1,29 @@
+<div class="md:@container space-y-3 md:space-y-4 pb-6 lg:pb-12 flex flex-col">
+  <%= render "bills/list_header", regular: @regular, month: nil %>
+
+  <% if @regular.monthly_total.unconvertible.positive? %>
+    <p class="text-xs text-warning"><%= t("bills.index.unconvertible", count: @regular.monthly_total.unconvertible) %></p>
+  <% end %>
+
+  <% if @found_series.any? %>
+    <%= render "bills/found_series", series: @found_series, open: @regular.groups.empty? %>
+  <% end %>
+
+  <% if @regular.groups.empty? %>
+    <p class="py-24 text-center text-secondary"><%= t("bills.regular.empty") %></p>
+  <% end %>
+
+  <% @regular.groups.each do |group| %>
+    <% folds = group.name.in?(Bills::RegularList::FOLDED) %>
+    <%= render "bills/tray", title: t("bills.regular.groups.#{group.name}"), total: group.total, monthly: true, folds: folds do %>
+      <% group.series.each do |series| %>
+        <% line, tone = bills_regular_line(series, next_date: @regular.next_date(series)) unless folds %>
+        <%= render "bills/payment_row", series: series, line: line, tone: tone || "text-secondary",
+              amount: "#{"~" if series.has_amount_variance?}#{format_money(series.amount_money.abs)}",
+              note: bills_rhythm(series) %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render "bills/floating_add" %>
+</div>

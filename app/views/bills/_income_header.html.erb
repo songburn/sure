@@ -1,0 +1,12 @@
+<%# The income plan is reached from the menu of the payments page, so it leads back there. %>
+<header class="flex items-center gap-2 text-primary font-medium">
+  <%= render DS::Link.new(variant: "icon", icon: "chevron-left", href: bills_path, class: "shrink-0 -ml-2", aria: { label: t("bills.list.back") }) %>
+  <h1 class="min-w-0 truncate text-xl"><%= t("bills.views.paycheck") %></h1>
+
+  <div class="ml-auto shrink-0">
+    <%= render DS::Link.new(text: t("bills.index.add_income"), icon: "plus", variant: "primary", size: :lg,
+          href: new_recurring_transaction_path(income: true), frame: :modal, class: "max-md:hidden") %>
+    <%= render DS::Link.new(icon: "plus", variant: "icon-inverse", href: new_recurring_transaction_path(income: true), frame: :modal,
+          class: "rounded-full md:hidden", aria: { label: t("bills.index.add_income") }) %>
+  </div>
+</header>

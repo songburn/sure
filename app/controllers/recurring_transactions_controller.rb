@@ -168,8 +168,8 @@ class RecurringTransactionsController < ApplicationController
       flash[:notice] = @recurring_transaction.typed_income? ? t(".success_income") : t(".success")
 
       respond_to do |format|
-        format.html { redirect_to bills_path }
-        format.turbo_stream { render turbo_stream: turbo_stream.action(:redirect, bills_path) }
+        format.html { redirect_to declared_bill_path }
+        format.turbo_stream { render turbo_stream: turbo_stream.action(:redirect, declared_bill_path) }
       end
     else
       render :new, status: :unprocessable_entity, layout: dialog_layout
@@ -282,6 +282,15 @@ class RecurringTransactionsController < ApplicationController
     end
 
   private
+    # The month a new bill is first due in. One declared from a transaction starts a cycle later,
+    # so the current month may not list it.
+    def declared_bill_path
+      return bills_path if @recurring_transaction.typed_income?
+
+      first_due = @recurring_transaction.recurring_occurrences.minimum(:due_on) || Date.current
+      helpers.bills_month_path([ first_due, Date.current ].max.beginning_of_month)
+    end
+
 
     # "Create a separate bill anyway" posts allow_duplicate=1, and only that
     # counts as the choice: a "0" or "false" from a direct POST does not.

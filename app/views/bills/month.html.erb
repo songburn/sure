@@ -1,0 +1,70 @@
+<% nothing_yet = @month.empty? && @regular.none? %>
+<div class="md:@container space-y-3 md:space-y-4 pb-6 lg:pb-12 flex flex-col">
+  <%= render "bills/list_header", regular: @regular, month: @month %>
+
+  <% if @found_series.any? %>
+    <%= render "bills/found_series", series: @found_series, open: nothing_yet %>
+  <% end %>
+
+  <% if nothing_yet %>
+    <%= render "bills/nothing_yet", can_detect: @has_transaction_history if @found_series.none? %>
+  <% elsif @month.empty? %>
+    <div class="flex flex-col items-center gap-4 py-24 text-center">
+      <p class="text-secondary"><%= t("bills.month.empty") %></p>
+      <% unless @month.current? %>
+        <%= render DS::Link.new(
+              text: t("bills.period.open", month: l(Date.current, format: :month_year)),
+              variant: "outline",
+              href: bills_path
+            ) %>
+      <% end %>
+    </div>
+  <% else %>
+    <% if @month.owed.any? || @month.current? %>
+      <%= render "bills/tray", title: t("bills.month.owed"), total: @month.owed_total, strong: true do %>
+        <% if @month.owed.empty? %>
+          <p class="p-4 text-sm text-secondary"><%= t("bills.month.all_paid") %></p>
+        <% end %>
+        <% @month.owed.each do |occurrence| %>
+          <% suggestion = @month.suggestion_for(occurrence) %>
+          <% line, tone = bills_owed_line(occurrence, suggestion: suggestion) %>
+          <%= render "bills/payment_row", series: occurrence.recurring_transaction, occurrence: occurrence, line: line, tone: tone, to_check: suggestion.present?,
+                amount: "#{"~" if occurrence_amount_estimated?(occurrence)}#{format_money(occurrence.remaining_amount_money)}",
+                note: (t("bills.row.out_of", amount: format_money(occurrence.resolved_expected_amount_money)) if occurrence.partially_paid?) %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <% if @month.paid.any? %>
+      <%= render "bills/tray", title: t("bills.month.paid"), total: @month.paid_total, folds: true, open: @month.owed.empty? && !@month.current? do %>
+        <% @month.paid.each do |occurrence| %>
+          <%= render "bills/payment_row", series: occurrence.recurring_transaction, occurrence: occurrence,
+                line: bills_day(@month.paid_on(occurrence)), amount: format_money(@month.paid_amount(occurrence)) %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <% if @month.passed_over.any? %>
+      <%= render "bills/tray", title: t("bills.month.passed_over"), folds: true do %>
+        <% @month.passed_over.each do |occurrence| %>
+          <%= render "bills/payment_row", series: occurrence.recurring_transaction, occurrence: occurrence,
+                line: bills_day(occurrence.effective_due_on), amount: format_money(occurrence.resolved_expected_amount_money) %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <% if @month.rare_ahead.any? %>
+      <%= render "bills/tray", title: t("bills.month.rare_ahead") do %>
+        <% @month.rare_ahead.each do |occurrence| %>
+          <% series = occurrence.recurring_transaction %>
+          <% suggestion = @month.suggestion_for(occurrence) %>
+          <% line, tone = suggestion ? bills_owed_line(occurrence, suggestion: suggestion) : [ [ bills_day(occurrence.effective_due_on), bills_rhythm(series) ].compact.join(", "), "text-secondary" ] %>
+          <%= render "bills/payment_row", series: series, occurrence: occurrence, line: line, tone: tone, to_check: suggestion.present?,
+                amount: "#{"~" if occurrence_amount_estimated?(occurrence)}#{format_money(occurrence.remaining_amount_money)}" %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render "bills/floating_add" %>
+</div>

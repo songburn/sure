@@ -111,7 +111,7 @@ class PrivacyModeTest < ApplicationSystemTestCase
       transactions_path, transaction_path(salary), new_transaction_split_path(salary), transactions_categorize_path,
       account_path(account), merchant_path(merchant), trips_path, trip_path(trip), reports_path, budget_path(budget),
       budget_budget_category_path(budget, budget_category), recurring_transactions_path,
-      bills_path, bills_path(view: "all"), bills_path(view: "calendar"), bills_path(view: "paycheck"),
+      bills_path, bills_path(view: "all"), bills_path(view: "paycheck"),
       bill_path(income), edit_recurring_transaction_path(income), recurring_occurrence_path(income.recurring_occurrences.first)
     ]
     found = []
@@ -125,7 +125,7 @@ class PrivacyModeTest < ApplicationSystemTestCase
     assert_empty readable, "these pages show money coming in"
     # These list no income of their own; every other page does.
     without_income = [ transactions_categorize_path, trips_path, budget_path(budget), recurring_transactions_path,
-                       bills_path, bills_path(view: "calendar") ]
+                       bills_path, bills_path(view: "all") ]
     assert_empty pages - found - without_income, "the amounts were not on these pages at all"
   end
 

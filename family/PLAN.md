@@ -282,8 +282,7 @@ Not needed any more: a Money Lover preset for the CSV import.
 Agreed with the owner on 2026-12-22: Sure's own Bills section is the subscriptions screen, no
 separate one is built. Built the same day:
 
-- Reused as is: detection from history, the list with monthly and yearly totals (All bills → type
-  «Подписка»), calendar, history of price changes. Each user turns the preview features on in
+- Reused as is: detection from history, a payment's drawer, history of price changes. Each user turns the preview features on in
   Preferences; that also brings, on desktop, Portfolio. Insights came with it too and are gone,
   see [Notifications](#notifications).
 - **Record automatically**, a switch on a bill: on the due date the payment is written into the
@@ -305,6 +304,25 @@ separate one is built. Built the same day:
 - The operation window has one button for all this, «Регулярный платёж → Создать». Upstream
   shows «Отметить как регулярную» beside it, which made the same bill in one tap without asking for the
   type, schedule or recording. That button stays only for users without preview features.
+
+**The page «Платежи»** was rebuilt on 2026-12-24 from a mock-up the owner approved, phone first:
+
+- One list per month (`Bills::MonthList`) instead of the overview, the calendar and the notices:
+  «Осталось» with overdue ones first, «Оплачено» and «Пропущено» folded, «Редкие впереди» for the
+  payments that come less often than monthly. Every payment stands on the page once. A payment
+  belongs to the month it is due in, snoozing included; an unpaid one is also carried over into
+  the current month. The arrows and the picker go 13 months ahead.
+- «Все регулярные» (`Bills::RegularList`, `?view=all`) is the same page switched to the series:
+  subscriptions, bills, transfers, paused, finished, the dearest per month first. The total of
+  the subscriptions is the one Reports show; a test holds the two together.
+- What matters about a payment is said in its own row: overdue, an operation to check, a trial
+  about to end, a recent rise in price. The actions are in the drawer the row opens; a row with
+  an operation to check opens the question itself.
+- «⋯» holds the income plan, a new income, detection, the calendar feed and the review with AI.
+- Old links still work: `view=calendar&month=` opens the month, `view=subscriptions` the list of
+  all regular payments. A bill just declared opens the month it is first due in.
+- Upstream's `bills/{index,all,calendar}` and their partials stay in place unused, so that merges
+  don't conflict. What upstream changes there does not reach our page by itself.
 
 ### 7. Trip mode
 
@@ -489,10 +507,12 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/controllers/budgets_controller_test.rb` | one assertion about the budgets menu entry removed (feature 1) |
 | `app/models/recurring_transaction.rb` | one line: includes `Automation` (feature 5) |
 | `app/models/recurring_transaction/{declared_bill,identifier,price_change_detector}.rb` | a new bill takes a type and the two switches; detection leaves automatically recorded bills alone (feature 5) |
-| `app/controllers/recurring_transactions_controller.rb`, `app/views/recurring_transactions/_form.html.erb`, `app/helpers/bills_helper.rb` | the switches and the type in the form, a note in the list (feature 5) |
+| `app/controllers/recurring_transactions_controller.rb`, `app/views/recurring_transactions/_form.html.erb`, `app/helpers/bills_helper.rb` | the switches and the type in the form, a note in the list, the month a new bill opens (feature 5) |
 | `app/views/transactions/_mark_recurring.html.erb`, `config/locales/views/transactions/ru.yml` | one button instead of two, shorter texts for it and for «Не учитывать в отчётах» (feature 5, complaints) |
 | `app/views/transactions/show.html.erb`, `app/views/transactions/_notes.html.erb` | the short operation window; on a merge conflict keep ours and port what upstream added (complaints) |
 | `test/system/transaction_drawer_rule_changes_test.rb`, `test/system/convert_to_trade_test.rb` | they open the sections that moved (complaints) |
+| `app/controllers/bills_controller.rb`, `app/views/bills/paycheck.html.erb` | the month and all regular payments instead of the four views; the header of the income plan (feature 5) |
+| `test/controllers/bills_controller_test.rb`, `test/system/{bills_mobile,bill_drawer,bill_menu_position,find_my_bills,declare_and_pay_bill,recurring_transaction_frequency,privacy_mode}_test.rb`, `test/controllers/recurring_transactions_controller_test.rb` | follow the new page; tests of the removed parts are deleted, ours are in `bills_list_test.rb` and `test/models/bills` (feature 5) |
 | `app/models/web_push/client.rb`, `app/views/pwa/service-worker.js` | a longer lifetime for reminders; a tap opens `/bills` (feature 5) |
 | `config/schedule.yml` | one entry added, `recurring_automation` (feature 5), and one removed, `generate_insights` (notifications) |
 | `test/javascript/web_push_service_worker_test.mjs` | one test for the same link (feature 5) |

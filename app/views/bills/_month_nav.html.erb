@@ -1,0 +1,59 @@
+<%# locals: (list:) %>
+<%# Arrows to the neighbouring months and the month's name, which opens the picker. %>
+<% arrow = lambda do |icon_name, month, label|
+     if month
+       render DS::Link.new(variant: "icon", icon: icon_name, href: bills_month_path(month), aria: { label: label })
+     else
+       render DS::Button.new(variant: "icon", icon: icon_name, disabled: true, class: "opacity-40", aria: { label: label })
+     end
+   end %>
+<div class="flex items-center min-w-0" data-testid="payments-month">
+  <div class="flex items-center shrink-0 -ml-2 @4xl:ml-0">
+    <%= arrow.call("chevron-left", list.previous_month, t("bills.period.previous")) %>
+    <%= arrow.call("chevron-right", list.next_month, t("bills.period.next")) %>
+  </div>
+
+  <%= render DS::Popover.new(variant: "button", placement: "bottom-start", offset: 6, no_padding: true) do |popover| %>
+    <% popover.with_button(
+         class: "flex items-center gap-1 min-w-0 max-w-full rounded-lg px-2 py-1.5 text-xl md:text-lg font-medium text-primary hover:bg-surface-hover focus-ring",
+         aria: { label: "#{t("bills.period.choose")}: #{l(list.month, format: :month_year)}" }
+       ) do %>
+      <span class="truncate"><%= l(list.month, format: :month_year) %></span>
+      <%= icon "chevron-down", size: "sm" %>
+    <% end %>
+
+    <% popover.with_custom_content do %>
+      <div class="p-3 md:w-80">
+        <%= render DS::Tabs.new(active_tab: list.month.year.to_s) do |tabs| %>
+          <% tabs.with_nav(classes: "mb-3") do |nav| %>
+            <% list.years.each do |year| %>
+              <% nav.with_btn(id: year.to_s, label: year.to_s, classes: "pointer-coarse:py-2") %>
+            <% end %>
+          <% end %>
+
+          <% list.years.each do |year| %>
+            <% tabs.with_panel(tab_id: year.to_s) do %>
+              <div class="grid grid-cols-3 gap-1">
+                <% (1..12).each do |number| %>
+                  <% month = Date.new(year, number) %>
+                  <% if list.reaches?(month) %>
+                    <%= render DS::Link.new(
+                          variant: month == list.month ? "secondary" : "ghost",
+                          text: l(month, format: :month_alone),
+                          href: bills_month_path(month),
+                          full_width: true,
+                          class: "pointer-coarse:h-11",
+                          aria: { current: ("true" if month == list.month) }
+                        ) %>
+                  <% else %>
+                    <span class="inline-flex items-center justify-center w-full px-3 py-2 pointer-coarse:h-11 text-sm font-medium text-subdued"><%= l(month, format: :month_alone) %></span>
+                  <% end %>
+                <% end %>
+              </div>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

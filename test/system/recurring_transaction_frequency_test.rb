@@ -30,10 +30,10 @@ class RecurringTransactionFrequencyTest < ApplicationSystemTestCase
     # or the visit below can abort the PATCH or load the list before it commits.
     assert_text I18n.t("recurring_transactions.update.success")
 
-    # The update redirects via the referer; the cadence label lives on the
-    # All bills management view now.
+    # The update redirects via the referer; the list of all regular payments
+    # says how often each comes.
     visit bills_url(view: "all")
-    assert_text I18n.t("recurring_transactions.frequency.biweekly", weekday: I18n.t("date.day_names")[5])
+    assert_text I18n.t("bills.rhythm.weekly", count: 2)
     assert_equal [ [ "weekly", 2, 5 ] ],
                  @recurring.reload.recurrence_rules.map { |rule| [ rule.frequency, rule.interval, rule.weekday ] }
   end
@@ -56,7 +56,7 @@ class RecurringTransactionFrequencyTest < ApplicationSystemTestCase
     assert_text I18n.t("recurring_transactions.update.success")
 
     visit bills_url(view: "all")
-    assert_text I18n.t("recurring_transactions.frequency.weekly", weekday: I18n.t("date.day_names")[5])
+    assert_text I18n.t("bills.rhythm.weekly_single")
     assert_equal [ [ "weekly", 1, 5 ] ],
                  @recurring.reload.recurrence_rules.map { |rule| [ rule.frequency, rule.interval, rule.weekday ] }
   end
@@ -85,7 +85,7 @@ class RecurringTransactionFrequencyTest < ApplicationSystemTestCase
     assert_text I18n.t("recurring_transactions.update.success")
 
     visit bills_url(view: "all")
-    assert_text I18n.t("recurring_transactions.frequency.every_n_weeks", interval: 3, weekday: I18n.t("date.day_names")[5])
+    assert_text I18n.t("bills.rhythm.weekly", count: 3)
     assert_equal [ [ "weekly", 3, 5 ] ],
                  @recurring.reload.recurrence_rules.map { |rule| [ rule.frequency, rule.interval, rule.weekday ] }
   end

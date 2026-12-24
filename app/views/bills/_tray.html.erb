@@ -1,0 +1,37 @@
+<%# locals: (title:, total: nil, monthly: false, strong: false, folds: false, open: false, symbol: nil, data: {}, testid: "payments-tray") %>
+<%# A titled group of payments. `folds` turns the heading into a switch, closed at first. %>
+<% body = capture do %><%= yield %><% end %>
+<% heading = capture do %>
+  <div class="<%= class_names("flex items-center justify-between gap-3 px-4 py-2 font-medium", strong ? "text-base text-primary" : "text-sm text-secondary") %>">
+    <div class="flex items-center gap-2 min-w-0">
+      <%= icon symbol, size: "sm" if symbol %>
+      <h2 class="truncate"><%= title %></h2>
+      <% if folds %>
+        <%= icon "chevron-down", size: "sm", class: "[details[open]>summary_&]:rotate-180 motion-safe:transition-transform motion-safe:duration-150" %>
+      <% end %>
+    </div>
+    <% if total %>
+      <p class="whitespace-nowrap privacy-sensitive privacy-open"><%= monthly ? t("bills.regular.per_month", amount: format_money(total.money)) : format_money(total.money) %></p>
+    <% end %>
+  </div>
+<% end %>
+<% card = capture do %>
+  <% if total && !monthly && total.unconvertible.positive? %>
+    <p class="px-4 pb-2 text-xs text-warning"><%= t("bills.index.unconvertible", count: total.unconvertible) %></p>
+  <% end %>
+  <div class="@container bg-container shadow-border-xs rounded-lg">
+    <%= body %>
+  </div>
+<% end %>
+
+<section class="bg-surface-inset rounded-xl p-1 w-full" data-testid="<%= testid %>">
+  <% if folds %>
+    <%= render DS::Disclosure.new(variant: :inline, open: open, body_class: nil, summary_class: "list-none cursor-pointer focus-ring rounded-lg select-none", data: data) do |disclosure| %>
+      <% disclosure.with_summary_content { heading } %>
+      <%= card %>
+    <% end %>
+  <% else %>
+    <%= heading %>
+    <%= card %>
+  <% end %>
+</section>

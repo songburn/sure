@@ -25,8 +25,8 @@ class BillsMobileTest < ApplicationSystemTestCase
   end
 
   test "no Bills view scrolls sideways on a phone" do
-    # The AI chips render only with consent plus a provider, so without this
-    # the overview would be measured without a whole strip it can carry.
+    # The income plan's AI chips render only with consent plus a provider, so
+    # without this it would be measured without a whole strip it can carry.
     Provider::Registry.stubs(:preferred_llm_provider).returns(OpenStruct.new)
     use_ai_routes
 
@@ -52,7 +52,7 @@ class BillsMobileTest < ApplicationSystemTestCase
       status: "active", manual: true
     )
 
-    # Detection's suggested strip: a long name fighting two buttons for a row.
+    # What detection found: a long name fighting two buttons for a row.
     @family.recurring_transactions.create!(
       name: "Neighborhood Fitness and Racquet Club Membership",
       account: accounts(:depository), amount: 89.99, currency: "USD",
@@ -61,25 +61,21 @@ class BillsMobileTest < ApplicationSystemTestCase
       status: "suggested", occurrence_count: 3
     )
 
-    %w[overview calendar paycheck all].each do |view|
-      visit view == "overview" ? bills_url : bills_url(view: view)
+    %w[month paycheck all].each do |view|
+      visit view == "month" ? bills_url : bills_url(view: view)
 
       # The widest optional strips have to actually be on the page for the
       # measurement to mean anything.
-      if view == "overview"
-        assert_text I18n.t("bills.ai_prompts.due_before_paycheck")
+      if view == "month"
+        find("summary", text: I18n.t("bills.list.found", count: 1)).click
         assert_text "Neighborhood Fitness and Racquet Club Membership"
       end
-
-      # The management table reflows into the stacked list on a narrow
-      # container; a table that merely scrolls sideways would pass the
-      # document measurement below while still hiding six of its columns.
-      assert_no_selector "table", visible: true if view == "all"
+      assert_text I18n.t("bills.ai_prompts.due_before_paycheck") if view == "paycheck"
 
       assert_no_horizontal_scroll("the #{view} view")
     end
 
-    # A bill visited directly: its drawer over the overview, with the chart and
+    # A bill visited directly: its drawer over the month, with the chart and
     # the per-year totals loaded into it. Every section opened, or a closed one
     # would hide whatever it pushes sideways.
     visit bill_url(bill)
@@ -92,15 +88,6 @@ class BillsMobileTest < ApplicationSystemTestCase
     end
     assert_no_horizontal_scroll("the bill drawer")
 
-    # The control for the reflow above: given its width back, the container
-    # query must bring the table back, or the check proved only that a table
-    # never renders at all. 1920 and not 1400, because the switch reads the
-    # container: the app shell's sidebars eat ~885px before the bills column
-    # gets any, and 1400 leaves it narrower than the table deserves.
-    page.driver.browser.manage.window.resize_to(1920, 1400)
-    visit bills_url(view: "all")
-    assert_selector "table", visible: true
-
     # The reserved list is behind a disclosure, so its rows are only ever
     # measured with it open.
     visit bills_url(view: "paycheck")
@@ -108,8 +95,7 @@ class BillsMobileTest < ApplicationSystemTestCase
     all("summary", text: I18n.t("bills.paycheck.reserved_ahead")).each(&:click)
     assert_no_horizontal_scroll("the paycheck view with reserved amounts open")
 
-    # And a bill opened in its drawer, back at phone width.
-    page.driver.browser.manage.window.resize_to(*PHONE)
+    # And a bill opened in its drawer.
     visit bills_url
     find("a[data-turbo-frame='drawer']", text: bill.display_name, match: :first).click
     within("dialog[open]") do
@@ -120,10 +106,10 @@ class BillsMobileTest < ApplicationSystemTestCase
     assert_no_horizontal_scroll("the bill drawer")
   end
 
-  # Bill rows follow the transaction recipe: 12px padding below @lg, 16px
-  # above it. Section headings keep their own 16px inset. Review rows must
-  # still show their full text and put their buttons below it on a phone.
-  test "bill rows use responsive padding and review rows read in full on a phone" do
+  # Rows are padded 12px in a narrow list and 16px in a wide one, where the
+  # category stands in words instead of a circle. Review rows must show their
+  # full text and put their buttons below it on a phone.
+  test "rows fit the width of the list and review rows read in full on a phone" do
     bill = @family.recurring_transactions.create!(
       name: "Verizon Wireless", account: accounts(:depository), amount: 95, currency: "USD",
       expected_day_of_month: Date.current.day, anchor_date: Date.current,
@@ -146,13 +132,14 @@ class BillsMobileTest < ApplicationSystemTestCase
     # just past @md. Emulate the phone itself.
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: PHONE[0], height: PHONE[1], deviceScaleFactor: 1, mobile: true)
     visit bills_url
-    question = I18n.t("bills.index.suggestion_line", entry: I18n.t("bills.index.suggestion_unknown_entry"), bill: bill.display_name)
-    assert_text question
+    assert_text I18n.t("bills.row.looks_like", entry: I18n.t("bills.index.suggestion_unknown_entry"))
+    find("summary", text: I18n.t("bills.list.found", count: 1)).click
     assert_text "Neighborhood Fitness Club"
 
     assert_bill_row_padding 12
+    assert_no_selector "[data-testid=payment-row]", text: Category.uncategorized.name
 
-    [ question, "Neighborhood Fitness Club" ].each do |text|
+    [ "Neighborhood Fitness Club" ].each do |text|
       layout = page.evaluate_script(<<~JS, text)
         ((text) => {
           const p = [...document.querySelectorAll("#main p")].find((el) => el.textContent.trim() === text);
@@ -167,12 +154,18 @@ class BillsMobileTest < ApplicationSystemTestCase
       assert layout["below"], "the buttons for #{text.inspect} should sit under the text"
     end
 
-    # Give the list itself enough width to cross @lg, not just the viewport.
+    # Give the list itself enough width, not just the viewport.
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
     page.driver.browser.manage.window.resize_to(1920, 1400)
     visit bills_url
     assert_text bill.display_name
     assert_bill_row_padding 16
+    assert_selector "[data-testid=payment-row]", text: Category.uncategorized.name
+
+    # The row with an operation to check opens on the question, one tap from its answer.
+    find("[data-testid=payment-row]", text: bill.display_name).click
+    within("dialog[open]") { click_on I18n.t("recurring_occurrences.show.link_payment") }
+    assert_text I18n.t("bills.month.all_paid")
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
@@ -182,7 +175,7 @@ class BillsMobileTest < ApplicationSystemTestCase
   # an overflow and confirm the measurement sees it.
   test "the overflow check actually detects overflow" do
     visit bills_url
-    assert_no_horizontal_scroll("the overview")
+    assert_no_horizontal_scroll("the month")
 
     page.execute_script(<<~JS)
       const wide = document.createElement("div");
@@ -236,9 +229,8 @@ class BillsMobileTest < ApplicationSystemTestCase
     assert_no_horizontal_scroll("the payment drawer")
   end
 
-  # A row's verb needs @lg of list to sit beside the bill's name. Below it the
-  # subline says why the row matters, and the drawer spells the verb out.
-  test "a phone row carries no verb, and tapping it opens the drawer with one" do
+  # The row says why the payment matters; the drawer spells the verb out.
+  test "a row carries no verb, and tapping it opens the drawer with one" do
     [ [ "CITY WATER", nil ], [ "COMCAST", "https://pay.example.com" ] ].each do |name, payment_url|
       @family.recurring_transactions.create!(
         name: name, account: accounts(:depository), amount: 80, currency: "USD",
@@ -259,10 +251,9 @@ class BillsMobileTest < ApplicationSystemTestCase
 
   private
     def assert_bill_row_padding(expected)
-      assert_selector "[data-controller~='clickable-row'] a[data-clickable-row-target='link'][href*='display=drawer']"
+      assert_selector "[data-testid=payment-row]"
       paddings = page.evaluate_script(<<~JS)
-        [...document.querySelectorAll("a[data-clickable-row-target='link'][href*='display=drawer']")].map((link) => {
-          const row = link.closest("[data-controller~='clickable-row']");
+        [...document.querySelectorAll("[data-testid=payment-row]")].map((row) => {
           const style = getComputedStyle(row);
           return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(parseFloat);
         })

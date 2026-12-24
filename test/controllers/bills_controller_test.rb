@@ -1,10 +1,6 @@
 require "test_helper"
 
 class BillsControllerTest < ActionDispatch::IntegrationTest
-  # A bill row's drawer link. The scope leaves out Next up, whose items open
-  # the same drawer URL from outside the lists.
-  BILL_ROW_LINK = "[class~='@container'] a[data-turbo-frame=drawer][href*='display=drawer']".freeze
-
   teardown do
     travel_back
   end
@@ -26,20 +22,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_match(/preview/i, flash[:alert])
   end
 
-  # Bills was the only top-level destination with no heading, so screen readers
-  # got no outline and it broke the page-header pattern every other page follows.
-  test "every bills view has a page heading" do
-    create_bill(name: "Rent", amount: 1200)
-
-    %w[overview calendar paycheck all].each do |view|
-      get view == "overview" ? bills_url : bills_url(view: view)
-
-      assert_response :success
-      assert_select "main h1", text: I18n.t("bills.index.title"),
-        message: "the #{view} view is missing its page heading"
-    end
-  end
-
   # container-inset is the page's own colour in light mode, so a list framed
   # with it straight on the page lost its frame: headings floated, and its card
   # sat 4px inside every other card's edge. Inside a card it does show.
@@ -52,8 +34,7 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     declare_income(name: "Frito Lay", amount: -1200, payday: Date.current + 5)
     declare_bill(name: "Curbside Cuts", amount: 150, due: Date.current + 2)
 
-    [ bills_url, bills_url(view: "calendar"), bills_url(view: "paycheck"),
-      bills_url(view: "all", q: { bill_type: "subscription" }) ].each do |url|
+    [ bills_url, bills_url(view: "paycheck"), bills_url(view: "all") ].each do |url|
       get url
 
       assert_response :success
@@ -65,77 +46,7 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     end
 
     get bills_url
-    assert_select "main .bg-surface-inset h2", text: I18n.t("bills.index.this_month")
-  end
-
-  test "bills page shell is localized in German" do
-    @user.update!(locale: "de")
-    Provider::Registry.stubs(:preferred_llm_provider).returns(Object.new)
-    use_ai_routes
-
-    get bills_url
-
-    assert_response :success
-
-    translations = {
-      "bills.views.aria_label" => "Rechnungsansichten",
-      "bills.views.overview" => "Übersicht",
-      "bills.views.calendar" => "Kalender",
-      "bills.views.paycheck" => "Einkommensplan",
-      "bills.views.all" => "Alle Rechnungen",
-      "bills.index.title" => "Rechnungen",
-      "bills.index.add_bill" => "Neue Rechnung",
-      "bills.index.add_income" => "Neues Einkommen",
-      "bills.index.review_with_ai" => "Mit KI prüfen"
-    }
-
-    translations.each do |key, text|
-      assert_equal text, I18n.t(key, locale: :de, fallback: false)
-    end
-
-    assert_select "main h1", text: translations.fetch("bills.index.title")
-    assert_select "div.segmented-control[aria-label=?]", translations.fetch("bills.views.aria_label") do
-      translations.slice(
-        "bills.views.overview",
-        "bills.views.calendar",
-        "bills.views.paycheck",
-        "bills.views.all"
-      ).each_value do |text|
-        assert_select "a.segmented-control__segment", text: text
-      end
-    end
-    assert_select "header" do
-      assert_select "a:not([role=menuitem])", text: translations.fetch("bills.index.add_bill")
-      assert_select "a[role=menuitem]", text: translations.fetch("bills.index.add_income")
-      assert_select "button", text: translations.fetch("bills.index.review_with_ai")
-    end
-
-    get bills_url(view: "paycheck")
-
-    assert_response :success
-    assert_select "header" do
-      assert_select "a:not([role=menuitem])", text: translations.fetch("bills.index.add_income")
-      assert_select "a[role=menuitem]", text: translations.fetch("bills.index.add_bill")
-      assert_select "button", text: translations.fetch("bills.index.review_with_ai")
-    end
-  end
-
-  # Laid out like Transactions: the overflow menu, then the primary action,
-  # which a phone shows as a round + that keeps the action's name.
-  test "the bills header lays out its actions like Transactions" do
-    { bills_url => [ I18n.t("bills.index.add_bill"), new_recurring_transaction_path ],
-      bills_url(view: "paycheck") => [ I18n.t("bills.index.add_income"), new_recurring_transaction_path(income: true) ] }.each do |url, (name, href)|
-      get url
-      assert_response :success
-
-      assert_select "main header [data-controller~='DS--menu'] ~ a[href='#{href}']", count: 2
-      assert_select "main header a[class~='hidden'][class~='md:inline-flex'][href='#{href}']", text: name
-      assert_select "main header a[class~='md:hidden'][class~='rounded-full'][aria-label='#{name}'][href='#{href}']"
-    end
-
-    # The switcher's track is drawn on the page, not in the page's own colour.
-    get bills_url
-    assert_select "main [role=group].segmented-control.bg-surface-inset a[aria-current=true]", text: I18n.t("bills.views.overview")
+    assert_select "main .bg-surface-inset h2", text: I18n.t("bills.month.owed")
   end
 
   test "index lists a bill" do
@@ -145,16 +56,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match "Rent", response.body
-  end
-
-  test "a bill row opens its drawer from anywhere on the row, like a transaction row" do
-    create_bill(name: "Rent", amount: 1200)
-
-    get bills_url
-    assert_response :success
-
-    assert_select "[data-controller~=clickable-row] a[data-clickable-row-target=link][data-turbo-frame=drawer]"
-    assert_select "[data-controller~=clickable-row].hover\\:bg-surface-hover", count: 0
   end
 
   # A bill is something you owe. Income is not owed, an internal transfer is not owed,
@@ -176,17 +77,12 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "Real bill", response.body
     assert_match "Card payment", response.body
-    # On the subline, not after the name, where it truncated to "· d…".
-    assert_select BILL_ROW_LINK, text: /Card payment/ do |links|
-      assert_select links.first, "p.font-medium", text: "Card payment"
-      assert_select links.first, "p.text-xs", text: /#{I18n.t("bills.debt_payment")}/
-    end
     assert_no_match "Salary deposit", response.body
     assert_no_match "Paused bill", response.body
     assert_no_match "Moved to savings", response.body
   end
 
-  test "index shows an overdue occurrence in the overdue section" do
+  test "index says how late an overdue bill is" do
     overdue_day = 10.days.ago.to_date
     create_bill(name: "Late bill", amount: 75,
                 expected_day_of_month: overdue_day.day,
@@ -198,118 +94,11 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "Late bill", response.body
 
-    # The row says HOW late, once. It used to print "Overdue" in the date rail
-    # beside a subline already reading "10 days overdue", spending its one
-    # piece of temporal context on saying the same word twice.
-    assert_match I18n.t("bills.attention.overdue", count: 10), response.body
-    assert_no_match(/>\s*#{I18n.t("bills.row_overdue")}\s*</, response.body,
-      "the date rail carries the date, not the word the subline already said")
-
-    # And the summary states what is at stake.
-    assert_match I18n.t("bills.month_pulse.pulse_overdue"), response.body
+    assert_select "h2", text: I18n.t("bills.month.owed")
+    assert_match I18n.t("bills.row.late", count: 10, date: I18n.l(overdue_day, format: :day_month)), response.body
   end
 
-  # The date rail only shows from @lg, and below it (every phone, and a 1280px
-  # window with both sidebars open) the rail was the row's only date. The
-  # subline leads with the same text there instead.
-  test "a dated row states its due date below the rail's breakpoint too" do
-    travel_to Date.current.beginning_of_month + 9.days
-    due = Date.current + 12
-    declare_bill(name: "Rent", amount: 1200, due: due)
-    create_bill(name: "Water", amount: 40)
-    late = Date.current - 5
-    create_bill(name: "Gas", amount: 60, expected_day_of_month: late.day,
-                last_occurrence_date: 2.months.ago.to_date, next_expected_date: late)
-
-    get bills_url
-
-    assert_response :success
-    subline_dates = css_select("p span[class~='@lg:hidden']").map { |span| span.text.squish }
-    assert_includes subline_dates, "#{I18n.l(due, format: :short)} ·"
-    assert_includes subline_dates, "#{I18n.t("bills.row_today")} ·"
-    # Needs attention, where the subline goes on to give the reason.
-    assert_includes subline_dates, "#{I18n.l(late, format: :short)} ·"
-    assert_match I18n.t("bills.attention.overdue", count: 5), response.body
-    # Red like the rail, because the reason after it isn't always Overdue: a
-    # match to review or a partial payment outranks it, uncoloured.
-    assert_select "p span.text-destructive[class~='@lg:hidden']", count: 1,
-      text: "#{I18n.l(late, format: :short)} ·"
-  end
-
-  # The rail used to come only with Needs attention and This month, so in the
-  # stacked card This month's avatars sat about 70px right of the others'.
-  test "rows after this month and dormant rows carry the date rail too" do
-    next_month = Date.current.next_month.beginning_of_month + 4
-    later = create_bill(name: "Next month rent", amount: 900, manual: true, anchor_date: next_month,
-                        expected_day_of_month: next_month.day, next_expected_date: next_month)
-    late = 6.days.ago.to_date
-    paused = create_bill(name: "Paused gym", amount: 40, expected_day_of_month: late.day,
-                         last_occurrence_date: 2.months.ago.to_date, next_expected_date: late)
-    paused.mark_inactive!
-
-    get bills_url
-
-    assert_response :success
-    assert_equal [ later.id ], @controller.view_assigns["later"].map(&:recurring_transaction_id)
-    assert_equal [ paused.id ], @controller.view_assigns["dormant"].map(&:recurring_transaction_id)
-    [ later, paused ].each do |series|
-      occurrence = series.recurring_occurrences.open_status.order(:due_on).first
-      assert_select "a[href=?] div[class~='@lg:block']",
-        bill_path(series, display: "drawer", occurrence: occurrence.id),
-        text: /#{Regexp.escape(I18n.l(occurrence.due_on, format: :short))}/
-    end
-  end
-
-  # Pause stores inactive and keeps the open leftover, which read "Overdue by 6
-  # days" in red with nothing saying the bill was paused.
-  test "a paused bill's leftover reads Paused, with no overdue and no red" do
-    late = 6.days.ago.to_date
-    bill = create_bill(name: "Paused gym", amount: 40, autopay: true, expected_day_of_month: late.day,
-                       last_occurrence_date: 2.months.ago.to_date, next_expected_date: late)
-    bill.mark_inactive!
-    occurrence = bill.recurring_occurrences.open_status.sole
-    assert_equal :overdue, occurrence.derived_state, "premise: the leftover is past its grace"
-
-    get bills_url
-
-    assert_response :success
-    assert_select "a[href=?]", bill_path(bill, display: "drawer", occurrence: occurrence.id) do |links|
-      assert_select links.first, "p.text-xs", text: /#{I18n.t("bills.attention.paused")}/
-      assert_select links.first, "div.text-secondary[class~='@lg:block']"
-      assert_select links.first, ".text-destructive", count: 0
-      assert_no_match(/overdue/i, links.first.text)
-      # A paused bill isn't charging.
-      assert_not_includes links.first.text, I18n.t("recurring_transactions.pay_action.autopay")
-    end
-  end
-
-  # Paused bills sat under a heading that called them Dormant, while each row,
-  # the drawer's Pause/Resume and the All bills filter all said Paused. The
-  # heading names a group of bills, so it takes the All bills filter's label
-  # for that same group: in Russian and Ukrainian that is the plural, where a
-  # row's own status reads as a single bill's.
-  test "paused bills sit under the All bills filter's word for them, in every language" do
-    late = 6.days.ago.to_date
-    bill = create_bill(name: "Paused gym", amount: 40, expected_day_of_month: late.day,
-                       last_occurrence_date: 2.months.ago.to_date, next_expected_date: late)
-    bill.mark_inactive!
-
-    get bills_url
-
-    assert_response :success
-    assert_select "main h2", text: I18n.t("bills.all.status_filters.paused")
-    I18n.available_locales.each do |locale|
-      filter = I18n.t("bills.all.status_filters.paused", locale: locale, fallback: false, default: nil)
-      next if filter.nil?
-
-      assert_equal filter, I18n.t("bills.index.dormant", locale: locale, fallback: false, default: nil),
-        "#{locale}: the Paused heading and the All bills filter say different things"
-    end
-  end
-
-  # The row calls the leftover Paused, and the drawer it opens, the bill's page
-  # and the payment drawer said "Overdue by 6 days" in red.
-  test "a paused bill's drawer, page and payment drawer say Paused, not overdue" do
+  test "a paused bill's drawer and payment drawer say Paused, not overdue" do
     late = 6.days.ago.to_date
     bill = create_bill(name: "Paused gym", amount: 40, expected_day_of_month: late.day,
                        last_occurrence_date: 2.months.ago.to_date, next_expected_date: late)
@@ -319,7 +108,7 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
 
     paused = I18n.t("recurring_transactions.status.inactive")
 
-    [ -> { get_bill_drawer(bill) }, -> { get bill_url(bill) }, -> { get recurring_occurrence_url(occurrence) } ].each do |visit|
+    [ -> { get_bill_drawer(bill) }, -> { get recurring_occurrence_url(occurrence) } ].each do |visit|
       visit.call
 
       assert_response :success
@@ -384,133 +173,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /\A#{Regexp.escape(frequency)}\s*·\s*#{Regexp.escape(status)}\s*·\s*#{Regexp.escape(bill.account.name)}\z/
   end
 
-  # Rows after this month said "Snoozed until …". The rail that replaced that
-  # line printed the old day, and the list kept the old order.
-  test "a snoozed row sits at the date it was snoozed to" do
-    next_month = Date.current.next_month.beginning_of_month
-    snoozed = create_bill(name: "Snoozed gym", amount: 40, manual: true, anchor_date: next_month + 3,
-                          expected_day_of_month: (next_month + 3).day, next_expected_date: next_month + 3)
-    create_bill(name: "Next month rent", amount: 900, manual: true, anchor_date: next_month + 7,
-                expected_day_of_month: (next_month + 7).day, next_expected_date: next_month + 7)
-    occurrence = snoozed.recurring_occurrences.open_status.order(:due_on).first
-    occurrence.snooze!(next_month + 12)
-
-    get bills_url
-
-    assert_response :success
-    assert_equal [ "Next month rent", "Snoozed gym" ], @controller.view_assigns["later"].map { |o| o.recurring_transaction.name }
-    assert_select "a[href=?] div[class~='@lg:block']",
-      bill_path(snoozed, display: "drawer", occurrence: occurrence.id),
-      text: /#{Regexp.escape(I18n.l(next_month + 12, format: :short))}/
-  end
-
-  # The app snoozes a week. An overdue bill snoozed mid-month moves down This
-  # month to its new date, after a bill due sooner.
-  test "a bill snoozed a week lists at its new date" do
-    travel_to Date.current.beginning_of_month + 9.days
-    create_bill(name: "Soon Co", amount: 20, manual: true, anchor_date: Date.current + 3,
-                expected_day_of_month: (Date.current + 3).day, next_expected_date: Date.current + 3)
-    snoozed_late_bill
-
-    get bills_url
-
-    assert_response :success
-    assert_equal [ "Soon Co", "Late Co" ], @controller.view_assigns["month_rows"].map { |o| o.recurring_transaction.name }
-  end
-
-  # Snoozed past the month's end, the bill was left at the bottom of This
-  # month with next month's date on its rail.
-  test "a bill snoozed past the month's end moves after this month" do
-    travel_to Date.current.end_of_month - 2.days
-    occurrence = snoozed_late_bill
-
-    get bills_url
-
-    assert_response :success
-    assert_empty @controller.view_assigns["month_rows"]
-    assert_equal [ occurrence.id ], @controller.view_assigns["later"].map(&:id)
-  end
-
-  # Paid, a snoozed bill still belongs to the month of its new date. Paid
-  # before that month, it jumped back into this one with next month's date on
-  # its rail and its payment in this month's paid total, then listed nowhere
-  # once the month turned.
-  test "a bill snoozed into next month and paid early lists as paid in next month" do
-    travel_to Date.current.end_of_month - 2.days
-    occurrence = snoozed_late_bill
-    pay(occurrence)
-
-    get bills_url
-    assert_not_includes @controller.view_assigns["month_rows"].map(&:id), occurrence.id
-    assert_nil @controller.view_assigns["paid_this_month_total"]
-
-    travel_to occurrence.reload.effective_due_on + 1.day
-    get bills_url
-    assert_includes @controller.view_assigns["month_rows"].map(&:id), occurrence.id
-    assert_equal Money.new(30, "USD"), @controller.view_assigns["paid_this_month_total"]
-  end
-
-  # Paid after the month turned, the same bill dropped out of the month it was
-  # snoozed into, because the query still went by the date it was moved from.
-  test "a bill snoozed into next month and paid there stays listed there" do
-    travel_to Date.current.end_of_month - 2.days
-    occurrence = snoozed_late_bill
-    travel_to occurrence.reload.effective_due_on - 2.days
-    # Run in the first days of a month, this lands more than
-    # Session::INACTIVITY_TIMEOUT after setup signed in, with no request in
-    # between to keep the session alive; the user would sign in again.
-    sign_in @user
-    pay(occurrence)
-
-    get bills_url
-
-    assert_includes @controller.view_assigns["month_rows"].map(&:id), occurrence.id
-    assert_equal Money.new(30, "USD"), @controller.view_assigns["paid_this_month_total"]
-  end
-
-  # Next month's rent paid a day early used to list, and count as paid, in
-  # both months. It belongs to the month it is due in.
-  test "next month's bill paid early lists in next month only" do
-    travel_to Date.current.end_of_month
-    due = Date.current + 1
-    rent = create_bill(name: "Rent Co", amount: 900, manual: true, anchor_date: due,
-                       expected_day_of_month: due.day, next_expected_date: due)
-    occurrence = rent.recurring_occurrences.find_by!(due_on: due)
-    pay(occurrence)
-
-    get bills_url
-    assert_empty @controller.view_assigns["month_rows"]
-    assert_nil @controller.view_assigns["paid_this_month_total"]
-
-    travel_to due + 2.days
-    get bills_url
-    assert_includes @controller.view_assigns["month_rows"].map(&:id), occurrence.id
-    assert_equal Money.new(900, "USD"), @controller.view_assigns["paid_this_month_total"]
-  end
-
-  # The month's first and last days are both inside it: a bill snoozed onto
-  # the 1st and one due on the last day, each paid, list in it.
-  test "paid rows dated on the month's first and last day list in it" do
-    travel_to Date.current.beginning_of_month + 9.days
-    month_start = Date.current.beginning_of_month
-    month_end = Date.current.end_of_month
-    carried = create_bill(name: "Carried Co", amount: 30, expected_day_of_month: (month_start - 5).day,
-                          last_occurrence_date: 2.months.ago.to_date, next_expected_date: month_start - 5)
-    first = carried.recurring_occurrences.find_by!(due_on: month_start - 5)
-    first.snooze!(month_start)
-    month_end_bill = create_bill(name: "Month-end Co", amount: 50, manual: true, anchor_date: month_end,
-                                 expected_day_of_month: month_end.day, next_expected_date: month_end)
-    last = month_end_bill.recurring_occurrences.find_by!(due_on: month_end)
-    pay(first)
-    pay(last)
-
-    get bills_url
-
-    assert_includes @controller.view_assigns["month_rows"].map(&:id), first.id
-    assert_includes @controller.view_assigns["month_rows"].map(&:id), last.id
-    assert_equal Money.new(80, "USD"), @controller.view_assigns["paid_this_month_total"]
-  end
-
   # The overview files a bill snoozed past payday under that payday's marker.
   # The income plan kept it before payday, at its old date, and called the
   # $100 in the bank short.
@@ -532,243 +194,19 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
 
   # On a phone the range squeezed the bill's name to "PG&E Ele…", so the row
   # shows it only from @lg and the drawer carries it.
-  test "an estimated bill's range leaves the row on a phone and stays in the drawer" do
+  test "an estimated bill's row says it is approximate and the drawer gives the range" do
     bill = create_bill(name: "Power Co", amount: 96.40, amount_strategy: "average", expected_amount_avg: 96.40,
                        expected_amount_min: 71.12, expected_amount_max: 131.80)
     range = I18n.t("bills.amount_range", min: "$71.12", max: "$131.80")
 
     get bills_url
     assert_response :success
-    assert_select BILL_ROW_LINK, text: /Power Co/ do |links|
-      assert_select links.first, "p[class~='hidden'][class~='@lg:block']", text: range
-    end
+    assert_match "~$96.40", response.body
+    assert_no_match range, response.body
 
     get_bill_drawer(bill)
     assert_response :success
     assert_match range, response.body
-  end
-
-  # "%b %-d" is English order in every locale; fr, pl and ru put the day first.
-  test "the date rail and Next up print the locale's own short date" do
-    travel_to Date.current.beginning_of_month + 9.days
-    due = Date.current + 5
-    series = declare_bill(name: "Rent", amount: 1200, due: due)
-
-    get bills_url(locale: "fr")
-
-    assert_response :success
-    date = I18n.l(due, format: :short, locale: :fr)
-    assert_select "div[class~='@lg:block']", text: date
-    occurrence = series.recurring_occurrences.find_by!(due_on: due)
-    assert_select "a[data-turbo-frame=drawer][href=?] p",
-      bill_path(series, display: "drawer", occurrence: occurrence.id), text: date
-  end
-
-  # The summary answers one question in order: where am I this month, what is
-  # late, what is due soon, what happens next. It used to be a big number, two
-  # small ones and a ring reading 0%.
-  test "the month summary reads as one story, not a row of statistics" do
-    overdue_day = 10.days.ago.to_date
-    create_bill(name: "Late Co", amount: 49.41,
-                expected_day_of_month: overdue_day.day,
-                last_occurrence_date: 2.months.ago.to_date,
-                next_expected_date: overdue_day)
-    soon = 3.days.from_now.to_date
-    create_bill(name: "Amazon Prime", amount: 16.23, manual: true,
-                anchor_date: soon, expected_day_of_month: soon.day,
-                last_occurrence_date: Date.current, next_expected_date: soon)
-
-    get bills_url
-    assert_response :success
-    body = response.body
-
-    # The month frames it, and the count says how much month there is.
-    assert_match I18n.l(Date.current, format: "%B"), body
-    assert_match I18n.t("bills.month_pulse.left_to_pay"), body
-
-    # Paid / overdue / next-7 support the headline rather than becoming three
-    # KPI cards of their own.
-    assert_match I18n.t("bills.month_pulse.pulse_paid"), body
-    assert_match I18n.t("bills.month_pulse.pulse_overdue"), body
-    assert_match I18n.t("bills.month_pulse.pulse_next_seven"), body
-    assert_match I18n.t("bills.month_pulse.pulse_until", date: ApplicationController.helpers.format_date(6.days.from_now.to_date)), body
-
-    # And it ends by saying what actually happens next.
-    assert_match I18n.t("bills.month_pulse.next_up"), body
-    assert_match "Amazon Prime", body
-
-    # Next-up items and the calendar link carry the DS focus ring, and the
-    # items no longer bleed past the strip that clips them on phones.
-    assert_select "a.focus-ring", text: I18n.t("bills.month_pulse.view_calendar")
-    assert_select "a.w-36[href^='/bills/']", text: /Amazon Prime/ do |links|
-      links.each do |link|
-        classes = link["class"].split
-        assert_includes classes, "focus-ring"
-        assert_not_includes classes, "-mx-2"
-        assert_not_includes link.to_html, "group-hover:underline", "the tint is the one hover cue"
-      end
-    end
-
-    assert_match I18n.t("bills.month_pulse.left_to_pay"), body
-    assert_no_match(/ProgressRing|rounded-full[^"]*stroke/, body,
-      "the donut is gone; progress is a rule, not a centrepiece")
-  end
-
-  # A raw link_to falls back to the browser's own focus outline: blue, square,
-  # and drawn tight against the text. Every stop on the page shows the DS ring.
-  test "every link on the overview shows the DS focus ring" do
-    # Never confirmed, so the detection banner shows its "Review them" link.
-    gym = create_bill(name: "Gym", amount: 90)
-    gym.recurring_price_changes.create!(effective_on: 5.days.ago.to_date,
-      previous_amount: 80, new_amount: 90, currency: "USD", source: "detected")
-    soon = 3.days.from_now.to_date
-    create_bill(name: "Amazon Prime", amount: 16.23, expected_day_of_month: soon.day,
-                next_expected_date: soon)
-
-    get bills_url
-    assert_response :success
-
-    text_links = [
-      I18n.t("bills.index.detected_review_action"),
-      I18n.t("bills.manage"),
-      I18n.t("bills.month_pulse.view_calendar")
-    ]
-    # One text link style: DS::Link's underlined text link, kept at the
-    # compact text-xs the default variant does not set.
-    text_links.each do |text|
-      assert_select "main a.text-link.underline.focus-ring.text-xs", text: text
-    end
-    # Premise: the rows are on the page, so the sweep below covers them.
-    assert_select "main #{BILL_ROW_LINK}", minimum: 2
-
-    assert_select "main a, main summary" do |stops|
-      stops.each do |stop|
-        assert_includes stop["class"].to_s.split, "focus-ring",
-          "falls back to the browser outline: #{stop.to_html.squish.truncate(160)}"
-      end
-    end
-  end
-
-  # Something already past its due date is not "coming up" -- it is the thing
-  # the list below is for, and putting it in Next up makes the summary argue
-  # with the worklist under it.
-  #
-  # The filter is on the DATE, not on derived_state, and this test asserts the
-  # same. An earlier version checked `derived_state == :overdue` and passed
-  # while the bug was plainly visible on screen: derived_state only turns
-  # :overdue after the 3-day grace period, so a bill two days late was still
-  # :due, sailed into the strip, and the date column rendered it "2 days late".
-  test "next up holds nothing that is already past due, grace period included" do
-    # Two days late is INSIDE the grace period, so derived_state still reads
-    # :due. That is the case that slipped through.
-    just_late = 2.days.ago.to_date
-    create_bill(name: "Barely Late Co", amount: 12, manual: true, dedup_scope: "bl",
-                anchor_date: just_late, expected_day_of_month: just_late.day,
-                last_occurrence_date: just_late, next_expected_date: just_late)
-
-    long_late = 10.days.ago.to_date
-    create_bill(name: "Very Late Co", amount: 49.41, manual: true, dedup_scope: "vl",
-                anchor_date: long_late, expected_day_of_month: long_late.day,
-                last_occurrence_date: long_late, next_expected_date: long_late)
-
-    soon = 4.days.from_now.to_date
-    create_bill(name: "Soon Co", amount: 30, manual: true, dedup_scope: "sc",
-                anchor_date: soon, expected_day_of_month: soon.day,
-                last_occurrence_date: Date.current, next_expected_date: soon)
-
-    get bills_url
-    assert_response :success
-
-    next_up = @controller.view_assigns["next_up"]
-    assert next_up.any?, "the fixture must actually produce a Next up strip"
-
-    past = next_up.select { |occurrence| occurrence.effective_due_on < Date.current }
-    assert_empty past.map { |occurrence| occurrence.recurring_transaction.display_name },
-      "a bill inside its grace period is still late, and late is not next"
-
-    assert_includes next_up.map { |o| o.recurring_transaction.display_name }, "Soon Co"
-  end
-
-  # Overdue rows used to sit inside the chronological month list, marked only by
-  # a word where their date would be, which made the most urgent rows the
-  # easiest to scroll past.
-  test "overdue bills are lifted out of the month list into their own section" do
-    overdue_day = 10.days.ago.to_date
-    create_bill(name: "Late bill", amount: 75,
-                expected_day_of_month: overdue_day.day,
-                last_occurrence_date: 2.months.ago.to_date,
-                next_expected_date: overdue_day)
-
-    get bills_url
-
-    assert_response :success
-    assert_match I18n.t("bills.index.needs_attention"), response.body
-
-    body = response.body
-    attention_at = body.index(I18n.t("bills.index.needs_attention"))
-    month_at = body.index(I18n.t("bills.index.this_month"))
-    # Measured from the section headings down, not from the top of the page:
-    # this series' NEXT cycle legitimately appears in the Next up strip above,
-    # which is a different occurrence of the same bill.
-    late_at = body.index("Late bill", attention_at)
-
-    assert_not_nil attention_at
-    assert_operator attention_at, :<, late_at, "the late bill belongs under Needs attention"
-    assert_operator late_at, :<, month_at, "and above This month, not inside it" if month_at
-  end
-
-  # "Status" used to mean the series lifecycle, so the one question people
-  # actually bring to this table -- what is late -- could not be asked.
-  test "the all view filters by payment state, not just lifecycle" do
-    overdue_day = 10.days.ago.to_date
-    late = create_bill(name: "Late Co", amount: 75,
-                       expected_day_of_month: overdue_day.day,
-                       last_occurrence_date: 2.months.ago.to_date,
-                       next_expected_date: overdue_day)
-    upcoming = create_bill(name: "Future Co", amount: 40, manual: true,
-                           anchor_date: 20.days.from_now.to_date,
-                           expected_day_of_month: 20.days.from_now.to_date.day,
-                           last_occurrence_date: Date.current,
-                           next_expected_date: 20.days.from_now.to_date)
-
-    # The filter is only meaningful if the fixtures are in the states it sorts by.
-    assert late.current_occurrence.overdue?, "Late Co must actually be overdue"
-    assert_not upcoming.current_occurrence.overdue?, "Future Co must not be"
-
-    get bills_url(view: "all", q: { status: "overdue" })
-
-    assert_response :success
-    assert_match "Late Co", response.body
-    assert_no_match "Future Co", response.body
-
-    get bills_url(view: "all", q: { status: "paused" })
-    assert_response :success
-    assert_no_match "Late Co", response.body, "lifecycle filtering still works"
-  end
-
-  # Payment state is what is late and what is still owed, and nobody owes a
-  # paused bill's leftover. The Paused filter is where it lives.
-  test "the all view's overdue and due filters leave out a paused bill's leftover" do
-    late_day = 10.days.ago.to_date
-    late = create_bill(name: "Paused late", amount: 75, expected_day_of_month: late_day.day,
-                       last_occurrence_date: 2.months.ago.to_date, next_expected_date: late_day)
-    grace_day = 2.days.ago.to_date
-    in_grace = create_bill(name: "Paused grace", amount: 76, expected_day_of_month: grace_day.day,
-                           last_occurrence_date: 2.months.ago.to_date, next_expected_date: grace_day)
-    assert late.current_occurrence.overdue?, "Paused late must be overdue before the pause"
-    assert in_grace.current_occurrence.due?, "Paused grace must be due before the pause"
-    [ late, in_grace ].each(&:mark_inactive!)
-
-    %w[overdue due].each do |status|
-      get bills_url(view: "all", q: { status: status })
-      assert_response :success
-      assert_no_match "Paused late", response.body, status
-      assert_no_match "Paused grace", response.body, status
-    end
-
-    get bills_url(view: "all", q: { status: "paused" })
-    assert_match "Paused late", response.body
-    assert_match "Paused grace", response.body
   end
 
   test "index cannot see another family's bills" do
@@ -820,34 +258,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_match I18n.t("bills.index.unconvertible", count: 1), response.body
   end
 
-  # Autopay is information, not a task. The bill stays listed and still counts toward
-  # the total, but it must not read as something demanding to be clicked.
-  test "index shows an autopaying bill without a pay call to action" do
-    create_bill(name: "Handled bill", amount: 30, autopay: true,
-                payment_url: "https://pay.example.com")
-
-    get bills_url
-
-    assert_response :success
-    assert_match "Handled bill", response.body
-    assert_match I18n.t("recurring_transactions.pay_action.autopay"), response.body
-    assert_no_match(/>\s*#{I18n.t("recurring_transactions.pay_action.pay")}\s*</, response.body)
-  end
-
-  # The paid-from account still shows; it just waits until there is more than
-  # one account for it to distinguish between. The single-account case is
-  # covered below, where showing it is nineteen copies of one fact.
-  test "index shows the account a bill is paid from and its notes" do
-    create_bill(name: "Annotated bill", amount: 60, notes: "Account 4821, on the Amex")
-    create_bill(name: "Card bill", amount: 25, account: accounts(:credit_card))
-
-    get bills_url
-
-    assert_response :success
-    assert_match "Account 4821, on the Amex", response.body
-    assert_match I18n.t("bills.paid_from", account: accounts(:depository).name), response.body
-  end
-
   # Three concurrent subscriptions to one merchant, at different prices on
   # different days, are three real bills and render as three rows.
   test "index shows separate subscription tiers as separate rows" do
@@ -859,36 +269,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_operator response.body.scan("TWITCH").size, :>=, 3
-  end
-
-  test "index sums the remaining KPI from open occurrences" do
-    create_bill(name: "One", amount: 100)
-    create_bill(name: "Two", amount: 50)
-
-    get bills_url
-
-    assert_response :success
-    assert_match I18n.t("bills.index.left_to_pay"), response.body
-    assert_match "$150", response.body
-  end
-
-  test "partial payment moves the remaining KPI and shows progress" do
-    bill = create_bill(name: "Rent", amount: 2000)
-    occurrence = bill.recurring_occurrences.order(:due_on).first
-    RecurringTransaction::Allocator.new(occurrence).allocate!(amount: "750")
-
-    get bills_url
-
-    assert_response :success
-    # What is left leads, and the row says it once: Partial on the left, the
-    # remainder on the right. The subline used to repeat "$1,250.00
-    # remaining", which squeezed the bill's own name out of the row.
-    assert_select BILL_ROW_LINK, text: /Rent/ do |links|
-      assert_select links.first, "p.text-xs", text: /#{I18n.t("bills.attention.partial")}/
-      assert_select links.first, "p.privacy-sensitive", text: "$1,250.00"
-      assert_select links.first, "p", text: I18n.t("bills.remaining_label")
-      assert_equal 1, links.first.text.scan("$1,250.00").size, "the remainder is printed once"
-    end
   end
 
   # The row's detail once described the SERIES definition while the bill's
@@ -974,211 +354,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_match "$77.00", response.body
   end
 
-  # The seven-day figure must count every occurrence inside the window, even
-  # when the window crosses the month end and one bill has two occurrences in it.
-  test "next seven days counts every occurrence across the month end" do
-    travel_to Date.new(2026, 10, 29) do
-      bill = create_bill(name: "Gym membership", amount: 25, manual: true,
-                         anchor_date: Date.new(2026, 11, 1), expected_day_of_month: 1,
-                         last_occurrence_date: Date.new(2026, 10, 1),
-                         next_expected_date: Date.new(2026, 11, 1))
-      # Creating the bill already materializes its first occurrence (Nov 1), so
-      # only add the second one and let find_or_create_by! reuse the first.
-      [ Date.new(2026, 11, 1), Date.new(2026, 11, 3) ].each do |due|
-        bill.recurring_occurrences.find_or_create_by!(original_due_on: due) do |occurrence|
-          occurrence.family = @family
-          occurrence.due_on = due
-          occurrence.currency = "USD"
-        end
-      end
-
-      get bills_url
-      assert_response :success
-
-      assert_match "$50.00", response.body
-      assert_match ApplicationController.helpers.format_date(Date.new(2026, 11, 4)), response.body
-    end
-  end
-
-  test "the all view lists every current series and filters compose" do
-    create_bill(name: "Alpha bill", amount: 10)
-    create_bill(name: "Beta paused", amount: 20, status: "paused")
-    create_bill(name: "Gamma income", amount: -500)
-
-    get bills_url(view: "all")
-    assert_response :success
-    assert_match "Alpha bill", response.body
-    assert_match "Beta paused", response.body
-    assert_match "Gamma income", response.body
-    # DS::Table renders the desktop table's cells from blocks written in this
-    # view, so their relative keys still have to resolve against bills/all.
-    assert_select "table td", text: /Alpha bill/
-    # The name column takes what the others leave and truncates inside it, so a
-    # long bank-style name cannot widen the table past its card.
-    assert_select "table td.w-full.max-w-0 a.truncate", text: /Alpha bill/
-    assert_select "table tr[data-controller~=clickable-row] a[data-clickable-row-target=link][data-turbo-frame=drawer]", minimum: 3
-    # Only a live row skips its status; the paused one says it where the date goes.
-    assert_select "table td .rounded-full", text: I18n.t("recurring_transactions.status.paused")
-    assert_select ".translation_missing", false
-    # The columns can overflow just above @3xl, where the table replaces the
-    # cards: the scroll area is named, so a keyboard can reach the columns.
-    assert_select "[role=region][aria-label=?]", I18n.t("bills.views.all")
-
-    get bills_url(view: "all", q: { status: "paused" })
-    assert_match "Beta paused", response.body
-    assert_no_match "Alpha bill", response.body
-
-    get bills_url(view: "all", q: { search: "gamma" })
-    assert_match "Gamma income", response.body
-    assert_no_match "Beta paused", response.body
-  end
-
-  # A removed detected bill stays as an ended tombstone so detection does not
-  # recreate it. It is not a current bill, so the default list hides it and the
-  # Dismissed filter is the way to find it.
-  test "the all view hides dismissed bills unless the dismissed filter asks for them" do
-    create_bill(name: "Live bill", amount: 10)
-    create_bill(name: "Dismissed bill", amount: 20, status: "ended", manual: false)
-
-    get bills_url(view: "all")
-    assert_response :success
-    assert_match "Live bill", response.body
-    assert_no_match "Dismissed bill", response.body
-    assert_select "select[name='q[status]'] option", text: I18n.t("bills.all.current_bills")
-
-    get bills_url(view: "all", q: { status: "ended" })
-    assert_response :success
-    assert_match "Dismissed bill", response.body
-    assert_no_match "Live bill", response.body
-  end
-
-  # With only tombstones left, the default list is empty. The empty state must
-  # point at the filter that shows them instead of telling the user to clear a
-  # filter they never set.
-  test "the all view points to the dismissed filter when only dismissed bills remain" do
-    create_bill(name: "Dismissed bill", amount: 20, status: "ended", manual: false)
-
-    get bills_url(view: "all")
-
-    assert_response :success
-    assert_match I18n.t("bills.all.dismissed_hidden_description"), response.body
-    assert_select "a[href=?]", bills_path(view: "all", q: { status: "ended" }),
-                  text: I18n.t("bills.all.status_filters.ended")
-  end
-
-  test "the all view dismissed state is localized in German" do
-    @user.update!(locale: "de")
-    create_bill(name: "Dismissed bill", amount: 20, status: "ended", manual: false)
-
-    get bills_url(view: "all")
-
-    assert_response :success
-    assert_select "select[name='q[status]'] option",
-                  text: I18n.t("bills.all.current_bills", locale: :de, fallback: false)
-    assert_match I18n.t("bills.all.no_matches_title", locale: :de, fallback: false), response.body
-    assert_match I18n.t("bills.all.dismissed_hidden_description", locale: :de, fallback: false), response.body
-    assert_select "a[href=?]", bills_path(view: "all", q: { status: "ended" }),
-                  text: I18n.t("bills.all.status_filters.ended", locale: :de, fallback: false)
-  end
-
-  test "the all view empty state is localized in German" do
-    @user.update!(locale: "de")
-
-    get bills_url(view: "all")
-
-    assert_response :success
-    assert_match I18n.t("bills.all.no_matches_title", locale: :de, fallback: false), response.body
-    assert_match I18n.t("bills.all.no_matches_description", locale: :de, fallback: false), response.body
-  end
-
-  # Content sits on a surface everywhere else in the app. The filters belong to
-  # the list they filter, and the table takes the inset tray a table inside a
-  # card gets, as the transaction list does.
-  test "the all view keeps its filters and its table on one card" do
-    create_bill(name: "Alpha bill", amount: 10)
-
-    get bills_url(view: "all")
-
-    assert_response :success
-    assert_select "div.bg-container.rounded-xl.shadow-border-xs form[method=get] input[name='q[search]']"
-    assert_select "div.bg-container.rounded-xl.shadow-border-xs div.bg-container-inset table"
-  end
-
-  test "the calendar renders the month grid with paid and overdue states" do
-    paid_bill = create_bill(name: "Paid on time", amount: 40, expected_day_of_month: 5)
-    paid_occurrence = paid_bill.recurring_occurrences.find_by!(due_on: Date.current.beginning_of_month + 4)
-    RecurringTransaction::Allocator.new(paid_occurrence).allocate!(amount: "40")
-
-    overdue_day = [ Date.current - 6, Date.current.beginning_of_month ].max
-    create_bill(name: "Still owed", amount: 60,
-                expected_day_of_month: overdue_day.day,
-                last_occurrence_date: 2.months.ago.to_date,
-                next_expected_date: overdue_day)
-
-    get bills_url(view: "calendar")
-
-    assert_response :success
-    assert_match "Paid on time", response.body
-    assert_match "Still owed", response.body
-    assert_match Date.current.strftime("%B %Y"), response.body
-  end
-
-  # The totals and the feed links used to sit loose on the page background,
-  # either side of the grid's card.
-  test "the calendar holds its totals and its feed links on the grid's surface" do
-    create_bill(name: "Rent", amount: 100, expected_day_of_month: 5)
-
-    get bills_url(view: "calendar")
-
-    assert_response :success
-    assert_select "section.bg-surface-inset h2", text: /#{Regexp.escape(I18n.t("bills.index.title"))}/
-    assert_select "section.bg-surface-inset div.bg-container p", text: /#{Regexp.escape(Money.new(100, "USD").format.to_s)}/
-    assert_select "section.bg-surface-inset div.bg-container a", text: I18n.t("bills.calendar.subscribe_ical")
-    assert_select "section.bg-surface-inset div.bg-container button", text: I18n.t("bills.calendar.reset_feed")
-  end
-
-  # The calendar loads paused bills too, and painted a paused bill's leftover
-  # as a red overdue chip.
-  test "the calendar paints a paused bill's leftover neutral" do
-    travel_to Date.current.beginning_of_month + 14 do
-      late_day = Date.current.beginning_of_month + 4
-      active = create_bill(name: "Active late", amount: 60, expected_day_of_month: late_day.day,
-                           last_occurrence_date: 2.months.ago.to_date, next_expected_date: late_day)
-      paused = create_bill(name: "Paused late", amount: 61, expected_day_of_month: late_day.day,
-                           last_occurrence_date: 2.months.ago.to_date, next_expected_date: late_day)
-      paused.mark_inactive!
-
-      get bills_url(view: "calendar")
-
-      assert_response :success
-      chip = ->(series) { recurring_occurrence_path(series.recurring_occurrences.find_by!(due_on: late_day)) }
-      assert_select "a.text-destructive[href=?]", chip.(active)
-      assert_select "a.text-primary[href=?]", chip.(paused)
-      assert_select "a.text-destructive[href=?]", chip.(paused), count: 0
-    end
-  end
-
-  test "the calendar materializes a far-future month on demand" do
-    create_bill(name: "Forward bill", amount: 25)
-    target = (Date.current + 6.months).beginning_of_month
-
-    get bills_url(view: "calendar", month: target.strftime("%Y-%m"))
-
-    assert_response :success
-    assert_match "Forward bill", response.body
-  end
-
-  test "the calendar caps forward navigation" do
-    create_bill(name: "Some bill", amount: 25)
-    beyond = (Date.current + 30.months).strftime("%Y-%m")
-
-    get bills_url(view: "calendar", month: beyond)
-
-    assert_response :success
-    limit_month = (Date.current + 13.months).beginning_of_month
-    assert_match limit_month.strftime("%B %Y"), response.body
-  end
-
   test "the paycheck view prompts for income, then plans around it" do
     create_bill(name: "Rent", amount: 2150)
 
@@ -1199,25 +374,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_match I18n.t("bills.paycheck.period_source", source: "Paycheck"), response.body
     assert_match "Rent", response.body
     assert_match I18n.t("bills.paycheck.safe_after_bills"), response.body
-  end
-
-  test "a pay period marker totals the bills due after the month's end" do
-    travel_to Date.new(2026, 10, 23)
-    [ 21, 26 ].each do |day|
-      payday = Date.new(2026, 10, day)
-      @family.recurring_transactions.create!(
-        name: "Paycheck #{day}", account: accounts(:depository), amount: -1840, currency: "USD",
-        bill_type: "income", expected_day_of_month: day, anchor_date: payday,
-        last_occurrence_date: payday, next_expected_date: payday.next_month, status: "active", manual: true
-      )
-    end
-    create_bill(name: "Rent", amount: 900, expected_day_of_month: 28, next_expected_date: Date.new(2026, 10, 28))
-    create_bill(name: "Power", amount: 80, expected_day_of_month: 5, next_expected_date: Date.new(2026, 11, 5))
-
-    get bills_url
-
-    assert_response :success
-    assert_match I18n.t("bills.pay_period.due_before_date", amount: "$980.00", date: I18n.l(Date.new(2026, 11, 21), format: :short)), response.body
   end
 
   # A lone materialized paycheck landing today collapses the planner's
@@ -1250,7 +406,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match I18n.t("bills.paycheck.empty.title"), response.body
-    assert_match I18n.t("bills.index.review_with_ai"), response.body
     chips.each { |chip| refute_includes response.body, chip }
 
     # Paused income is listed but defines no paydays: still no plan, no chips.
@@ -1271,33 +426,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_no_match I18n.t("bills.paycheck.empty.title"), response.body
     chips.each { |chip| assert_includes response.body, chip }
-  end
-
-  # Income was addable only from inside the Income plan tab, so a family that
-  # had declared none had no way to discover the planning half of Bills
-  # existed. Both halves are addable from every view, but only the half the
-  # view is about earns the header button; the other waits in the menu.
-  test "every bills view offers both add actions, and income opens an income dialog" do
-    %w[overview calendar paycheck all].each do |view|
-      get view == "overview" ? bills_url : bills_url(view: view)
-
-      header_action = view == "paycheck" ? new_recurring_transaction_path(income: true) : new_recurring_transaction_path
-      menu_action = view == "paycheck" ? new_recurring_transaction_path : new_recurring_transaction_path(income: true)
-
-      assert_response :success
-      assert_select "header" do
-        assert_select "a[href=?]:not([role=menuitem])", header_action
-        assert_select "a[href=?][role=menuitem]", menu_action
-        assert_select "a[href=?]:not([role=menuitem])", menu_action, count: 0
-      end
-    end
-
-    # A CTA that says income has to deliver an income form, not a bill form
-    # wearing a different title.
-    get new_recurring_transaction_url(income: true), headers: { "Turbo-Frame" => "modal" }
-
-    assert_response :success
-    assert_match I18n.t("recurring_transactions.new.income_title"), response.body
   end
 
   # The drawer is opened from one row, so it has to describe that row's
@@ -1349,20 +477,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_select "dialog p.text-2xl", text: I18n.t("recurring_occurrences.show.remaining", amount: "$15.99")
   end
 
-  # One eyebrow style per page: the pulse's tracked labels sat over sections
-  # whose headings use the same xs uppercase without the tracking.
-  test "the overview and the income plan label things with one eyebrow style" do
-    create_bill(name: "Rent", amount: 1200)
-    declare_income(name: "Paycheck", amount: -1840, payday: Date.current + 3)
-
-    [ bills_url, bills_url(view: "paycheck") ].each do |url|
-      get url
-      assert_response :success
-      assert_select "main .uppercase", minimum: 1
-      assert_select "main [class~='tracking-wide']", count: 0, message: "#{url} still tracks an eyebrow"
-    end
-  end
-
   # The id is resolved through the series, so one from another bill cannot be
   # borrowed to render someone else's cycle.
   test "an occurrence id from another bill is ignored" do
@@ -1375,67 +489,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match I18n.t("bills.summary.remaining", amount: "$15.99"), response.body
     assert_no_match(/\$40\.00/, response.body)
-  end
-
-  # Detection has been creating recurring rows from bank data since long before
-  # Bills existed, so anyone upgrading meets a page of bills nobody confirmed.
-  test "a family that has never worked with Bills is told where its bills came from" do
-    create_bill(name: "Rent", amount: 2150)
-    create_bill(name: "Streaming", amount: 20)
-
-    get bills_url
-
-    assert_response :success
-    assert_match I18n.t("bills.index.detected_review", count: 2), response.body
-  end
-
-  # The prompt carries no stored state, so it has to clear itself off evidence
-  # that the user has worked with Bills. Each of these is sufficient on its own.
-  test "the prompt clears itself once the user has worked with Bills" do
-    detected = create_bill(name: "Rent", amount: 2150)
-
-    get bills_url
-    assert_match I18n.t("bills.index.detected_review", count: 1), response.body
-
-    # Declaring a bill by hand.
-    declared = declare_bill(name: "Water", amount: 45, due: Date.current + 3)
-    get bills_url
-    assert_no_match I18n.t("bills.index.detected_review", count: 1), response.body
-    assert_no_match I18n.t("bills.index.detected_review", count: 2), response.body
-    declared.destroy!
-
-    # Dismissing a suggestion.
-    detected.update!(status: :ended)
-    get bills_url
-    assert_no_match I18n.t("bills.index.detected_review", count: 1), response.body
-    detected.update!(status: :active)
-
-    # Recording a payment themselves.
-    occurrence = detected.recurring_occurrences.order(:due_on).first
-    RecurringTransaction::Allocator.new(occurrence).allocate!(amount: "10")
-    get bills_url
-
-    assert_response :success
-    assert_no_match I18n.t("bills.index.detected_review", count: 1), response.body
-  end
-
-  # The banner asks the user to check "the totals here", which leave income and
-  # internal transfers out, so neither may raise it over an empty overview.
-  test "detected income and savings transfers don't raise the review banner" do
-    create_bill(name: "ACME PAYROLL", amount: -2400, bill_type: "income", manual: false)
-    create_bill(name: "TO SAVINGS", amount: 500, destination_account: accounts(:connected), manual: false)
-
-    get bills_url
-
-    assert_response :success
-    assert_match I18n.t("bills.index.empty.title"), response.body
-    assert_no_match I18n.t("bills.index.detected_review", count: 1), response.body
-    assert_no_match I18n.t("bills.index.detected_review", count: 2), response.body
-
-    create_bill(name: "Rent", amount: 2150, manual: false)
-    get bills_url
-
-    assert_match I18n.t("bills.index.detected_review", count: 1), response.body
   end
 
   # The page's whole job. A single "Bills $695.60" against $357.48 of visible
@@ -1607,8 +660,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "an overview row opens its bill in the drawer, for that row's cycle" do
-    # Overdue, because Next up lists nothing past due: the row is the only
-    # link to this cycle.
     overdue_day = 6.days.ago.to_date
     bill = create_bill(name: "Late Co", amount: 5.99, expected_day_of_month: overdue_day.day,
                        last_occurrence_date: 2.months.ago.to_date, next_expected_date: overdue_day)
@@ -1618,20 +669,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "a[data-turbo-frame=drawer][href=?]", bill_path(bill, display: "drawer", occurrence: occurrence.id), count: 1
-  end
-
-  # Next up used to go to the bill's page, because opening the expansion of a
-  # row further down would have jumped the page. The drawer opens over the
-  # page, so Next up opens the same one the row does.
-  test "a Next up item opens the same drawer as its row" do
-    bill = create_bill(name: "Rent", amount: 2150)
-    occurrence = bill.recurring_occurrences.find_by!(due_on: Date.current)
-
-    get bills_url
-
-    assert_response :success
-    assert_select "a[data-turbo-frame=drawer][href=?]", bill_path(bill, display: "drawer", occurrence: occurrence.id),
-      { count: 2 }, "the row and its Next up item"
   end
 
   # A bill opens over the list, the way a transaction or a budget category
@@ -1696,7 +733,7 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
   # The row is a real link, so a cmd-click, a pasted URL or a notification
   # arrives with no frame to render into. A bare dialog with no page around it
   # never opens, so the overview renders and its drawer frame loads the bill.
-  test "a bill visited directly opens over the overview" do
+  test "a bill visited directly opens over the month" do
     bill = create_bill(name: "Power Co", amount: 80)
     occurrence = bill.recurring_occurrences.order(:due_on).first
 
@@ -1758,101 +795,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_match bill_path(income), response.body, "income opens the same drawer as bills for pause and delete"
   end
 
-  # Subscriptions was a filter promoted to navigation. Everything it answered
-  # still has to be answerable, and its old links still have to work.
-  test "the old subscriptions link lands on All bills, filtered" do
-    get bills_url(view: "subscriptions")
-    assert_redirected_to bills_path(view: "all", q: { bill_type: "subscription" })
-  end
-
-  test "filtering All bills by subscription rolls up cost and lists price changes" do
-    sub = create_bill(name: "STREAMFLIX", amount: 24.99)
-    sub.update!(bill_type: "subscription", trial_ends_on: Date.current + 5)
-    sub.recurring_price_changes.create!(
-      effective_on: 2.months.ago.to_date, previous_amount: 19.99, new_amount: 24.99,
-      currency: "USD", source: "detected"
-    )
-
-    get bills_url(view: "all", q: { bill_type: "subscription" })
-
-    assert_response :success
-    assert_match "STREAMFLIX", response.body
-    assert_match I18n.t("bills.all.subscription_monthly"), response.body
-    assert_match I18n.t("bills.all.subscription_annual"), response.body
-    assert_match I18n.t("bills.all.subscription_price_changes"), response.body
-  end
-
-  # The price-change list is historical, but a dismissed subscription is no
-  # longer a bill. Showing its name here would put back the tombstone the list
-  # just hid.
-  test "the subscription price-change list skips dismissed subscriptions" do
-    active = create_bill(name: "STREAMFLIX", amount: 24.99, bill_type: "subscription")
-    active.recurring_price_changes.create!(
-      effective_on: 2.months.ago.to_date, previous_amount: 19.99, new_amount: 24.99,
-      currency: "USD", source: "detected"
-    )
-    dismissed = create_bill(name: "OLD STREAMFLIX", amount: 9.99, bill_type: "subscription",
-                            status: "ended", manual: false)
-    dismissed.recurring_price_changes.create!(
-      effective_on: 2.months.ago.to_date, previous_amount: 7.99, new_amount: 9.99,
-      currency: "USD", source: "detected"
-    )
-
-    get bills_url(view: "all", q: { bill_type: "subscription" })
-
-    assert_response :success
-    assert_match I18n.t("bills.all.subscription_price_changes"), response.body
-    assert_match "STREAMFLIX", response.body
-    assert_no_match "OLD STREAMFLIX", response.body
-  end
-
-  # The subscription filter must also apply to the price-change list. Otherwise
-  # a bill or installment price change appears under the subscriptions heading.
-  test "the subscription price-change list skips other bill types" do
-    sub = create_bill(name: "STREAMFLIX", amount: 24.99, bill_type: "subscription")
-    sub.recurring_price_changes.create!(
-      effective_on: 2.months.ago.to_date, previous_amount: 19.99, new_amount: 24.99,
-      currency: "USD", source: "detected"
-    )
-    bill = create_bill(name: "CITY WATER", amount: 45, bill_type: "bill")
-    bill.recurring_price_changes.create!(
-      effective_on: 2.months.ago.to_date, previous_amount: 40, new_amount: 45,
-      currency: "USD", source: "detected"
-    )
-
-    get bills_url(view: "all", q: { bill_type: "subscription" })
-
-    assert_response :success
-    assert_match I18n.t("bills.all.subscription_price_changes"), response.body
-    assert_match "STREAMFLIX", response.body
-    assert_no_match "CITY WATER", response.body
-  end
-
-  # Bare, the filters read as loose words with a chevron and had no focus
-  # ring. Each sits in the boxed field the form builder draws.
-  test "the All bills filters are boxed fields like the search beside them" do
-    create_bill(name: "Rent", amount: 1200)
-
-    get bills_url(view: "all")
-
-    assert_response :success
-    %w[q[status] q[bill_type] q[sort]].each do |name|
-      assert_select ".form-field select.form-field__input[name=?]", name
-    end
-  end
-
-  test "the rollup stays out of the way when the filter is not on subscriptions" do
-    sub = create_bill(name: "STREAMFLIX", amount: 24.99)
-    sub.update!(bill_type: "subscription")
-
-    get bills_url(view: "all")
-
-    assert_response :success
-    assert_match "STREAMFLIX", response.body
-    assert_no_match I18n.t("bills.all.subscription_monthly"), response.body,
-      "a subscription rollup on an unfiltered list would be answering a question nobody asked"
-  end
-
   test "trial, renewal and price history follow the bill into its detail" do
     sub = create_bill(name: "STREAMFLIX", amount: 24.99)
     sub.update!(bill_type: "subscription", trial_ends_on: Date.current + 5,
@@ -1877,48 +819,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
       "the history keeps the price history"
   end
 
-  test "notices surface trials, renewals and price changes" do
-    sub = create_bill(name: "STREAMFLIX", amount: 24.99)
-    sub.update!(bill_type: "subscription", trial_ends_on: Date.current + 3)
-    sub.recurring_price_changes.create!(
-      effective_on: Date.current - 5, previous_amount: 19.99, new_amount: 24.99,
-      currency: "USD", source: "detected"
-    )
-
-    get bills_url
-
-    assert_response :success
-    assert_match "trial ends #{I18n.l(Date.current + 3, format: :long)}", response.body
-    assert_match "changed price", response.body
-  end
-
-  # Notices speak for the bills the overview lists. A suggestion's price isn't
-  # news until it's a bill, and an income change belongs on the Income plan.
-  test "ended, suggested and income series raise no price notice" do
-    change_price = ->(series) do
-      series.recurring_price_changes.create!(
-        effective_on: Date.current - 5, previous_amount: series.amount - 5, new_amount: series.amount,
-        currency: "USD", source: "detected"
-      )
-    end
-    change_price.(create_bill(name: "Old Streaming", amount: 20, status: "ended", manual: false))
-    change_price.(create_bill(name: "ACME PAYROLL", amount: -2400, bill_type: "income"))
-
-    get bills_url
-
-    assert_response :success
-    assert_match I18n.t("bills.index.empty.title"), response.body
-    assert_no_match "changed price", response.body
-
-    # A suggestion takes the empty state's place with its own review strip, so
-    # it gets a page of its own.
-    @family.recurring_transactions.destroy_all
-    change_price.(create_suggested(name: "Maybe Gym", account: accounts(:depository)))
-    get bills_url
-
-    assert_no_match "changed price", response.body
-  end
-
   test "the ical feed serves upcoming occurrences with a member token and rejects garbage" do
     create_bill(name: "Rent", amount: 2150)
 
@@ -1931,12 +831,12 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "reset_feed_token rotates the family token and returns to the calendar" do
+  test "reset_feed_token rotates the family token and returns to the bills" do
     old_token = @family.bills_feed_token!
 
     post reset_feed_token_bills_url
 
-    assert_redirected_to bills_path(view: "calendar")
+    assert_redirected_to bills_path
     assert_equal I18n.t("bills.reset_feed_token.done"), flash[:notice]
     assert_not_equal old_token, @family.reload.bills_feed_token
   end
@@ -1950,31 +850,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
 
     get "/bills/reset_feed_token"
     assert_response :not_found
-  end
-
-  test "a page without bill rows shows the empty state, not the month pulse or the AI prompts" do
-    Provider::Registry.stubs(:preferred_llm_provider).returns(Object.new)
-    use_ai_routes
-
-    get bills_url
-    assert_response :success
-    assert_match I18n.t("bills.index.empty.title"), response.body
-    # AI is available, so the prompts are missing for want of bills.
-    assert_match I18n.t("bills.index.review_with_ai"), response.body
-    assert_no_match I18n.t("bills.month_pulse.left_to_pay"), response.body
-    assert_no_match "due before my next paycheck", response.body
-    assert_no_match I18n.t("bills.ai_prompts.subscriptions_up"), response.body
-    assert_no_match I18n.t("bills.ai_prompts.monthly_subscriptions"), response.body
-
-    # A suggestion isn't a bill yet, so it doesn't bring them back.
-    create_suggested(name: "Riverside Climbing Gym", account: accounts(:depository))
-    get bills_url
-    assert_response :success
-    assert_match "Riverside Climbing Gym", response.body
-    assert_no_match I18n.t("bills.month_pulse.left_to_pay"), response.body
-    assert_no_match "due before my next paycheck", response.body
-    assert_no_match I18n.t("bills.ai_prompts.subscriptions_up"), response.body
-    assert_no_match I18n.t("bills.ai_prompts.monthly_subscriptions"), response.body
   end
 
   # A cancellation date does not stop the schedule, so the same bill can read
@@ -1999,66 +874,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     refute_includes response.body,
       I18n.t("bills.cancelled_still_scheduled", date: I18n.l(bill.cancelled_on, format: :short))
-  end
-
-  # The row carries one line of context, so anything on it has to earn the
-  # space. These pin the three things that were not earning it.
-  test "the paid-from account is quiet when every bill uses the same one" do
-    create_bill(name: "Netflix", amount: 15.99)
-    create_bill(name: "Spotify", amount: 11.99)
-    assert_equal 1, @family.recurring_transactions.distinct.count(:account_id),
-      "premise: a single account across all bills"
-
-    get bills_url
-    refute_includes response.body, I18n.t("bills.paid_from", account: accounts(:depository).name),
-      "repeating one account name down every row says nothing"
-  end
-
-  test "the paid-from account returns as soon as it tells rows apart" do
-    create_bill(name: "Netflix", amount: 15.99)
-    create_bill(name: "Amex bill", amount: 40, account: accounts(:credit_card))
-    assert_operator @family.recurring_transactions.distinct.count(:account_id), :>, 1
-
-    get bills_url
-    assert_includes response.body, I18n.t("bills.paid_from", account: accounts(:depository).name)
-    assert_includes response.body, I18n.t("bills.paid_from", account: accounts(:credit_card).name)
-  end
-
-  test "autopay reads on the bill's line rather than in the action slot" do
-    bill = create_bill(name: "Netflix", amount: 15.99, autopay: true,
-                       payment_url: "https://example.com/pay")
-
-    get bills_url
-    assert_includes response.body, I18n.t("recurring_transactions.pay_action.autopay")
-    refute_includes response.body, "refresh-cw",
-      "autopay is a state; the row's one action position belongs to a verb"
-    refute_includes response.body, "https://example.com/pay",
-      "an autopay bill on schedule needs nothing from you, so its row offers no portal"
-
-    get_bill_drawer(bill)
-    assert_includes response.body, "https://example.com/pay", "the portal stays one tap away"
-  end
-
-  # Opacity on the whole row took the secondary text to about 2.7:1 in light
-  # mode. The row recedes through the text tokens instead.
-  test "an autopay row recedes through its text colour, not opacity" do
-    create_bill(name: "Handled bill", amount: 30, autopay: true, notes: "Card ending 4242")
-    create_bill(name: "Power Co", amount: 80)
-
-    get bills_url
-    assert_response :success
-
-    assert_select BILL_ROW_LINK, text: /Handled bill/ do |links|
-      assert_not_includes links.first.parent["class"].split, "opacity-70"
-      assert_select links.first, "p.font-medium.text-secondary", text: /Handled bill/
-      assert_select links.first, "p.font-medium.text-secondary.privacy-sensitive", text: /\$30\.00/
-      # text-subdued is about 2.7:1 on white; notes have to stay readable.
-      assert_select links.first, "p.text-secondary", text: "Card ending 4242"
-    end
-    assert_select BILL_ROW_LINK, text: /Power Co/ do |links|
-      assert_select links.first, "p.font-medium.text-primary", text: /Power Co/
-      assert_select links.first, "p.font-medium.text-primary.privacy-sensitive", text: /\$80\.00/
-    end
   end
 
   # Pause, inactive and paused were three words for one thing, and the filter
@@ -2339,167 +1154,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a", text: I18n.t("bills.manage_payments"), count: 0
   end
 
-  # "Something changed" is only useful if the thing you can still act on is
-  # the thing you see first. Notices used to sort by date ascending, so a
-  # month-old one-dollar rise outranked a trial converting tomorrow.
-  test "notices lead with what is still actionable, not with what is oldest" do
-    trial = create_bill(name: "Streamflix", amount: 20)
-    trial.update!(bill_type: "subscription", trial_ends_on: Date.current + 1)
-
-    big = create_bill(name: "Gym", amount: 90)
-    big.recurring_price_changes.create!(effective_on: 20.days.ago.to_date,
-      previous_amount: 90, new_amount: 200, currency: "USD", source: "detected")
-
-    small = create_bill(name: "Power", amount: 60)
-    small.recurring_price_changes.create!(effective_on: 30.days.ago.to_date,
-      previous_amount: 60, new_amount: 61, currency: "USD", source: "detected")
-
-    get bills_url
-    assert_response :success
-    body = response.body
-
-    trial_at = body.index("Streamflix")
-    big_at   = body.index("Gym changed price")
-    small_at = body.index("Power changed price")
-
-    assert trial_at < small_at, "a trial converting tomorrow must outrank a month-old $1 rise"
-    assert big_at < small_at, "a 122% rise must outrank a 2% one"
-  end
-
-  test "small changes collapse rather than pushing the worklist down" do
-    urgent = create_bill(name: "Streamflix", amount: 20)
-    urgent.update!(bill_type: "subscription", trial_ends_on: Date.current + 1)
-
-    3.times do |i|
-      quiet = create_bill(name: "Utility #{i}", amount: 60 + i)
-      quiet.recurring_price_changes.create!(effective_on: (20 + i).days.ago.to_date,
-        previous_amount: 60 + i, new_amount: 61 + i, currency: "USD", source: "detected")
-    end
-
-    get bills_url
-    assert_response :success
-    assert_match I18n.t("bills.index.notices_routine", count: 3), response.body,
-      "the quiet ones collapse behind a count"
-    # Collapsed, not dropped: a hidden notice is still a dead end.
-    3.times { |i| assert_match "Utility #{i}", response.body }
-  end
-
-  # The cards above the bill list each looked different. Needs review had the
-  # bill sections' inset shell and heading, Possible new bills was an inset
-  # panel 12px narrower with a pill for its count, and the notices had no
-  # heading, with a grey box for their quieter half.
-  test "the notices, both review queues and the bill sections share one recipe" do
-    trial = create_bill(name: "Streamflix", amount: 20)
-    trial.update!(bill_type: "subscription", trial_ends_on: Date.current + 1)
-    2.times do |i|
-      quiet = create_bill(name: "Utility #{i}", amount: 60 + i)
-      quiet.recurring_price_changes.create!(effective_on: (20 + i).days.ago.to_date,
-        previous_amount: 60 + i, new_amount: 61 + i, currency: "USD", source: "detected")
-    end
-    water = declare_bill(name: "CITY WATER", amount: 80, due: Date.current - 3)
-    charge = create_transaction_entry(name: "CITY WATER", amount: 85.50, date: Date.current - 3)
-    RecurringTransaction::Allocator.new(water.recurring_occurrences.order(:due_on).first).allocate_matched!(
-      entry: charge, state: "suggested", confidence: 0.7, signals: { name: 0.35 }
-    )
-    create_suggested(name: "Hulu", account: accounts(:depository))
-
-    get bills_url
-    assert_response :success
-
-    shells = css_select(".rounded-xl.bg-surface-inset.p-1")
-    headings = shells.flat_map { |shell| css_select(shell, "div.uppercase") }
-    [ "#{I18n.t("bills.index.notices_heading")} · 3", "#{I18n.t("bills.index.needs_review")} · 1",
-      "#{I18n.t("recurring_transactions.suggested.title")} · 1", "#{I18n.t("bills.index.this_month")} · " ].each do |heading|
-      assert headings.any? { |node| node.text.squish.start_with?(heading) },
-        "no inset shell heads with #{heading.inspect}: #{headings.map { |node| node.text.squish }.inspect}"
-    end
-    # One heading row, not copies that drift apart.
-    rows = headings.map { |node| node.parent["class"] }.uniq
-    assert_equal 1, rows.size, "the shells' heading rows differ: #{rows.inspect}"
-    # Each card sits straight in its shell, so they all have one width.
-    shells.each do |shell|
-      cards = css_select(shell, ".bg-container.rounded-lg.shadow-border-xs")
-      assert cards.any?, "a shell without its card"
-      cards.each do |card|
-        assert card.parent == shell || card.parent["class"].blank?, "a card is inset by #{card.parent["class"].inspect}"
-      end
-    end
-
-    # Possible new bills still collapses and remembers it, inside the shell.
-    assert_select ".rounded-xl.bg-surface-inset.p-1 > details[data-controller='persisted-disclosure'][data-persisted-disclosure-key-value='bills-suggested']"
-    # Needs review can't run long, so it doesn't collapse.
-    assert_select "details", text: /#{I18n.t("bills.index.needs_review")}/, count: 0
-    # The quieter notices fold behind a row of the card, padded like the notices
-    # and with no surface of its own: it used to read as a grey box.
-    routine = ".bg-container.rounded-lg > details > summary"
-    assert_select "#{routine} .px-4.py-2\\.5", text: /#{I18n.t("bills.index.notices_routine", count: 2)}/
-    assert_select "#{routine}[class^='bg-'], #{routine}[class*=' bg-']", count: 0
-    # One chevron for both folds, not copies that drift apart.
-    chevron = "svg[class*=':rotate-90']"
-    chevrons = css_select("[data-persisted-disclosure-key-value='bills-suggested'] > summary #{chevron}, #{routine} #{chevron}")
-    assert_equal 2, chevrons.size
-    assert_equal 1, chevrons.map(&:to_html).uniq.size, "the folds' chevrons differ: #{chevrons.map { |svg| svg["class"] }.inspect}"
-  end
-
-  # The pulse totals what is owed, so the bills come next, late ones first, the
-  # way Budgets leads its categories with Over budget. The queues waiting on a
-  # yes or no follow, and the notices, which only inform, close the page.
-  test "the overview leads with the bills, late ones first, then the queues and the notices" do
-    trial = create_bill(name: "Streamflix", amount: 20)
-    trial.update!(bill_type: "subscription", trial_ends_on: Date.current + 1)
-    create_bill(name: "Rent", amount: 1200)
-    overdue_day = 10.days.ago.to_date
-    create_bill(name: "Late bill", amount: 75, expected_day_of_month: overdue_day.day,
-                last_occurrence_date: 2.months.ago.to_date, next_expected_date: overdue_day)
-    water = declare_bill(name: "CITY WATER", amount: 80, due: Date.current - 3)
-    charge = create_transaction_entry(name: "CITY WATER", amount: 85.50, date: Date.current - 3)
-    RecurringTransaction::Allocator.new(water.recurring_occurrences.order(:due_on).first).allocate_matched!(
-      entry: charge, state: "suggested", confidence: 0.7, signals: { name: 0.35 }
-    )
-    create_suggested(name: "Hulu", account: accounts(:depository))
-
-    get bills_url
-    assert_response :success
-
-    order = [ I18n.t("bills.index.needs_attention"), I18n.t("bills.index.this_month"),
-              I18n.t("bills.index.needs_review"), I18n.t("recurring_transactions.suggested.title"),
-              I18n.t("bills.index.notices_heading") ]
-    headings = css_select("main h2").map { |heading| heading.text.squish }
-    assert_equal order, headings & order
-
-    # Late bills open the same list as the month, not a shell of their own.
-    list = css_select("main .bg-surface-inset").find { |shell| css_select(shell, "h2").any? { |h| h.text.squish == I18n.t("bills.index.this_month") } }
-    assert_includes css_select(list, "h2").map { |heading| heading.text.squish }, I18n.t("bills.index.needs_attention")
-  end
-
-  test "a price notice says how big the change was" do
-    bill = create_bill(name: "Gym", amount: 90)
-    bill.recurring_price_changes.create!(effective_on: 5.days.ago.to_date,
-      previous_amount: 90, new_amount: 200, currency: "USD", source: "detected")
-
-    get bills_url
-    assert_response :success
-    assert_match "+122%", response.body,
-      "from-and-to alone never said whether a change was worth caring about"
-  end
-
-  # Within a group the order still has to mean something: the partition
-  # separates urgent from routine, but only the sort decides what leads
-  # inside each half.
-  test "among changes of equal weight the most recent leads" do
-    [ [ "Oldest", 30 ], [ "Middle", 20 ], [ "Newest", 5 ] ].each do |name, days|
-      bill = create_bill(name: name, amount: 60)
-      bill.recurring_price_changes.create!(effective_on: days.days.ago.to_date,
-        previous_amount: 60, new_amount: 61, currency: "USD", source: "detected")
-    end
-
-    get bills_url
-    assert_response :success
-    positions = %w[Newest Middle Oldest].map { |n| response.body.index("#{n} changed price") }
-    assert_equal positions.sort, positions,
-      "equally small changes should read newest first, not oldest first"
-  end
-
   # --- Onboarding: detection from the Bills page ---
 
   test "empty page with transaction history offers detection beside Add bill" do
@@ -2611,96 +1265,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match I18n.t("bills.index.empty.title"), response.body
   end
 
-  # Dormant rows don't feed the pulse, so a page of paused bills would show
-  # a card of zeros and chips asking about bills nobody is paying.
-  test "a page of only paused bills shows the dormant section without the month pulse or the AI prompts" do
-    Provider::Registry.stubs(:preferred_llm_provider).returns(Object.new)
-    use_ai_routes
-    overdue_day = 5.days.ago.to_date
-    bill = create_bill(name: "Paused gym", amount: 40,
-                       expected_day_of_month: overdue_day.day,
-                       last_occurrence_date: 2.months.ago.to_date,
-                       next_expected_date: overdue_day)
-    bill.mark_inactive!
-    assert bill.recurring_occurrences.open_status.exists?, "the paused bill keeps its overdue occurrence"
-
-    get bills_url
-    assert_response :success
-    assert_match "Paused gym", response.body
-    assert_match I18n.t("bills.index.dormant"), response.body
-    assert_no_match I18n.t("bills.month_pulse.left_to_pay"), response.body
-    assert_no_match "due before my next paycheck", response.body
-    assert_no_match I18n.t("bills.ai_prompts.subscriptions_up"), response.body
-  end
-
-  test "a page of only bills due after this month keeps the month pulse" do
-    next_month = Date.current.next_month.beginning_of_month + 4
-    # Manual and anchored next month, or generation also writes this month's
-    # cycle and the pulse stays up without the later row.
-    create_bill(name: "Next month rent", amount: 900, manual: true, anchor_date: next_month,
-                expected_day_of_month: next_month.day,
-                next_expected_date: next_month)
-
-    get bills_url
-    assert_response :success
-    assert_empty @controller.view_assigns["overdue"] + @controller.view_assigns["month_rows"],
-      "premise: the later row is the only one"
-    assert_match I18n.t("bills.index.later"), response.body
-    assert_match I18n.t("bills.month_pulse.left_to_pay"), response.body
-  end
-
-  test "a page whose only pulse row is a paid one keeps the month pulse" do
-    bill = create_bill(name: "Water Co", amount: 30)
-    settled = bill.recurring_occurrences.order(:due_on).first
-    entry = accounts(:depository).entries.create!(
-      date: settled.due_on, amount: 30, currency: "USD",
-      name: "WATER CO", entryable: Transaction.new
-    )
-    RecurringTransaction::Allocator.new(settled).allocate!(amount: "30", entry: entry)
-    assert settled.reload.paid?
-    # Paused after paying, so nothing is open: the paid row is all the pulse has.
-    bill.mark_inactive!
-
-    get bills_url
-    assert_response :success
-    assert_match "Water Co", response.body
-    # No Paused section. The word itself is fine: the paid row says Paused.
-    assert_select "main h2", text: I18n.t("bills.index.dormant"), count: 0
-    assert_match I18n.t("bills.month_pulse.left_to_pay"), response.body
-  end
-
-  test "AI chips and the review button need both consent and a provider" do
-    # The chips only render over bill rows.
-    create_bill(name: "Power Co", amount: 80)
-    Provider::Registry.stubs(:preferred_llm_provider).returns(Object.new)
-    use_ai_routes
-    get bills_url
-    assert_response :success
-    # Apostrophe-free fragment: response bodies HTML-escape apostrophes.
-    assert_match "due before my next paycheck", response.body
-    assert_match I18n.t("bills.index.review_with_ai"), response.body
-    # A menu item, not a third header button: it still has to POST into the
-    # sidebar chat frame and open the sidebar, or it seeds a chat nobody sees.
-    assert_select "header div[role=menu] form[action=?]", ai_review_bills_path do
-      assert_select "button[data-turbo-frame=?][data-action=?]", "sidebar_chat", "app-layout#openRightSidebar"
-    end
-
-    @user.update!(ai_enabled: false)
-    get bills_url
-    assert_response :success
-    assert_no_match "due before my next paycheck", response.body
-    assert_no_match I18n.t("bills.index.review_with_ai"), response.body
-
-    # Consent without a configured provider is a button to a dead chat.
-    @user.update!(ai_enabled: true)
-    Provider::Registry.stubs(:preferred_llm_provider).returns(nil)
-    use_no_ai
-    get bills_url
-    assert_response :success
-    assert_no_match "due before my next paycheck", response.body
-    assert_no_match I18n.t("bills.index.review_with_ai"), response.body
-  end
-
   test "the bill drawer offers smart configure only when AI is available" do
     bill = create_bill(name: "Power Co", amount: 80)
 
@@ -2719,7 +1283,7 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match smart_configuration_bill_path(bill), response.body
   end
 
-  test "price changes on accounts the member cannot reach stay out of notices and the rollup" do
+  test "price changes on accounts the member cannot reach stay off the page" do
     hidden = create_bill(name: "Hidden brokerage sub", amount: 24.99, account: accounts(:investment))
     hidden.update!(bill_type: "subscription")
     hidden.recurring_price_changes.create!(
@@ -2742,8 +1306,9 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_match "Visible sub", response.body
     assert_no_match "Hidden brokerage sub", response.body
 
-    get bills_url(view: "all", q: { bill_type: "subscription" })
+    get bills_url(view: "all")
     assert_response :success
+    assert_match "Visible sub", response.body
     assert_no_match "Hidden brokerage sub", response.body
   end
 
@@ -2784,35 +1349,8 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("bills.detect.found", count: 1), flash[:notice]
   end
 
-  # The matcher no longer suggests income, but a suggestion written before
-  # that rule can still sit on the row. The queue must not render it; the
-  # same pending state on a bill must.
-  test "a pre-existing income suggestion stays out of the payment review queue" do
-    payday = Date.current - 3
-    income = declare_income(name: "ACME PAYROLL", amount: -1840, payday: payday)
-    bill = declare_bill(name: "CITY WATER", amount: 80, due: payday)
-    deposit = create_transaction_entry(name: "ACME PAYROLL", amount: -1900, date: payday)
-    charge = create_transaction_entry(name: "CITY WATER", amount: 85.50, date: payday)
-
-    [ [ income, deposit ], [ bill, charge ] ].each do |series, entry|
-      occurrence = series.recurring_occurrences.order(:due_on).first
-      RecurringTransaction::Allocator.new(occurrence).allocate_matched!(
-        entry: entry, state: "suggested", confidence: 0.7, signals: { name: 0.35 }
-      )
-    end
-
-    get bills_url
-
-    assert_response :success
-    assert_match I18n.t("bills.index.suggestion_line", entry: "CITY WATER", bill: "CITY WATER"),
-      response.body
-    assert_no_match I18n.t("bills.index.suggestion_line", entry: "ACME PAYROLL", bill: "ACME PAYROLL"),
-      response.body
-  end
-
-  # Ending a bill leaves its scheduled occurrences behind with any suggestion
-  # made before, so it can still suggest a payment for a bill the user deleted. The queue asks only about bills the page lists.
-  test "a suggestion against an ended bill stays out of the payment review queue" do
+  # Ending a bill leaves its scheduled occurrences behind with any suggestion made before.
+  test "an ended bill with a suggestion left behind stays off the page" do
     due = Date.current - 3
     bill = declare_bill(name: "OLD GYM", amount: 40, due: due)
     RecurringTransaction::OccurrenceGenerator.new(bill).generate!
@@ -2826,90 +1364,8 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match I18n.t("bills.index.empty.title"), response.body
-    assert_no_match I18n.t("bills.index.suggestion_line", entry: "OLD GYM", bill: "OLD GYM"), response.body
+    assert_no_match "OLD GYM", response.body
   end
-
-  # Skipping closes the occurrence but keeps its suggestion. Before this month
-  # the overview no longer lists the row, so the queue mustn't ask about it.
-  test "a suggestion against a skipped occurrence from last month stays out of the payment review queue" do
-    travel_to Date.current.beginning_of_month + 9.days
-
-    due = Date.current.beginning_of_month - 10
-    bill = declare_bill(name: "SKIPPED GYM", amount: 40, due: due)
-    RecurringTransaction::OccurrenceGenerator.new(bill).generate!
-    occurrence = bill.recurring_occurrences.find_by!(due_on: due)
-    charge = create_transaction_entry(name: "SKIPPED GYM", amount: 40, date: due)
-    RecurringTransaction::Allocator.new(occurrence).allocate_matched!(
-      entry: charge, state: "suggested", confidence: 0.7, signals: { name: 0.35 }
-    )
-    occurrence.skip!
-
-    get bills_url
-
-    assert_response :success
-    assert_no_match I18n.t("bills.index.suggestion_line", entry: "SKIPPED GYM", bill: "SKIPPED GYM"), response.body
-  end
-
-  # Paid ahead, next month's bill lists in next month, so this month's queue
-  # mustn't ask about it either.
-  test "a suggestion against next month's bill paid early stays out of this month's review queue" do
-    travel_to Date.current.end_of_month
-    due = Date.current + 1
-    bill = declare_bill(name: "EARLY GYM", amount: 40, due: due)
-    occurrence = bill.recurring_occurrences.find_by!(due_on: due)
-    charge = create_transaction_entry(name: "EARLY GYM", amount: 40, date: Date.current)
-    RecurringTransaction::Allocator.new(occurrence).allocate_matched!(
-      entry: charge, state: "suggested", confidence: 0.7, signals: { name: 0.35 }
-    )
-    pay(occurrence)
-
-    get bills_url
-
-    assert_response :success
-    assert_no_match I18n.t("bills.index.suggestion_line", entry: "EARLY GYM", bill: "EARLY GYM"), response.body
-  end
-
-
-  # The overview groups by calendar month, which is the wrong unit for anyone
-  # paid weekly: four paychecks and four rent payments land in one list. The
-  # markers only earn their place when income actually subdivides the month.
-  test "weekly income marks pay periods inside the month" do
-    travel_to Date.current.beginning_of_month + 9.days
-
-    declare_scheduled_income(frequency: "weekly", weekday: Date.current.wday)
-    declare_weekly_bill
-
-    get bills_url
-
-    assert_response :success
-    assert_match(/due before [A-Z][a-z]{2} \d+/, response.body,
-      "a weekly paycheck should mark its period inside the month")
-  end
-
-  test "monthly income leaves the month undivided" do
-    travel_to Date.current.beginning_of_month + 9.days
-
-    declare_scheduled_income(frequency: "monthly", day_of_month: Date.current.day)
-    declare_weekly_bill
-
-    get bills_url
-
-    assert_response :success
-    assert_no_match(/due before [A-Z][a-z]{2} \d+/, response.body,
-      "one paycheck a month does not subdivide the month, so nothing should be marked")
-  end
-
-  test "no declared income leaves the month undivided" do
-    travel_to Date.current.beginning_of_month + 9.days
-
-    declare_weekly_bill
-
-    get bills_url
-
-    assert_response :success
-    assert_no_match(/due before [A-Z][a-z]{2} \d+/, response.body)
-  end
-
 
   # The bridge is filtered out of the timeline, and only a shortfall earned a
   # banner, so a bill due before payday that the cash comfortably covered

@@ -1,0 +1,84 @@
+---
+ru:
+  breadcrumbs:
+    bills: Платежи
+  date:
+    formats:
+      day_month: "%-d %B"
+  bills:
+    list:
+      all_regular: Все регулярные
+      back: Назад к платежам
+      detect: Найти платежи в операциях
+      found:
+        few: "Найдено %{count} новых платежа"
+        many: "Найдено %{count} новых платежей"
+        one: "Найден %{count} новый платёж"
+        other: "Найдено %{count} новых платежа"
+      income_plan: План доходов
+      reset_feed: Сбросить ссылку календаря
+      subscribe: Подписаться в календаре
+    month:
+      all_paid: Всё оплачено
+      empty: В этом месяце платежей нет
+      owed: Осталось
+      paid: Оплачено
+      passed_over: Пропущено
+      rare_ahead: Редкие впереди
+    period:
+      choose: Выбрать месяц
+      next: Следующий месяц
+      open: "Открыть: %{month}"
+      previous: Предыдущий месяц
+    regular:
+      empty: Регулярных платежей пока нет
+      groups:
+        bills: Счета
+        finished: Завершённые
+        paused: На паузе
+        subscriptions: Подписки
+        transfers: Переводы
+      in_month: в месяц
+      in_year: "%{amount} в год"
+      per_month: "%{amount} в месяц"
+      per_month_and_year: "в месяц, %{year} в год"
+    rhythm:
+      monthly:
+        few: "раз в %{count} месяца"
+        many: "раз в %{count} месяцев"
+        one: "раз в %{count} месяц"
+        other: "раз в %{count} месяца"
+      once: разовый
+      semimonthly: дважды в месяц
+      weekly:
+        few: "раз в %{count} недели"
+        many: "раз в %{count} недель"
+        one: "раз в %{count} неделю"
+        other: "раз в %{count} недели"
+      weekly_single: раз в неделю
+      yearly:
+        few: "раз в %{count} года"
+        many: "раз в %{count} лет"
+        one: "раз в %{count} год"
+        other: "раз в %{count} года"
+      yearly_single: раз в год
+    row:
+      due_in:
+        few: "%{date}, через %{count} дня"
+        many: "%{date}, через %{count} дней"
+        one: "%{date}, через %{count} день"
+        other: "%{date}, через %{count} дня"
+      late:
+        few: "Просрочено на %{count} дня, срок %{date}"
+        many: "Просрочено на %{count} дней, срок %{date}"
+        one: "Просрочено на %{count} день, срок %{date}"
+        other: "Просрочено на %{count} дня, срок %{date}"
+      looks_like: "Проверьте: похоже на «%{entry}»"
+      next: "Следующий %{date}"
+      out_of: "из %{amount}"
+      price_rise: "Было %{amount}, подорожал %{date}"
+      snoozed: "Отложено до %{date}"
+      today: Сегодня
+      tomorrow: Завтра
+      trial: "Пробный период до %{date}"
+      was_due: "Срок был %{date}"

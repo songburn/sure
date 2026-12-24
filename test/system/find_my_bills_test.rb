@@ -22,9 +22,9 @@ class FindMyBillsTest < ApplicationSystemTestCase
 
     click_on I18n.t("bills.index.empty.action")
 
-    # Detection ran synchronously; the review strip presents what it found.
-    # (Case-insensitive: the strip heading renders through CSS `uppercase`.)
-    assert_text(/#{Regexp.escape(I18n.t("recurring_transactions.suggested.title"))}/i)
+    # Detection ran synchronously, and what it found stands open: there is
+    # nothing else on the page.
+    assert_selector "[data-testid=found-series] details[open]"
     assert_text "GYM MEMBERSHIP"
 
     # Confirm inside the GYM row specifically: fixture entries can produce
@@ -34,7 +34,7 @@ class FindMyBillsTest < ApplicationSystemTestCase
       match: :first)
     within(row) { click_on I18n.t("recurring_transactions.suggested.confirm") }
 
-    # Confirmed on the page it was reviewed on: the bill is a worklist row now.
+    # Confirmed on the page it was reviewed on: the bill is a row of the month now.
     assert_text I18n.t("recurring_transactions.confirmed")
     assert_current_path bills_path
 

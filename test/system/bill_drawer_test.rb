@@ -8,8 +8,7 @@ class BillDrawerTest < ApplicationSystemTestCase
     sign_in @user = users(:family_admin)
     @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
 
-    # Overdue, so its row and its drawer offer Find payment, and so its row is
-    # the only link to this cycle: Next up lists nothing already past due.
+    # Overdue, so its drawer offers Find payment.
     due = 6.days.ago.to_date
     @bill = bill = @user.family.recurring_transactions.create!(
       name: "City Water", account: accounts(:depository), amount: 80, currency: "USD",
@@ -18,19 +17,18 @@ class BillDrawerTest < ApplicationSystemTestCase
     )
     overdue = bill.recurring_occurrences.detect(&:overdue?)
     @row_link = "a[data-turbo-frame='drawer'][href='#{bill_path(bill, display: "drawer", occurrence: overdue.id)}']"
-    @find_payment_link = "a[data-turbo-frame='drawer'][href='#{recurring_occurrence_path(overdue)}']"
   end
 
   # The inline expansion used to push everything below it down the page. The
   # drawer opens over the list, so closing it leaves the row where it was.
   test "on a phone, a row opens its drawer, and closing it puts focus back on the row where it was" do
-    # Enough rows below it that the list scrolls, or "where it was" is a
+    # Enough rows above it that the list scrolls, or "where it was" is a
     # position nothing could have moved.
-    8.times do |i|
-      due = Date.current + 10 + i
+    due = 8.days.ago.to_date
+    12.times do |i|
       @user.family.recurring_transactions.create!(
-        name: "Later bill #{i}", account: accounts(:depository), amount: 20 + i, currency: "USD",
-        expected_day_of_month: due.day, last_occurrence_date: due - 1.month,
+        name: "Another bill #{i}", account: accounts(:depository), amount: 20 + i, currency: "USD",
+        expected_day_of_month: due.day, last_occurrence_date: 2.months.ago.to_date,
         next_expected_date: due, status: "active"
       )
     end
@@ -55,8 +53,8 @@ class BillDrawerTest < ApplicationSystemTestCase
   end
 
   # A pasted link, a new tab or a notification has no list to open the drawer
-  # over, so the overview renders around it. Closing it leaves the overview.
-  test "a bill visited directly opens its drawer over the overview" do
+  # over, so the month renders around it. Closing it leaves the month.
+  test "a bill visited directly opens its drawer over the month" do
     visit bill_url(@bill)
 
     within("dialog[open]") do
@@ -74,12 +72,11 @@ class BillDrawerTest < ApplicationSystemTestCase
   # The payment drawer's "View bill" swaps back to the bill's drawer, in the
   # same frame, over the same list.
   test "the payment drawer's View bill opens the bill's drawer" do
-    # Rows carry their verb only from @lg, and at 1400 both sidebars leave the
-    # list just short of it.
-    page.current_window.resize_to(1440, 1400)
     visit bills_url
 
-    find(@find_payment_link).click
+    find(@row_link).click
+    within("dialog[open]") { click_on I18n.t("bills.find_payment") }
+    within("dialog[open]") { assert_link I18n.t("recurring_occurrences.show.mark_paid") }
     within("dialog[open]") { click_on I18n.t("recurring_occurrences.show.view_bill") }
     within("dialog[open]") do
       assert_selector "h2", text: "City Water"
@@ -87,7 +84,7 @@ class BillDrawerTest < ApplicationSystemTestCase
     end
     assert_selector @row_link
 
-    # Drawer swaps are frame visits, so Back leaves the overview. Turbo's
+    # Drawer swaps are frame visits, so Back leaves the month. Turbo's
     # cached copy of it must not bring the closed drawer back open.
     page.send_keys(:escape)
     assert_no_selector "dialog[open]"
