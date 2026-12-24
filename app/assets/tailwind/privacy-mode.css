@@ -53,3 +53,28 @@ html.privacy-mode .privacy-amount {
 html.privacy-mode .chart-tooltip.privacy-sensitive {
   display: none !important;
 }
+
+/* The button's two icons lie on top of each other, split by a diagonal edge. The edge runs from
+ * the top left corner to the bottom right one, so the stroke looks drawn across the eye. */
+.privacy-eye-open {
+  clip-path: polygon(0 0, 200% 0, 200% 200%, 0 200%, 0 0);
+}
+
+.privacy-eye-crossed {
+  clip-path: polygon(0 0, 0 0, 0 0);
+}
+
+html.privacy-mode .privacy-eye-open {
+  clip-path: polygon(200% 0, 200% 0, 200% 200%, 0 200%, 0 200%);
+}
+
+html.privacy-mode .privacy-eye-crossed {
+  clip-path: polygon(0 0, 200% 0, 0 200%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .privacy-eye-open,
+  .privacy-eye-crossed {
+    transition: clip-path 300ms ease-in-out;
+  }
+}

@@ -63,16 +63,7 @@ end %>
       <% end %>
 
       <div class="flex items-center gap-1">
-        <button type="button"
-                class="inline-flex items-center justify-center w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 rounded-lg text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors focus-ring"
-                data-action="click->privacy-mode#toggle"
-                data-privacy-mode-target="toggle"
-                title="<%= t("layouts.application.privacy_mode") %>"
-                aria-label="<%= t("layouts.application.privacy_mode") %>"
-                aria-pressed="false">
-          <%= icon("eye-off", size: "sm", data: { privacy_mode_target: "iconOff" }) %>
-          <%= icon("eye", size: "sm", class: "hidden", data: { privacy_mode_target: "iconOn" }) %>
-        </button>
+        <%= render "layouts/shared/privacy_toggle" %>
         <%= render "users/user_menu", user: Current.user, placement: "bottom-end", offset: 12, intro_mode: intro_mode %>
       </div>
     </nav>
@@ -170,16 +161,7 @@ end %>
           </div>
 
           <div class="flex items-center gap-2">
-            <button type="button"
-                    class="inline-flex items-center justify-center w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 rounded-lg text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors focus-ring"
-                    data-action="click->privacy-mode#toggle"
-                    data-privacy-mode-target="toggle"
-                    title="<%= t("layouts.application.privacy_mode") %>"
-                    aria-label="<%= t("layouts.application.privacy_mode") %>"
-                    aria-pressed="false">
-              <%= icon("eye-off", size: "sm", data: { privacy_mode_target: "iconOff" }) %>
-              <%= icon("eye", size: "sm", class: "hidden", data: { privacy_mode_target: "iconOn" }) %>
-            </button>
+            <%= render "layouts/shared/privacy_toggle" %>
 
             <% if assistant_enabled %>
               <%= icon("panel-right", as_button: true, data: { action: "app-layout#toggleRightSidebar" }) %>

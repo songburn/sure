@@ -7,8 +7,9 @@ import { Controller } from "@hotwired/stimulus"
 // State persists in localStorage so it survives page navigations.
 // A synchronous inline script in <head> pre-applies the class to prevent
 // a flash of the amounts on first paint (see _privacy_mode_check.html.erb).
+// The same class picks the icon of the button (see privacy-mode.css).
 export default class extends Controller {
-  static targets = ["toggle", "iconOn", "iconOff"]
+  static targets = ["toggle"]
 
   connect() {
     this.active = localStorage.getItem("privacyMode") === "true"
@@ -31,14 +32,6 @@ export default class extends Controller {
     // Update button state
     this.toggleTargets.forEach((el) => {
       el.setAttribute("aria-pressed", this.active.toString())
-    })
-
-    // Toggle icon visibility: show eye when active (click to reveal), eye-off when inactive
-    this.iconOnTargets.forEach((el) => {
-      el.classList.toggle("hidden", !this.active)
-    })
-    this.iconOffTargets.forEach((el) => {
-      el.classList.toggle("hidden", this.active)
     })
   }
 }

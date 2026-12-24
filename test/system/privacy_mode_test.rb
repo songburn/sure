@@ -10,6 +10,21 @@ class PrivacyModeTest < ApplicationSystemTestCase
     sign_in @user
   end
 
+  test "the eye is open while amounts are shown and crossed while they are hidden" do
+    visit transactions_path
+    assert_eye open: true, crossed: false
+
+    turn_on_privacy_mode
+    assert_eye open: false, crossed: true
+
+    visit transactions_path
+    assert_eye open: false, crossed: true
+
+    find("[data-privacy-mode-target='toggle']", match: :first).click
+    assert_no_selector "html.privacy-mode"
+    assert_eye open: true, crossed: false
+  end
+
   test "balances turn into dots of one width and the chart keeps its line" do
     visit reports_path(period_type: :last_6_months)
     turn_on_privacy_mode
@@ -145,6 +160,25 @@ class PrivacyModeTest < ApplicationSystemTestCase
     def turn_on_privacy_mode
       find("[data-privacy-mode-target='toggle']", match: :first).click
       assert_selector "html.privacy-mode"
+    end
+
+    # Which of the two icons is seen once the animation is over: a click lands only on what isn't clipped.
+    def assert_eye(open:, crossed:)
+      seen = page.evaluate_async_script(<<~JS)
+        const done = arguments[0];
+        const button = Array.from(document.querySelectorAll("[data-privacy-mode-target='toggle']")).find((element) => element.offsetParent);
+        Promise.all(button.getAnimations({ subtree: true }).map((animation) => animation.finished)).then(() => {
+          done([ "open", "crossed" ].map((name) => {
+            const icon = button.querySelector(`.privacy-eye-${name}`);
+            const box = icon.getBoundingClientRect();
+            icon.style.pointerEvents = "bounding-box";
+            const found = document.elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2).includes(icon);
+            icon.style.pointerEvents = "";
+            return found;
+          }));
+        });
+      JS
+      assert_equal [ open, crossed ], seen
     end
 
     def dots_of(selector)
