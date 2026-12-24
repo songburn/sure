@@ -4,6 +4,6 @@
       submit with the outer form, which also carries the period: it has a
       control of its own over the list. %>
   <%= fields :q do |form| %>
-    <%= render "transactions/searches/menu", form: form, exclude: [ "date_filter" ], clear_filters_path: transactions_period_path(@period) %>
+    <%= render "transactions/searches/menu", form: form, exclude: [ "date_filter" ], clear_filters_path: transactions_period_path(@period), clear_filters_frame: "operations" %>
   <% end %>
 <% end %>

@@ -11,7 +11,7 @@ class Transactions::PeriodsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame#transactions_period_picker" do
-      assert_select "a[data-turbo-frame='_top'][href=?]",
+      assert_select "a[data-turbo-frame='operations'][href=?]",
                     transactions_path(q: { categories: [ "Food" ], start_date: "2025-03-01", end_date: "2025-03-31" })
       assert_select "a[aria-current='true']", count: 0
     end

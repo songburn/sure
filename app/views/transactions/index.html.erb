@@ -1,59 +1,63 @@
 <%# A container from tablets up, so the period moves next to the title when the side panels leave room. %>
-<div class="md:@container space-y-3 md:space-y-4 pb-6 lg:pb-12 flex flex-col">
-  <header class="flex flex-wrap items-center gap-x-4 gap-y-2 text-primary font-medium">
-    <%# On a phone the period stands in for the title: the bar below already names the page. %>
-    <h1 class="max-md:sr-only text-xl"><%= t(".title") %></h1>
+<div class="md:@container pb-6 lg:pb-12">
+  <%# Another period, a search or a filter changes only this frame. Everything else in it opens as on any page. %>
+  <%= turbo_frame_tag "operations", target: "_top", data: { turbo_action: "advance" },
+        class: "flex flex-col space-y-3 md:space-y-4 transition-opacity duration-150 aria-busy:opacity-60 aria-busy:delay-150" do %>
+    <header class="flex flex-wrap items-center gap-x-4 gap-y-2 text-primary font-medium">
+      <%# On a phone the period stands in for the title: the bar below already names the page. %>
+      <h1 class="max-md:sr-only text-xl"><%= t(".title") %></h1>
 
-    <div class="min-w-0 max-md:flex-1 md:order-last md:w-full @3xl:order-none @3xl:w-auto">
-      <% if @upcoming %>
-        <p class="py-1.5 text-xl md:text-lg truncate"><%= t("transactions.upcoming.heading") %></p>
-      <% else %>
-        <%= render "transactions/periods/nav", period: @period, filters: @q, searching: @q["search"].present? %>
-      <% end %>
-    </div>
-
-    <div class="ml-auto shrink-0 flex items-center gap-2">
-      <%= render DS::Menu.new do |menu| %>
-        <% unless Current.user&.guest? %>
-          <% menu.with_item(variant: "link", text: t(".new_rule"), href: new_rule_path(resource_type: "transaction"), icon: "plus", data: { turbo_frame: :modal }) %>
+      <div class="min-w-0 max-md:flex-1 md:order-last md:w-full @3xl:order-none @3xl:w-auto">
+        <% if @upcoming %>
+          <p class="py-1.5 text-xl md:text-lg truncate"><%= t("transactions.upcoming.heading") %></p>
+        <% else %>
+          <%= render "transactions/periods/nav", period: @period, filters: @q, searching: @q["search"].present? %>
         <% end %>
-        <% menu.with_item(variant: "link", text: t(".edit_rules"), href: rules_path, icon: "git-branch", data: { turbo_frame: :_top }) %>
-        <% menu.with_item(variant: "link", text: t(".edit_categories"), href: categories_path, icon: "shapes", data: { turbo_frame: :_top }) %>
-        <% menu.with_item(variant: "link", text: t(".edit_tags"), href: tags_path, icon: "tags", data: { turbo_frame: :_top }) %>
-        <% menu.with_item(variant: "link", text: t(".edit_merchants"), href: family_merchants_path, icon: "store", data: { turbo_frame: :_top }) %>
-        <% menu.with_item(variant: "link", text: t(".edit_imports"), href: imports_path, icon: "hard-drive-upload", data: { turbo_frame: :_top }) %>
-        <% menu.with_item(variant: "link", text: t(".import"), href: new_import_path, icon: "download", data: { turbo_frame: "modal" }) %>
-        <% if @uncategorized_count > 0 %>
-          <% menu.with_item(variant: "link", text: t(".categorize_button", count: @uncategorized_count), href: transactions_categorize_path, icon: "tag", data: { turbo_frame: :_top }) %>
+      </div>
+
+      <div class="ml-auto shrink-0 flex items-center gap-2">
+        <%= render DS::Menu.new do |menu| %>
+          <% unless Current.user&.guest? %>
+            <% menu.with_item(variant: "link", text: t(".new_rule"), href: new_rule_path(resource_type: "transaction"), icon: "plus", data: { turbo_frame: :modal }) %>
+          <% end %>
+          <% menu.with_item(variant: "link", text: t(".edit_rules"), href: rules_path, icon: "git-branch", data: { turbo_frame: :_top }) %>
+          <% menu.with_item(variant: "link", text: t(".edit_categories"), href: categories_path, icon: "shapes", data: { turbo_frame: :_top }) %>
+          <% menu.with_item(variant: "link", text: t(".edit_tags"), href: tags_path, icon: "tags", data: { turbo_frame: :_top }) %>
+          <% menu.with_item(variant: "link", text: t(".edit_merchants"), href: family_merchants_path, icon: "store", data: { turbo_frame: :_top }) %>
+          <% menu.with_item(variant: "link", text: t(".edit_imports"), href: imports_path, icon: "hard-drive-upload", data: { turbo_frame: :_top }) %>
+          <% menu.with_item(variant: "link", text: t(".import"), href: new_import_path, icon: "download", data: { turbo_frame: "modal" }) %>
+          <% if @uncategorized_count > 0 %>
+            <% menu.with_item(variant: "link", text: t(".categorize_button", count: @uncategorized_count), href: transactions_categorize_path, icon: "tag", data: { turbo_frame: :_top }) %>
+          <% end %>
         <% end %>
-      <% end %>
 
-      <%= render DS::Link.new(
-          text: t(".new_transaction"),
-          icon: "plus",
-          variant: "primary",
-          size: :lg,
-          href: new_transaction_path,
-          frame: :modal,
-          class: "hidden md:inline-flex"
-        ) %>
-
-      <% unless phone? %>
         <%= render DS::Link.new(
-          icon: "plus",
-          variant: "icon-inverse",
-          href: new_transaction_path,
-          frame: :modal,
-          class: "rounded-full md:hidden"
-        ) %>
-      <% end %>
-    </div>
-  </header>
+            text: t(".new_transaction"),
+            icon: "plus",
+            variant: "primary",
+            size: :lg,
+            href: new_transaction_path,
+            frame: :modal,
+            class: "hidden md:inline-flex"
+          ) %>
 
-  <%# Said only next to a total the missing rates are left out of. %>
-  <%= render "shared/exchange_rate_notes", family: Current.family if @totals %>
+        <% unless phone? %>
+          <%= render DS::Link.new(
+            icon: "plus",
+            variant: "icon-inverse",
+            href: new_transaction_path,
+            frame: :modal,
+            class: "rounded-full md:hidden"
+          ) %>
+        <% end %>
+      </div>
+    </header>
 
-  <%= render "transactions/list", transactions: @transactions, projected_recurring: @projected_recurring, q: @q, pagy: @pagy %>
+    <%# Said only next to a total the missing rates are left out of. %>
+    <%= render "shared/exchange_rate_notes", family: Current.family if @totals %>
 
-  <%= render "phone_entries/launcher", entry: @phone_entry, deferred: @phone_entry_deferred if @phone_entry %>
+    <%= render "transactions/list", transactions: @transactions, projected_recurring: @projected_recurring, q: @q, pagy: @pagy %>
+  <% end %>
+
+  <%= render "phone_entries/launcher", entry: @phone_entry, deferred: true if @phone_entry %>
 </div>

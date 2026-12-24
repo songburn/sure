@@ -4,6 +4,7 @@ import {
   reasonOf,
   reportUnsaved,
 } from "utils/connection_errors";
+import { depthHeaders } from "utils/list_depth";
 import { closeWindow, fold } from "utils/motion";
 
 // Changes shown before the server answers. They are sent past Turbo: its answer to a form is a new
@@ -14,6 +15,7 @@ import { closeWindow, fold } from "utils/motion";
 // about, data-instant-row, is on the page. Without the row it is left to Turbo.
 
 const REFRESH_CHECK_MS = 300;
+const REFRESH_RETRY_MS = 5000;
 
 let onTheirWay = 0;
 let refreshTimer = null;
@@ -106,10 +108,73 @@ function refreshWhenIdle() {
   // Without a connection Turbo would leave the page for the browser's own message.
   if (onTheirWay > 0 || visiting || !navigator.onLine || inUse()) {
     refreshTimer = setTimeout(refreshWhenIdle, REFRESH_CHECK_MS);
+  } else if (hasPhoneList()) {
+    refreshList();
   } else {
-    asked = true;
-    window.Turbo.visit(window.location.href, { action: "replace" });
+    visitAgain();
   }
+}
+
+function visitAgain() {
+  asked = true;
+  window.Turbo.visit(window.location.href, { action: "replace" });
+}
+
+const LIST = "operations";
+
+// On a phone the page of operations is its list, so the rest of the page can stay.
+export const hasPhoneList = () =>
+  document.getElementById(LIST) !== null &&
+  document.querySelector("[data-pending-entries]") !== null;
+
+let refreshes = 0;
+
+async function refreshList() {
+  refreshes += 1;
+  const refresh = refreshes;
+  const url = window.location.href;
+  const startedAt = performance.now();
+  let list;
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "text/html", "Turbo-Frame": LIST, ...depthHeaders() },
+      signal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
+    });
+    if (response.ok && !response.redirected) {
+      list = new DOMParser()
+        .parseFromString(await response.text(), "text/html")
+        .getElementById(LIST);
+    }
+  } catch {
+    if (refresh === refreshes) {
+      refreshTimer = setTimeout(refreshWhenIdle, REFRESH_RETRY_MS);
+    }
+    return;
+  }
+
+  // Another one is on its way, or the page has been left.
+  if (refresh !== refreshes || url !== window.location.href) return;
+  if (onTheirWay > 0 || visiting || inUse()) return refreshWhenIdle();
+  if (!list) return visitAgain();
+
+  await morphList(list);
+  // The balances have changed too: the panel asks for them when it is opened.
+  document.getElementById("accounts_panel")?.removeAttribute("complete");
+  document.dispatchEvent(
+    new CustomEvent("operations:refreshed", { detail: { startedAt } }),
+  );
+}
+
+function morphList(list) {
+  const stream = document.createElement("turbo-stream");
+  stream.setAttribute("action", "replace");
+  stream.setAttribute("method", "morph");
+  stream.setAttribute("target", LIST);
+  const template = document.createElement("template");
+  template.content.append(document.importNode(list, true));
+  stream.append(template);
+  document.documentElement.append(stream);
+  return stream.render();
 }
 
 const GROUP = '[id^="entry-group-"]';

@@ -212,6 +212,8 @@ ru:
       transactions: операции
     keep_both: Нет, оставить обе
     list:
+      loading_more: Загружаются следующие операции
+      more_failed: Не удалось загрузить операции.
       drag_drop_subtitle: Загрузите операции напрямую
       drag_drop_title: Перетащите CSV для импорта
       transaction: операция

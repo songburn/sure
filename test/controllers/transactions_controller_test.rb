@@ -1087,122 +1087,57 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal entry_path(entry), drawer_link["href"]
   end
 
-  test "can paginate" do
-  family = families(:empty)
-  sign_in users(:empty)
+  test "a new transaction is written whole or not at all" do
+    Trip.stubs(:mark).raises(ActiveRecord::StatementTimeout)
+    account = accounts(:depository)
 
-  # Clean up any existing entries to ensure clean test
-  family.accounts.each { |account| account.entries.delete_all }
-
-  account = family.accounts.create! name: "Test", balance: 0, currency: "USD", accountable: Depository.new
-
-  # Create multiple transactions for pagination
-  25.times do |i|
-    create_transaction(
-      account: account,
-      name: "Transaction #{i + 1}",
-      amount: 100 + i,  # Different amounts to prevent transfer matching
-      date: Date.current - i.days  # Different dates
-    )
-  end
-
-  total_transactions = family.entries.transactions.count
-  assert_operator total_transactions, :>=, 20, "Should have at least 20 transactions for testing"
-
-  # Test page 1 - should show limited transactions
-  get transactions_url(period: "all_time", page: 1, per_page: 10)
-  assert_response :success
-
-  page_1_count = css_select("turbo-frame[id^='entry_']").count
-  assert_equal 10, page_1_count, "Page 1 should respect per_page limit"
-
-  # Test page 2 - should show different transactions
-  get transactions_url(period: "all_time", page: 2, per_page: 10)
-  assert_response :success
-
-  page_2_count = css_select("turbo-frame[id^='entry_']").count
-  assert_operator page_2_count, :>, 0, "Page 2 should show some transactions"
-  assert_operator page_2_count, :<=, 10, "Page 2 should not exceed per_page limit"
-
-  # Test Pagy overflow handling - should redirect or handle gracefully
-  get transactions_url(period: "all_time", page: 9999999, per_page: 10)
-
-  # Either success (if Pagy shows last page) or redirect (if Pagy redirects)
-  assert_includes [ 200, 302 ], response.status, "Pagy should handle overflow gracefully"
-
-  if response.status == 302
-    follow_redirect!
-    assert_response :success
-  end
-
-  overflow_count = css_select("turbo-frame[id^='entry_']").count
-  assert_operator overflow_count, :>, 0, "Overflow should show some transactions"
-end
-
-  test "filtered requests without per_page keep the stored page size" do
-    family = families(:empty)
-    sign_in users(:empty)
-
-    family.accounts.each { |account| account.entries.delete_all }
-
-    account = family.accounts.create! name: "Test", balance: 0, currency: "USD", accountable: Depository.new
-
-    25.times do |i|
-      create_transaction(
-        account: account,
-        name: "Transaction #{i + 1}",
-        amount: 100 + i,
-        date: Date.current - i.days
-      )
+    assert_no_difference [ "Entry.count", "Transaction.count", "Sync.count" ] do
+      assert_raises ActiveRecord::StatementTimeout do
+        post transactions_url, params: { entry: { account_id: account.id, name: "Half", date: Date.current, currency: "USD",
+          amount: 5, nature: "outflow", entryable_type: "Transaction", entryable_attributes: { category_id: categories(:food_and_drink).id } } }
+      end
     end
-
-    get transactions_url(per_page: 20)
-    assert_response :success
-
-    # A filtered request that omits per_page has query params present, so it
-    # is not eligible for the "restore stored params" redirect - it must fall
-    # back to the previously stored per_page instead of the hardcoded default.
-    get transactions_url(q: { search: "Transaction" })
-    assert_response :success
-    assert_select "select[name='per_page'] option[value='20'][selected]"
-    assert_equal 20, css_select("turbo-frame[id^='entry_']").count
   end
 
-  test "pagination does not duplicate or skip transactions with same date and timestamp" do
-    family = families(:empty)
-    user = users(:empty)
-    sign_in user
+  test "the list comes in parts of whole days" do
+    account = account_with_daily_transactions(80)
 
-    family.accounts.each { |account| account.entries.delete_all }
+    get transactions_url(period: "all_time")
+    assert_select "nav select[name=per_page]", count: 0
+    first = rendered_entry_ids
+    assert_equal 20, first.size
+    assert_equal 1, css_select("#transactions-more").size
 
-    account = family.accounts.create! name: "Same day", balance: 0, currency: "USD", accountable: Depository.new
-    timestamp = Time.zone.parse("2026-05-05 12:00:00")
-
-    entries = 13.times.map do |index|
-      create_transaction(
-        account: account,
-        name: "May 05 Transaction #{index + 1}",
-        amount: 100 + index,
-        date: Date.new(2026, 5, 5),
-        created_at: timestamp,
-        updated_at: timestamp
-      )
-    end
-
-    expected_entry_ids = Entry.where(id: entries.map(&:id)).reverse_chronological.pluck(:id).map(&:to_s)
-
-    get transactions_url(period: "all_time", page: 1, per_page: 10)
+    get css_select("#transactions-more").first["data-endless-list-url-value"]
     assert_response :success
-    page_1_entry_ids = rendered_entry_ids
+    assert_no_match "<html", response.body
+    assert_equal 50, rendered_entry_ids.size
+    second = rendered_entry_ids
 
-    get transactions_url(period: "all_time", page: 2, per_page: 10)
-    assert_response :success
-    page_2_entry_ids = rendered_entry_ids
+    get css_select("#transactions-more").first["data-endless-list-url-value"]
+    assert_select "#transactions-more", count: 0
+    assert_equal account.entries.reverse_chronological.pluck(:id), first + second + rendered_entry_ids
+  end
 
-    assert_equal expected_entry_ids.first(10), page_1_entry_ids
-    assert_equal expected_entry_ids.drop(10), page_2_entry_ids
-    assert_empty page_1_entry_ids & page_2_entry_ids
-    assert_equal expected_entry_ids, page_1_entry_ids + page_2_entry_ids
+  test "the next part keeps the filters and leaves what is remembered alone" do
+    account_with_daily_transactions(30)
+    get transactions_url(q: { search: "Transaction", types: [ "expense" ] })
+    remembered = Session.order(:created_at).last.prev_transaction_page_params
+
+    get css_select("#transactions-more").first["data-endless-list-url-value"]
+
+    assert_equal 10, rendered_entry_ids.size
+    assert_equal remembered, Session.order(:created_at).last.prev_transaction_page_params
+  end
+
+  test "a refresh brings back as many days as were shown" do
+    account_with_daily_transactions(80)
+
+    get transactions_url(period: "all_time"), headers: { "X-List-Since" => 59.days.ago.to_date.iso8601 }
+    assert_equal 60, rendered_entry_ids.size
+
+    get transactions_url(period: "all_time"), headers: { "X-List-Since" => "yesterday" }
+    assert_equal 20, rendered_entry_ids.size
   end
 
   test "adds nothing up while no filter is set" do
@@ -2835,6 +2770,14 @@ end
             AND classid = ? AND objid = ? AND objsubid = 2
         )
       SQL
+    end
+
+    def account_with_daily_transactions(count)
+      sign_in users(:empty)
+      families(:empty).accounts.each { |account| account.entries.delete_all }
+      account = families(:empty).accounts.create! name: "Test", balance: 0, currency: "USD", accountable: Depository.new
+      count.times { |i| create_transaction(account: account, name: "Transaction #{i + 1}", amount: 100 + i, date: i.days.ago.to_date) }
+      account
     end
 
     def rendered_entry_ids

@@ -55,21 +55,7 @@
       <% end %>
 
       <div class="<%= toolbar ? "space-y-3 md:space-y-4" : "space-y-6" %>">
-        <%= entries_by_date(@transactions.map(&:entry), totals: (toolbar && !@search.outside_statistics? ? true : :whole), on_page: toolbar) do |entries| %>
-          <% if Current.user.show_split_grouped? %>
-            <% group_split_entries(entries, @split_parents).each do |item| %>
-              <% if item.is_a?(EntriesHelper::SplitGroup) %>
-                <%= render "entries/split_group", split_group: item %>
-              <% else %>
-                <%= render item %>
-              <% end %>
-            <% end %>
-          <% else %>
-            <% entries.each do |entry| %>
-              <%= render entry %>
-            <% end %>
-          <% end %>
-        <% end %>
+        <%= render "transactions/days", transactions: @transactions, list: @list, card: !toolbar %>
       </div>
     </div>
   <% elsif toolbar %>
@@ -78,7 +64,8 @@
     <%= render "entries/empty" %>
   <% end %>
 
-  <% if !toolbar || @pagy.count > 0 %>
+  <%# On its own page the list goes on as it is scrolled; the upcoming ones seldom fill a page. %>
+  <% if !toolbar || (@pagy && @pagy.pages > 1) %>
     <div class="pt-4">
       <%= render "shared/pagination", pagy: @pagy %>
     </div>

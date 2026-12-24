@@ -71,7 +71,7 @@ class Transactions::FiltersControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame#transaction-filters" do
-      assert_select "a[href=?][data-turbo-frame='_top']", transactions_path(q: dates)
+      assert_select "a[href=?][data-turbo-frame='operations']", transactions_path(q: dates)
     end
   end
 

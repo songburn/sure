@@ -355,6 +355,24 @@ class PhoneEntryTest < ApplicationSystemTestCase
     end
   end
 
+  test "without a default account the choice of one is there at once, and stays when the rest arrives" do
+    @user.update!(default_account: nil)
+    withhold_the_rest
+    open_form
+    page.send_keys "15"
+    within_form do
+      find("button[aria-haspopup='listbox']", text: "Select an Account").click
+      find("[role='option']", text: @account.name).click
+      page.execute_script("window.giveTheRest()")
+      assert_field "Note"
+      assert_selector "button[aria-haspopup='listbox']", text: @account.name
+      click_on "Cafe"
+    end
+    save
+
+    assert_equal [ 15, @cafe, @account ], [ newest.amount, newest.transaction.category, newest.account ]
+  end
+
   test "the rest of the form is asked for once, and again when a category is added" do
     open_form
     within_form { find("summary", text: "MORE").click }
@@ -364,7 +382,7 @@ class PhoneEntryTest < ApplicationSystemTestCase
     asked = 0
     count = ->(event) { asked += 1 if event.payload.values_at(:controller, :action) == %w[TransactionsController new] }
     ActiveSupport::Notifications.subscribed(count, "process_action.action_controller") do
-      visit_by_turbo reports_path
+      visit_by_turbo tags_path
       visit_by_turbo transactions_path
       open_form
       within_form { click_on "All" }
@@ -373,7 +391,7 @@ class PhoneEntryTest < ApplicationSystemTestCase
       close_form
 
       @user.family.categories.create!(name: "Fresh", color: "#0891b2", lucide_icon: "shapes")
-      visit_by_turbo reports_path
+      visit_by_turbo tags_path
       visit_by_turbo transactions_path
       open_form
       within_form { click_on "All" }

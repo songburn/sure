@@ -3,6 +3,13 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["selectionEntry", "toggleButton"]
 
+  // Rows added while the checkboxes are out show theirs too.
+  selectionEntryTargetConnected(element) {
+    if (this.hasToggleButtonTarget && this.toggleButtonTarget.getAttribute("aria-pressed") === "true") {
+      element.classList.remove("hidden")
+    }
+  }
+
   toggle() {
     if (this.selectionEntryTargets.length === 0) return
 

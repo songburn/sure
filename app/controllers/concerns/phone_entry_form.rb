@@ -27,19 +27,12 @@ module PhoneEntryForm
     end
 
     def prepare_phone_entry
-      return if turbo_frame_request?
+      return if turbo_frame_request? || list_before
 
       @phone_entry = Current.family.entries.new(
         currency: Trip.for(Current.user)&.currency || Current.family.currency,
         entryable: Transaction.new
       )
-      # Without an account of its own «More» stands open, so there is nothing to put off.
-      @phone_entry_deferred = Current.user.default_account_for_transactions.present?
-
-      if @phone_entry_deferred
-        @account_currencies = accessible_accounts.pluck(:id, :currency).to_h
-      else
-        set_new_transaction_form_options
-      end
+      set_new_transaction_accounts
     end
 end

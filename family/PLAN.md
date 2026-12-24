@@ -493,6 +493,11 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/transactions/_transaction.html.erb`, `transactions/show.html.erb`, `recurring_occurrences/show.html.erb` | data attributes for the instant window, deleting and paying (speed) |
 | `app/views/layouts/shared/_nav_item.html.erb` | the look of the current item hangs on `aria-current`, so that the browser can move it (speed) |
 | `app/views/transactions/_transaction.html.erb` | the pressed row (speed) |
+| `app/controllers/transactions_controller.rb`, `app/views/transactions/` (`index`, `_list`, `_empty_period`, `filters/show`, `periods/*`, `searches/*`) | the frame of the list, its parts in place of pages, one database transaction for a new operation (speed) |
+| `app/views/layouts/application.html.erb`, `app/helpers/accounts_helper.rb`, `app/views/accounts/_accountable_group.html.erb`, `app/javascript/controllers/app_layout_controller.js`, `app/controllers/application_controller.rb`, `config/routes.rb` | a phone loads the panel of accounts when it is opened (speed) |
+| `app/javascript/controllers/{sync_toast,bulk_select,checkbox_toggle}_controller.js` | a sync refreshes the list alone, rows loaded later can be selected (speed) |
+| `app/views/layouts/_dark_mode_check.html.erb`, `app/javascript/controllers/theme_controller.js` | the system theme is asked of the system (complaints) |
+| `test/controllers/transactions_controller_test.rb` | parts of the list in place of pages (speed) |
 | `app/controllers/pages_controller.rb` | `/` leads to «Операции»; the code that builds the dashboard, its views and the settings behind it stay in place unused, so that merges don't conflict (feature 8) |
 | `app/views/rules/_category_rule_cta.html.erb`, `test/controllers/transaction_categories_controller_test.rb` | the offered rule takes the shop's short name (feature 3) |
 | `app/views/layouts/application.html.erb` | budgets, goals and Home left out of the menus; sticky top bar on phones (features 1, 8) |
@@ -643,9 +648,26 @@ Collected 2026-12-22; the owner wants the other features first.
        Transfers and bills open as before.
      - No answer in 15 seconds counts as a failure, for these quick requests only.
      To verify on the iPhone: the movements, and an operation entered in flight mode;
-  3. lighter pages: the phone form «+» costs about 120 ms and 240 KB of every load of «Операции», the
-     panel of accounts comes twice and is never seen on a phone, a month change loads everything.
-     The portfolio is slower on the NAS than its queries explain.
+  3. lighter pages (scope approved 2026-12-24):
+     - the page carries only the light part of the phone form: the amount and the frequent
+       categories. All the categories and «Ещё» are taken once, after the page is shown, and kept
+       while the app is open (`phone_entry_rest.js`);
+     - a phone gets the panel of accounts when it is opened (`AccountsPanelsController`), not twice
+       with every page. A computer gets it as before;
+     - another month, a filter or a search replaces only the frame `operations`;
+     - no page numbers: the list goes on as it is scrolled, 20 operations at first, then 50 at a time
+       (`Transaction::ListChunk`, `endless_list_controller.js`). A part never divides a day, whose
+       heading counts and sums up what is under it. A refresh asks for the days already shown
+       (`list_depth.js`), so the list does not jump. On a computer too;
+     - on a phone a sync or a save refreshes the list alone;
+     - a new operation is written in one database transaction.
+     The portfolio, cause found and not fixed yet: each opening works out the chart from 2015 on and
+     looks for the current holdings among all the daily ones.
+- A light screen on a dark phone where nothing can be pressed until the app is closed (owner,
+  2026-12-25). The light part is fixed: before its scripts start the page asks the system for the theme,
+  not what was stored last. The freeze looks like a WebKit bug with home-screen apps that have a
+  service worker (bugs.webkit.org/211018); not proven. Ours is there for the «no connection» page and
+  the notifications.
 - The operation window (the sheet that opens from the bottom on a tap) was overloaded. Shortened
   2026-12-23, scope from the owner: name, date, type, amount and category in sight, everything else
   under one «Ещё», «Удалить» at the bottom.

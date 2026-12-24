@@ -43,7 +43,7 @@
       <% end %>
 
       <% tabs.with_panel(tab_id: "custom") do %>
-        <%= form_with url: transactions_path, method: :get, class: "space-y-3", data: { turbo_frame: "_top" } do %>
+        <%= form_with url: transactions_path, method: :get, class: "space-y-3", data: { turbo_frame: "operations" } do %>
           <%= transaction_filter_fields(filters) %>
           <%= hidden_field_tag(:per_page, params[:per_page], id: nil) if params[:per_page].present? %>
           <div class="grid grid-cols-2 gap-2">

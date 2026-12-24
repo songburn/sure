@@ -9,7 +9,7 @@
               scope: :q,
               method: :get,
               class: "group/toolbar flex items-center gap-2",
-              data: { controller: "transactions-search", searching: searching && !@upcoming } do |form| %>
+              data: { controller: "transactions-search", searching: searching && !@upcoming, turbo_frame: "operations" } do |form| %>
   <%= hidden_field_tag :per_page, params[:per_page], id: nil if params[:per_page].present? %>
   <%= transactions_period_fields(@period) %>
 
@@ -40,6 +40,7 @@
         text: t("transactions.toolbar.cancel_search"),
         variant: "ghost",
         href: transactions_period_path(@period, filters: filters),
+        frame: "operations",
         class: "hidden max-md:group-data-[searching=true]/toolbar:inline-flex h-11",
         data: { action: "transactions-search#cancel" }
       ) %>
@@ -50,6 +51,7 @@
           icon: "calendar-clock",
           variant: @upcoming ? "primary" : "outline",
           href: transactions_period_path(@period, filters: @q, tab: ("upcoming" unless @upcoming)),
+          frame: "operations",
           class: class_names("pointer-coarse:h-11 max-md:mr-auto", aside, "[&]:bg-container": !@upcoming),
           aria: { current: ("true" if @upcoming) },
           data: { testid: "transactions-upcoming" }

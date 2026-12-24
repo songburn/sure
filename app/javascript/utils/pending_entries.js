@@ -301,6 +301,25 @@ document.addEventListener("turbo:render", () => {
   draw();
 });
 
+// The list alone was replaced: by another period, or by a refresh.
+let listAsked = 0;
+
+document.addEventListener("turbo:before-fetch-request", ({ target }) => {
+  if (target.id === "operations") listAsked = performance.now();
+});
+document.addEventListener("turbo:frame-render", ({ target }) => {
+  if (target.id === "operations") listArrived(listAsked);
+});
+document.addEventListener("operations:refreshed", ({ detail }) =>
+  listArrived(detail.startedAt),
+);
+document.addEventListener("endless-list:extended", () => draw());
+
+function listArrived(startedAt) {
+  saved = saved.filter(({ at }) => at > startedAt);
+  draw();
+}
+
 const resend = () => sendAll(({ reason }) => !FINAL.includes(reason));
 
 document.addEventListener("turbo:load", () => {

@@ -1,0 +1,3 @@
+<%= tag.div data: { list_since: @list.last_day&.iso8601 || @transactions.last&.entry&.date&.iso8601 } do %>
+  <%= render "transactions/days", transactions: @transactions, list: @list %>
+<% end %>

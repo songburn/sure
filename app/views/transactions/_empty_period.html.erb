@@ -10,7 +10,8 @@
     <%= render DS::Link.new(
           text: t("transactions.period.open", period: transaction_period_label(before)),
           variant: "outline",
-          href: transactions_period_path(before, filters: filters)
+          href: transactions_period_path(before, filters: filters),
+          frame: "operations"
         ) %>
   <% end %>
 </div>

@@ -23,12 +23,14 @@ export default class extends Controller {
 
   connect() {
     document.addEventListener("turbo:load", this._updateView);
+    document.addEventListener("endless-list:extended", this._updateView);
 
     this._updateView();
   }
 
   disconnect() {
     document.removeEventListener("turbo:load", this._updateView);
+    document.removeEventListener("endless-list:extended", this._updateView);
   }
 
   bulkEditDrawerHeaderTargetConnected(element) {

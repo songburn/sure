@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
+import { hasPhoneList, refreshPage } from "utils/instant_saves";
 
 // Connects to data-controller="sync-toast"
 //
@@ -43,6 +44,11 @@ export default class extends Controller {
   // are preserved.
   refresh() {
     clearTimeout(this._timer);
+    if (hasPhoneList()) {
+      this.element.remove();
+      refreshPage();
+      return;
+    }
     Turbo.visit(window.location.href, { action: "replace" });
   }
 

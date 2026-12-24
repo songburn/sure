@@ -8,9 +8,11 @@ class TransactionsController < ApplicationController
   # What the page forgets between visits: it always opens on the current month.
   VISIT_ONLY_FILTERS = [ *PERIOD_KEYS, "search" ].freeze
 
+  UPCOMING_LIMIT = 100
+
   before_action :set_entry_for_unlock, only: :unlock
   before_action :set_entry_for_tags, only: :update_tags
-  before_action :restore_filters, :remember_view, only: :index
+  before_action :restore_filters, :remember_view, only: :index, unless: :list_before
 
   helper_method :new_transaction_idempotency_key
 
@@ -31,61 +33,29 @@ class TransactionsController < ApplicationController
     @period = requested_period
     @q = search_params.except(*PERIOD_KEYS)
     @accessible_account_ids = Current.user.accessible_accounts.pluck(:id)
-    load_upcoming
 
     # A search looks through every date; the period waits in the URL until it is over.
     search_filters = @q["search"].present? ? @q : @q.merge(@period.to_filters)
     @search = transaction_search(search_filters)
-    @totals = @search.totals if @q.any? && !@upcoming
 
-    listed = @upcoming ? @scheduled.chronological : @search.transactions_scope.reverse_chronological
-    base_scope = listed.includes(
-                         { entry: :account },
-                         :category, { merchant: { logo_attachment: :blob } }, :tags,
-                         # Union of #2643 counterpart UI + Skylight category-menu N+1:
-                         # - outflow rows need inflow_transaction (to_account) for both
-                         #   counterpart display and Transfer#categorizable?/#payment?
-                         # - inflow rows need outflow_transaction (from_account) for
-                         #   counterpart display, inflow_transaction (to_account)
-                         #   for the category menu on the same row, and the
-                         #   outflow's category, which the inflow row shows
-                         {
-                           transfer_as_outflow: {
-                             inflow_transaction: { entry: :account }
-                           }
-                         },
-                         {
-                           transfer_as_inflow: {
-                             inflow_transaction: { entry: :account },
-                             outflow_transaction: [ :category, { entry: :account } ]
-                           }
-                         }
-                       )
-
-    @pagy, @transactions = pagy(base_scope, limit: safe_per_page(stored_params["per_page"]))
-    Transaction::ActivitySecurityPreloader.new(@transactions).preload
-
-    @transfer_hint_transaction_ids = Current.family.transaction_ids_with_transfer_candidates(@transactions, user: Current.user)
-
-    # Preload split parent data
-    entry_ids = @transactions.map { |t| t.entry.id }
-
-    # Load split parent entries for grouped display (only when grouping is enabled)
-    @split_parents = if Current.user.show_split_grouped?
-      split_parent_ids = @transactions.filter_map { |t| t.entry.parent_entry_id }.uniq
-      if split_parent_ids.any?
-        Entry.where(id: split_parent_ids)
-             .includes(:account, entryable: [ :category, { merchant: { logo_attachment: :blob } } ])
-             .index_by(&:id)
-      else
-        {}
-      end
-    else
-      {}
+    if list_before
+      @list = Transaction::ListChunk.new(@search.transactions_scope, size: Transaction::ListChunk::NEXT_SIZE, before: list_before)
+      load_rows @list.transactions
+      return render :chunk, layout: false
     end
 
-    # Preload which entries on this page are split parents (have children) to avoid N+1
-    @split_parent_entry_ids = Entry.split_parent_ids_among(entry_ids)
+    load_upcoming
+    if @upcoming
+      @pagy, scheduled = pagy(@scheduled.chronological, limit: UPCOMING_LIMIT)
+      load_rows scheduled
+    else
+      if @q.any?
+        @totals = @search.totals
+        @found_count = @search.transactions_scope.count
+      end
+      @list = Transaction::ListChunk.new(@search.transactions_scope, size: safe_per_page(Transaction::ListChunk::FIRST_SIZE), since: list_since)
+      load_rows @list.transactions
+    end
 
     # Counts what the categorize wizard can act on, so read-only shares don't
     # keep the "Categorize" menu item visible.
@@ -134,12 +104,8 @@ class TransactionsController < ApplicationController
 
     @entry = account.entries.new(entry_params_with_idempotency_key(idempotency_key))
 
-    if @entry.save
+    if save_new_entry
       @entry.sync_account_later
-      @entry.lock_saved_attributes!
-      @entry.mark_user_modified!
-      @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
-      Trip.mark(@entry, user: Current.user)
       @entry.apply_immediate_rules_later
 
       respond_with_created_entry(@entry)
@@ -725,6 +691,19 @@ class TransactionsController < ApplicationController
       @new_transaction_idempotency_key ||= submitted_idempotency_key || SecureRandom.uuid
     end
 
+    # All that belongs to it is written at once: each write of its own would wait for the disk.
+    def save_new_entry
+      Entry.transaction do
+        next false unless @entry.save
+
+        @entry.lock_saved_attributes!
+        @entry.mark_user_modified!
+        @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
+        Trip.mark(@entry, user: Current.user)
+        true
+      end
+    end
+
     def respond_with_created_entry(entry)
       flash[:notice] = t(".created")
 
@@ -753,6 +732,13 @@ class TransactionsController < ApplicationController
     end
 
     def set_new_transaction_form_options
+      set_new_transaction_accounts
+      @categories = Current.family.categories.alphabetically_by_hierarchy.to_a
+      @merchants = Current.family.available_merchants_for(Current.user).with_attached_logo.alphabetically.to_a
+      @tags = Current.family.tags.alphabetically.to_a
+    end
+
+    def set_new_transaction_accounts
       accessible_accounts_scope = accessible_accounts
 
       @account_currencies = accessible_accounts_scope.pluck(:id, :currency).to_h
@@ -762,9 +748,6 @@ class TransactionsController < ApplicationController
         .alphabetically
         .includes(:account_providers, logo_attachment: :blob)
         .to_a
-      @categories = Current.family.categories.alphabetically_by_hierarchy.to_a
-      @merchants = Current.family.available_merchants_for(Current.user).with_attached_logo.alphabetically.to_a
-      @tags = Current.family.tags.alphabetically.to_a
     end
 
     # Autocomplete suggestions for the name field, only queried when the
@@ -841,6 +824,60 @@ class TransactionsController < ApplicationController
       Transaction::Search.new(Current.family, filters: filters, accessible_account_ids: @accessible_account_ids)
     end
 
+    # The day the list on the page ends with, when it asks for what comes next.
+    def list_before
+      to_day(params[:before])
+    end
+
+    # The day a list being refreshed has been scrolled to (utils/list_depth.js).
+    def list_since
+      to_day(request.headers["X-List-Since"])
+    end
+
+    def to_day(value)
+      Date.iso8601(value) if value.present?
+    rescue Date::Error
+      nil
+    end
+
+    # The rows to show, with all that drawing them takes.
+    def load_rows(transactions)
+      @transactions = transactions.includes(
+        { entry: :account },
+        :category, { merchant: { logo_attachment: :blob } }, :tags,
+        # Union of #2643 counterpart UI + Skylight category-menu N+1:
+        # - outflow rows need inflow_transaction (to_account) for both
+        #   counterpart display and Transfer#categorizable?/#payment?
+        # - inflow rows need outflow_transaction (from_account) for
+        #   counterpart display, inflow_transaction (to_account)
+        #   for the category menu on the same row, and the
+        #   outflow's category, which the inflow row shows
+        {
+          transfer_as_outflow: {
+            inflow_transaction: { entry: :account }
+          }
+        },
+        {
+          transfer_as_inflow: {
+            inflow_transaction: { entry: :account },
+            outflow_transaction: [ :category, { entry: :account } ]
+          }
+        }
+      )
+      Transaction::ActivitySecurityPreloader.new(@transactions).preload
+
+      @transfer_hint_transaction_ids = Current.family.transaction_ids_with_transfer_candidates(@transactions, user: Current.user)
+
+      entries = @transactions.map(&:entry)
+
+      # The parents of grouped splits, and which entries are such parents, known in advance to avoid N+1.
+      split_parent_ids = Current.user.show_split_grouped? ? entries.filter_map(&:parent_entry_id).uniq : []
+      @split_parents = Entry.where(id: split_parent_ids)
+        .includes(:account, entryable: [ :category, { merchant: { logo_attachment: :blob } } ])
+        .index_by(&:id)
+      @split_parent_entry_ids = Entry.split_parent_ids_among(entries.map(&:id))
+    end
+
     # What is ahead: operations already entered for a later day, and the
     # recurring ones expected soon.
     def load_upcoming
@@ -880,8 +917,7 @@ class TransactionsController < ApplicationController
     # Filters set on this page are remembered. Those a link from another page
     # brings hold only for that visit, along with what is changed during it.
     def remember_view
-      view = stored_params.slice("q", "per_page", "visiting")
-      view["per_page"] = params[:per_page] if params[:per_page].present?
+      view = stored_params.slice("q", "visiting")
 
       if params.key?(:q) || params[:period].present?
         filters = search_params.except(*VISIT_ONLY_FILTERS)

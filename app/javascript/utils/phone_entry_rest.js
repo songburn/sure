@@ -5,7 +5,7 @@
 const CATEGORY_LIST = '[data-category-select-target="list"]';
 const OPTION = '[data-category-select-target="option"]';
 const PARENTS = '[data-category-select-target="parentPicker"]';
-const MORE = '[data-phone-entry-target="more"]';
+const PART = "[data-phone-entry-part][data-phone-entry-deferred]";
 
 let rest = null;
 let loading = null;
@@ -64,7 +64,10 @@ export function fillForm(dialog) {
   list.replaceChildren(rows[0], ...known.values(), ...rows.slice(1));
 
   dialog.querySelector(PARENTS).replaceWith(part(PARENTS));
-  dialog.querySelector(MORE).replaceChildren(...part(MORE).childNodes);
+  for (const put of dialog.querySelectorAll(PART)) {
+    const name = `[data-phone-entry-part="${put.dataset.phoneEntryPart}"]`;
+    put.replaceChildren(...part(name).childNodes);
+  }
   dialog.querySelector('[data-phone-entry-target="loading"]').remove();
   dialog.removeAttribute("data-phone-entry-deferred");
   dialog.dispatchEvent(new CustomEvent("phone-entry:filled"));

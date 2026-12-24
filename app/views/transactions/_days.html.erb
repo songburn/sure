@@ -1,0 +1,32 @@
+<%# locals: (transactions:, list: nil, card: false) %>
+<%# Rows by day and, when the list goes on, what loads the next ones (endless_list_controller.js).
+    card: the list lies in a card on another page. %>
+<%= entries_by_date(transactions.map(&:entry), totals: (!card && !@search.outside_statistics? ? true : :whole), on_page: !card) do |entries| %>
+  <% if Current.user.show_split_grouped? %>
+    <% group_split_entries(entries, @split_parents).each do |item| %>
+      <% if item.is_a?(EntriesHelper::SplitGroup) %>
+        <%= render "entries/split_group", split_group: item %>
+      <% else %>
+        <%= render item %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <% entries.each do |entry| %>
+      <%= render entry %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if list&.more? %>
+  <%= tag.div id: "transactions-more",
+        class: "flex flex-col items-center justify-center gap-3 min-h-28 text-sm text-secondary",
+        data: { controller: "endless-list", endless_list_url_value: transactions_path(request.query_parameters.merge(before: list.last_day.iso8601)) } do %>
+    <div role="status" aria-label="<%= t("transactions.list.loading_more") %>" data-endless-list-target="loading">
+      <%= icon("loader-circle", class: "animate-spin") %>
+    </div>
+    <div class="flex flex-col items-center gap-3" data-endless-list-target="failed" hidden>
+      <p><%= t("transactions.list.more_failed") %></p>
+      <%= render DS::Button.new(text: t("layouts.shared.connection_error.retry"), variant: "outline", data: { action: "endless-list#load" }) %>
+    </div>
+  <% end %>
+<% end %>
