@@ -20,7 +20,7 @@ class SystemThemeTest < ApplicationSystemTestCase
   end
 
   test "the page is dark before its scripts start, whatever the theme was last" do
-    page.execute_script("localStorage.theme = 'light'")
+    page.execute_script("localStorage.theme = 'light'; sessionStorage.startedAgainAt = Date.now()")
     cdp "Network.enable"
     cdp "Network.setBlockedURLs", urls: [ "*/assets/*.js" ]
     visit transactions_path

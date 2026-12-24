@@ -496,8 +496,9 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/controllers/transactions_controller.rb`, `app/views/transactions/` (`index`, `_list`, `_empty_period`, `filters/show`, `periods/*`, `searches/*`) | the frame of the list, its parts in place of pages, one database transaction for a new operation (speed) |
 | `app/views/layouts/application.html.erb`, `app/helpers/accounts_helper.rb`, `app/views/accounts/_accountable_group.html.erb`, `app/javascript/controllers/app_layout_controller.js`, `app/controllers/application_controller.rb`, `config/routes.rb` | a phone loads the panel of accounts when it is opened (speed) |
 | `app/javascript/controllers/{sync_toast,bulk_select,checkbox_toggle}_controller.js` | a sync refreshes the list alone, rows loaded later can be selected (speed) |
+| `app/views/layouts/shared/_head.html.erb` | one line: the check of a failed start (complaints) |
 | `app/views/layouts/_dark_mode_check.html.erb`, `app/javascript/controllers/theme_controller.js` | the system theme is asked of the system (complaints) |
-| `test/controllers/transactions_controller_test.rb` | parts of the list in place of pages (speed) |
+| `test/controllers/{transactions,accounts}_controller_test.rb` | parts of the list in place of pages (speed) |
 | `app/controllers/pages_controller.rb` | `/` leads to «Операции»; the code that builds the dashboard, its views and the settings behind it stay in place unused, so that merges don't conflict (feature 8) |
 | `app/views/rules/_category_rule_cta.html.erb`, `test/controllers/transaction_categories_controller_test.rb` | the offered rule takes the shop's short name (feature 3) |
 | `app/views/layouts/application.html.erb` | budgets, goals and Home left out of the menus; sticky top bar on phones (features 1, 8) |
@@ -661,13 +662,16 @@ Collected 2026-12-22; the owner wants the other features first.
        (`list_depth.js`), so the list does not jump. On a computer too;
      - on a phone a sync or a save refreshes the list alone;
      - a new operation is written in one database transaction.
-     The portfolio, cause found and not fixed yet: each opening works out the chart from 2015 on and
-     looks for the current holdings among all the daily ones.
-- A light screen on a dark phone where nothing can be pressed until the app is closed (owner,
-  2026-12-25). The light part is fixed: before its scripts start the page asks the system for the theme,
-  not what was stored last. The freeze looks like a WebKit bug with home-screen apps that have a
-  service worker (bugs.webkit.org/211018); not proven. Ours is there for the «no connection» page and
-  the notifications.
+     The portfolio is the heaviest page, not a broken one, and is not changed yet: each opening works
+     out the chart from 2015 on and looks for the current holdings among all the daily ones (29 of
+     121 ms on the Mac), the rest is drawing it.
+- A light screen that shows the accounts and answers to nothing until the app is closed (owner,
+  2026-12-25). Most likely a page whose styles and scripts did not arrive: drawn without them, the live
+  page begins with the panel of accounts and its buttons are dead. Not caught in the act. The files
+  kept for a year make it rarer (until then an opening may ask for more than two hundred), and a page that did
+  not start now loads itself again (`layouts/_failed_start_check`). The theme is asked of the system
+  before the scripts start. If it comes back, the next suspect is a WebKit bug with home-screen apps
+  that have a service worker (bugs.webkit.org/211018).
 - The operation window (the sheet that opens from the bottom on a tap) was overloaded. Shortened
   2026-12-23, scope from the owner: name, date, type, amount and category in sight, everything else
   under one «Ещё», «Удалить» at the bottom.

@@ -61,6 +61,19 @@ class InstantSavesTest < ApplicationSystemTestCase
     assert_equal [ "Expense" ], recorded(86).map(&:name)
   end
 
+  test "an operation still on its way stays in sight in another month and goes once the list has it" do
+    hold_saves
+    add_operation "91"
+    within("[data-testid=transactions-period]") { first("a[aria-label]").click }
+    assert_current_path(/start_date/)
+    assert_no_text @entry.name
+    assert_equal "saving", pending_entry["data-state"]
+
+    release_saves
+    assert_eventually { recorded(91).one? }
+    assert_no_selector "[data-pending-entry]"
+  end
+
   test "an operation entered without a connection waits in the list and is sent when it is back" do
     offline
     add_operation "77"

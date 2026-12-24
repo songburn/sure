@@ -917,7 +917,8 @@ class TransactionsController < ApplicationController
     # Filters set on this page are remembered. Those a link from another page
     # brings hold only for that visit, along with what is changed during it.
     def remember_view
-      view = stored_params.slice("q", "visiting")
+      # The size of a page is what the accounts keep here.
+      view = stored_params.slice("q", "per_page", "visiting")
 
       if params.key?(:q) || params[:period].present?
         filters = search_params.except(*VISIT_ONLY_FILTERS)

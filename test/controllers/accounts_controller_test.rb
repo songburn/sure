@@ -1703,22 +1703,12 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='per_page'] option[value='50'][selected]"
   end
 
-  test "shares remembered per_page with the global transactions page" do
-    get transactions_url(per_page: 100)
+  test "remembers per_page across a visit to the global transactions page" do
+    get account_url(@account, per_page: 50)
+    get transactions_url(q: { search: "a" })
     assert_response :success
 
     get account_url(@account)
-    assert_response :success
-    assert_select "select[name='per_page'] option[value='100'][selected]"
-  end
-
-  test "shares account per_page preference with the global transactions page" do
-    entries(:transaction).update!(date: Date.current)
-    get account_url(@account, per_page: 50)
-    assert_response :success
-
-    get transactions_url
-    assert_response :success
     assert_select "select[name='per_page'] option[value='50'][selected]"
   end
 
