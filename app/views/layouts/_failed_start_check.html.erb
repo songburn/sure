@@ -1,5 +1,5 @@
-<%# A page whose styles or scripts did not arrive is bare text with dead buttons, and in an app on the
-    home screen nothing reloads it. So it reloads itself, once a minute at most. It must stand before
+<%# A page whose styles or scripts did not arrive has dead buttons, however well it looks, and in an app
+    on the home screen nothing reloads it. So it reloads itself, once a minute at most. It must stand before
     the styles. The timer is for files that neither come nor fail, also when the phone slept meanwhile. %>
 <script nonce="<%= content_security_policy_nonce %>">
   (function () {
@@ -18,6 +18,6 @@
     }, true);
     setTimeout(function () {
       if (!window.Turbo) startAgain();
-    }, 20000);
+    }, 10000);
   })();
 </script>

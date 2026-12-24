@@ -665,13 +665,13 @@ Collected 2026-12-22; the owner wants the other features first.
      The portfolio is the heaviest page, not a broken one, and is not changed yet: each opening works
      out the chart from 2015 on and looks for the current holdings among all the daily ones (29 of
      121 ms on the Mac), the rest is drawing it.
-- A light screen that shows the accounts and answers to nothing until the app is closed (owner,
-  2026-12-25). Most likely a page whose styles and scripts did not arrive: drawn without them, the live
-  page begins with the panel of accounts and its buttons are dead. Not caught in the act. The files
-  kept for a year make it rarer (until then an opening may ask for more than two hundred), and a page that did
-  not start now loads itself again (`layouts/_failed_start_check`). The theme is asked of the system
-  before the scripts start. If it comes back, the next suspect is a WebKit bug with home-screen apps
-  that have a service worker (bugs.webkit.org/211018).
+- A light screen on a dark phone, otherwise as always, that answers to nothing until the app is closed
+  (owner, 2026-12-25). The live version drawn with its styles but without its scripts looks exactly so:
+  only a script set the theme. Why the scripts did not start is not known; the bottom bar should still
+  have worked, unless the connection of the app hung as a whole. Now the theme is asked of the system
+  before the scripts start, and a page that did not start in 10 seconds, or got an error for a file,
+  loads itself again (`layouts/_failed_start_check`). If it comes back, the next suspect is a WebKit bug
+  with home-screen apps that have a service worker (bugs.webkit.org/211018).
 - The operation window (the sheet that opens from the bottom on a tap) was overloaded. Shortened
   2026-12-23, scope from the owner: name, date, type, amount and category in sight, everything else
   under one «Ещё», «Удалить» at the bottom.

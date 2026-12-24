@@ -27,6 +27,19 @@ class FailedStartTest < ApplicationSystemTestCase
     end
   end
 
+  test "a page whose scripts have not started in time loads itself again" do
+    late = cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)["identifier"]
+      Object.defineProperty(window, "Turbo", { get() {}, set() {} });
+      const realTimeout = window.setTimeout;
+      window.setTimeout = (run, wait, ...rest) => realTimeout(run, wait === 10000 ? 300 : wait, ...rest);
+    JS
+    visit transactions_path
+
+    assert_eventually { loaded_as == "reload" }
+  ensure
+    cdp "Page.removeScriptToEvaluateOnNewDocument", identifier: late if late
+  end
+
   test "a page that starts well is left alone" do
     visit transactions_path
     assert_selector "[data-testid=transactions-period]"
