@@ -43,7 +43,6 @@ export default class extends Controller {
   // imperative consumers (D3/SVG/canvas) can repaint without polling.
   setTheme(isDark) {
     const theme = isDark ? "dark" : "light";
-    localStorage.theme = theme;
     document.documentElement.setAttribute("data-theme", theme);
     document.documentElement.dispatchEvent(
       new CustomEvent("theme:change", { detail: { theme } }),
@@ -58,6 +57,16 @@ export default class extends Controller {
     // Only apply system theme changes if the user preference is currently 'system'
     if (this.userPreferenceValue === "system") {
       this.setTheme(event.matches);
+    }
+  };
+
+  // A page asleep in the background may miss the change.
+  catchUp = () => {
+    if (document.hidden || this.userPreferenceValue !== "system") return;
+
+    const isDark = this.systemPrefersDark();
+    if (document.documentElement.dataset.theme !== (isDark ? "dark" : "light")) {
+      this.setTheme(isDark);
     }
   };
 
@@ -76,9 +85,13 @@ export default class extends Controller {
       "change",
       this.handleSystemThemeChange,
     );
+    document.addEventListener("visibilitychange", this.catchUp);
+    window.addEventListener("pageshow", this.catchUp);
   }
 
   stopSystemThemeListener() {
+    document.removeEventListener("visibilitychange", this.catchUp);
+    window.removeEventListener("pageshow", this.catchUp);
     if (this.darkMediaQuery) {
       this.darkMediaQuery.removeEventListener(
         "change",
