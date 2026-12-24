@@ -1,8 +1,8 @@
 require "application_system_test_case"
 
 # Gestures the shared sortable-list controller must not take for a reorder,
-# and what it shows when a new order cannot be saved. Driven on the
-# dashboard, whose cards react to drag and touch over their whole area.
+# and what it shows when a new order cannot be saved. Driven on
+# Reports, whose sections react to drag and touch over their whole area.
 class SortableListTest < ApplicationSystemTestCase
   setup do
     @user = users(:family_admin)
@@ -10,6 +10,7 @@ class SortableListTest < ApplicationSystemTestCase
 
   test "a pinch zoom on a card does not move it" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     keys = section_keys
     record_saved_section_order
 
@@ -45,6 +46,7 @@ class SortableListTest < ApplicationSystemTestCase
 
   test "dragging selected text inside a card does not move the card" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     keys = section_keys
     record_saved_section_order
 
@@ -70,38 +72,35 @@ class SortableListTest < ApplicationSystemTestCase
     assert_nil page.evaluate_script("document.documentElement.dataset.orderRequests")
   end
 
-  test "a card dropped on its own place in the two-column grid stays there" do
-    @user.update!(preferences: (@user.preferences || {}).merge("dashboard_two_column" => true))
-    page.current_window.resize_to(1800, 1400)
+  test "a drop that did not start on a card changes nothing" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     keys = section_keys
     record_saved_section_order
 
-    dropped = page.evaluate_script(<<~JS)
-      (() => {
-        // A half-width card, so its nearest neighbour sits in the other column.
-        const card = [...document.querySelectorAll("section[data-section-key]")]
-          .find((section) => section.getBoundingClientRect().width < window.innerWidth / 2);
-        if (!card) return null;
-
-        const box = card.getBoundingClientRect();
-        const point = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
-        const dataTransfer = new DataTransfer();
-        card.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer }));
-        card.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer, ...point }));
-        card.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer, ...point }));
-        card.dispatchEvent(new DragEvent("dragend", { bubbles: true, dataTransfer }));
-        return card.dataset.sectionKey;
-      })()
+    # One finished card drag, then a file or text dragged in from outside.
+    page.execute_script(<<~JS, keys.first, keys.last)
+      const [draggedKey, targetKey] = arguments;
+      const dragged = document.querySelector(`section[data-section-key='${draggedKey}']`);
+      const target = document.querySelector(`section[data-section-key='${targetKey}']`);
+      const box = target.getBoundingClientRect();
+      const point = { clientX: box.left + box.width / 2, clientY: box.top + 5 };
+      const drag = (element, type, init = {}) =>
+        element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: new DataTransfer(), ...init }));
+      drag(dragged, "dragstart");
+      drag(dragged, "dragend");
+      drag(target, "dragover", point);
+      drag(target, "drop", point);
     JS
 
-    assert dropped, "expected a half-width card in the two-column grid"
     assert_equal keys, section_keys
+    assert_no_text "null"
     assert_nil page.evaluate_script("document.documentElement.dataset.orderRequests")
   end
 
   test "an order that cannot be saved goes back and says so without reloading" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     keys = section_keys
     page.execute_script(<<~JS)
       document.body.insertAdjacentHTML("beforeend", "<div id='still-this-page'></div>");
@@ -124,6 +123,7 @@ class SortableListTest < ApplicationSystemTestCase
 
   test "a save that fails during a drag puts the order back when the drag ends without a move" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     keys = section_keys
     page.execute_script(<<~JS, keys.first, keys.second)
       const [firstKey, secondKey] = arguments;
@@ -150,6 +150,7 @@ class SortableListTest < ApplicationSystemTestCase
 
   test "a failed save goes back to the order a morph brought in" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     keys = section_keys
     page.execute_script(<<~JS, keys.first, keys.second, keys.third)
       const [firstKey, secondKey, thirdKey] = arguments;

@@ -362,7 +362,7 @@ ru:
       title: Импорт не удался
       try_again: Попробовать снова
     importing:
-      back_to_dashboard: Назад к панели
+      back_to_dashboard: К операциям
       check_status: Проверить статус
       description: Ваш импорт в процессе. Проверьте меню импорта для обновлений статуса
         или нажмите 'Проверить статус', чтобы обновить страницу. Вы можете продолжать
@@ -401,7 +401,7 @@ ru:
       tab_raw_data: Сырые данные
       title: Новый импорт
     pdf_import:
-      back_to_dashboard: Назад к панели
+      back_to_dashboard: К операциям
       back_to_imports: Назад к импортам
       check_status: Проверить статус
       complete_description: Мы проанализировали ваш PDF и вот что мы нашли.
@@ -497,7 +497,7 @@ ru:
       upload: Загрузка
       label: Шаг %{step}
     success:
-      back_to_dashboard: Назад к панели
+      back_to_dashboard: К операциям
       description: Ваши импортированные данные успешно добавлены в приложение и готовы
         к использованию.
       title: Импорт успешен

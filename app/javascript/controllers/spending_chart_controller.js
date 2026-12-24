@@ -27,6 +27,8 @@ export default class extends Controller {
   static values = {
     data: Object,
     currency: { type: String, default: "USD" },
+    // The language the amounts are written in; the browser's own without it.
+    locale: String,
     currentLabel: { type: String, default: "Current" },
   };
 
@@ -369,7 +371,7 @@ export default class extends Controller {
 
   _formatCurrency(value) {
     try {
-      return new Intl.NumberFormat(undefined, {
+      return new Intl.NumberFormat(this.localeValue || undefined, {
         style: "currency",
         currency: this.currencyValue,
       }).format(value);
@@ -378,16 +380,11 @@ export default class extends Controller {
     }
   }
 
+  // Without the currency: the header above names it, and "6 тыс. zł" is wider than the axis.
   _formatCompact(value) {
-    try {
-      return new Intl.NumberFormat(undefined, {
-        style: "currency",
-        currency: this.currencyValue,
-        notation: "compact",
-        maximumFractionDigits: 1,
-      }).format(value);
-    } catch {
-      return value;
-    }
+    return new Intl.NumberFormat(this.localeValue || undefined, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(value);
   }
 }

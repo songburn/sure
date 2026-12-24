@@ -187,7 +187,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_url
     assert Session.exists?(user_id: @user.id)
 
-    get root_url
+    get transactions_url
     assert_response :success
   end
 
@@ -1405,7 +1405,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     recent_activity = 5.minutes.ago
     session_record.update_column(:updated_at, recent_activity)
 
-    get root_url
+    get accounts_url
     assert_response :success
     session_record.reload
     assert_in_delta recent_activity, session_record.updated_at, 10.seconds

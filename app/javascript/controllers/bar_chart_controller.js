@@ -18,6 +18,8 @@ export default class extends Controller {
   static values = {
     data: Array,
     currency: { type: String, default: "USD" },
+    // The language the amounts are written in; the browser's own without it.
+    locale: String,
     incomeLabel: { type: String, default: "Income" },
     expenseLabel: { type: String, default: "Expenses" },
   };
@@ -217,7 +219,7 @@ export default class extends Controller {
 
   _formatCurrency(value) {
     try {
-      return new Intl.NumberFormat(undefined, {
+      return new Intl.NumberFormat(this.localeValue || undefined, {
         style: "currency",
         currency: this.currencyValue,
         maximumFractionDigits: 0,

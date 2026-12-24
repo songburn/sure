@@ -350,8 +350,8 @@ Polish ones. Purchases are entered by hand. Everything needed for that is in Sur
   become transfers by hand, from the category menu.
 - To keep transfers out of spending: Preferences → «Считать переводы в инвестиции расходами» off.
 
-Built 2026-12-23: a link to the Portfolio in Reports on phones (the bottom bar is full), and a line
-per position there instead of the table, whose value and result were cut off.
+Built 2026-12-23: on phones the Portfolio has a line per position instead of the table, whose value
+and result were cut off. Since 2026-12-24 it is in the bottom bar, in the place Home had.
 
 BTC as a position (built 2026-12-23, owner's request). An account kept in BTC counts in net worth but
 has a flat chart, no position and no purchase price, and rounds its amounts to four places. So:
@@ -366,10 +366,10 @@ has a flat chart, no position and no purchase price, and rounds its amounts to f
 - The owner's old account, kept in BTC, was converted with a one-off button, removed the same day
   (its code is in `e1eb577fa`).
 - The Portfolio opens with value, invested, gain and a chart, and has a currency menu (PLN, EUR, USD)
-  remembered per user; the charts of investment accounts follow it. Home and Reports stay in PLN.
+  remembered per user; the charts of investment accounts follow it. Reports stay in PLN.
   What was invested converts at the rate of each purchase (`InvestmentStatement::InCurrency`), today's
-  value at today's. So for an account kept in EUR the gain in PLN differs from the one on the home
-  page, which converts both at today's rate. The «gains» chart of an account stays in its currency.
+  value at today's. So for an account kept in EUR the gain in PLN differs from one converted
+  whole at today's rate. The «gains» chart of an account stays in its currency.
 - Rates for a picked currency come with a job at once and then with the daily import.
 
 Not doing (owner): an IKE type, an import of trades with fees, weekend prices, a split of the
@@ -380,7 +380,7 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
 - Reuse: Reports page sections. «Spending vs normal» already compares a month with the average
   of the year before by category; the net worth chart already counts investment accounts.
 - The page to read (owner, 2026-12-23: the top is overloaded):
-  - header: the kind of period is a drop-down menu beside the portfolio link; no subtitle, no tag
+  - header: the kind of period is a drop-down menu beside the link to trips; no subtitle, no tag
     filter (tags are trips here) unless a link applied one; «Today» only on a past period; when
     the report was built stands at the bottom; no print button on phones;
   - income, expenses and savings in one row, whole amounts, the change beside the heading;
@@ -400,6 +400,24 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
     treatment and accounts under «Подробнее»;
   - below the sections: subscriptions a month and a year, trips and their share of the spending;
   - no «Preview» badge or dot anywhere in the app.
+- No home page (owner, 2026-12-24). The app opens on «Операции», and what Home showed is in Reports,
+  where the one period on top controls everything:
+  - «Расходы по дням», in the report for a month only: spending as it adds up, against the average
+    of the six months before (the owner chose it over the month before). Months from before the first
+    operation don't count. The usual sum is said here only, so «По категориям» leaves it out;
+  - «Доходы и расходы» in place of the trends: the same months as bars or as a table. A month is
+    shown at the end of its half year, a period over two years by year. The category trend is under
+    the table;
+  - «Денежный поток» for any period. Neither it nor the daily line shows under a trip filter;
+  - «normal» is the average of six months for a period of up to half a year, of a year for a longer
+    one. The API keeps a year;
+  - net worth stays as it was in Reports; balances by account were not moved;
+  - a section missing from a saved order goes after the one it follows by default.
+- Refunds: money that came to a category of spending lowers the spending of that category in every
+  figure of Reports, the printed report and the CSV (`Reports::Refunds`, `Category::Sides` tells
+  the categories apart). `IncomeStatement`, budgets and the assistant count as upstream does.
+- To do apart (owner): the header, together with the left panel, which he would rather not have. The
+  accounts and «Новый счёт» live there until then.
 
 ### Notifications
 
@@ -410,7 +428,7 @@ time their numbers moved, with no switch of their own. He needs neither the push
   «Remind me» on. The message after an Apple Pay payment comes from the phone's own shortcut.
 - Insights are off everywhere: not generated at night, no button at the top, no dashboard section,
   no «Предупреждения о бюджете» in Preferences, no tool or prompt for the assistant. `/insights`,
-  which old notifications open, leads home.
+  which old notifications open, leads to «Операции».
 - Upstream's insight code, tables and API stay in place unused, so that merges don't conflict; rows
   written before stay in the database. If a merge brings a new place that shows or generates
   insights, take it out too.
@@ -433,15 +451,18 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/models/background_job_health_test.rb` | one `require`: it leaned on another test file to load the class, which four test jobs keep apart |
 | `app/controllers/transactions_controller.rb`, `app/views/transactions/index.html.erb`, `config/routes.rb` | phones get their own form and «+» (complaints): one `include`, the launcher instead of the button, `resources :phone_entry_names` |
 | `app/javascript/application.js` | free text typed into a combobox survives closing it before the server answers (complaints) |
-| `app/controllers/pages_controller.rb` | two labels of the cash flow chart were in English (feature 8) |
+| `app/controllers/pages_controller.rb` | `/` leads to «Операции»; the code that builds the dashboard, its views and the settings behind it stay in place unused, so that merges don't conflict (feature 8) |
 | `app/views/rules/_category_rule_cta.html.erb`, `test/controllers/transaction_categories_controller_test.rb` | the offered rule takes the shop's short name (feature 3) |
-| `app/views/layouts/application.html.erb` | budgets and goals left out of the menus; sticky top bar on phones (feature 1) |
+| `app/views/layouts/application.html.erb` | budgets, goals and Home left out of the menus; sticky top bar on phones (features 1, 8) |
+| `app/helpers/application_helper.rb` | the portfolio is in the bottom bar too (feature 8) |
+| `app/views/layouts/shared/_breadcrumbs.html.erb` | one line: no «Home» in front (feature 8) |
+| `app/views/settings/appearances/show.html.erb` | no switch for two columns on the dashboard (feature 8) |
 | `app/views/layouts/shared/_head.html.erb` | no `black-translucent` status bar, which iOS blurs (feature 1) |
 | `app/controllers/{insights,pages}_controller.rb`, `app/models/assistant.rb`, `app/views/settings/{preferences,ai_prompts}/show.html.erb`, `app/views/layouts/application.html.erb` | insights taken out (notifications) |
 | `test/controllers/insights_controller_test.rb` | our own test in place of upstream's; on a merge conflict keep ours (notifications) |
 | `test/models/assistant_test.rb`, `test/controllers/{pages_controller,settings/preferences_controller,settings/ai_prompts_controller}_test.rb`, `test/integration/mixed_currency_test.rb`, `test/system/web_push_notifications_test.rb` | they expect no insights (notifications) |
-| `app/views/pages/dashboard.html.erb` | no «Показать новую диаграмму» under the cash flow chart, nor the experimental chart it opened (owner, 2026-12-23). Their partials, controllers and locale keys stay in place unused, so that merges don't conflict |
-| `test/controllers/{pages_controller,cash_flow_preview}_test.rb`, `test/integration/content_security_policy_test.rb`, `test/system/cash_flow_test.rb` | they expect only the old chart; upstream's `cash_flow_{group_by,preview_opt_in,sort}_test.rb` in `test/system` are removed, since they open the experimental one |
+| `test/controllers/pages_controller_test.rb`, `test/system/{chart_touch,chart_sidebar_resize,sortable_list,period_picker_back,cash_flow}_test.rb`, `test/application_system_test_case.rb` | no home page: tests of its widgets are removed (in `test/system` also `dashboard_{customize,cashflow_donut,chart_drag_select}_test.rb`), those of what other pages share open Reports or an account. Many other tests only visit another page than `/` (feature 8) |
+| `test/controllers/cash_flow_preview_test.rb`, `test/integration/content_security_policy_test.rb` | they expect only the old chart; upstream's `cash_flow_{group_by,preview_opt_in,sort}_test.rb` in `test/system` are removed, since they open the experimental one |
 | `app/views/layouts/settings.html.erb` | the same sticky top bar (feature 1) |
 | `app/components/DS/dialog.{rb,html.erb}` | on phones a sheet reaches the bottom edge (feature 1) |
 | `app/views/reports/_summary_dashboard.html.erb`, `app/controllers/reports_controller.rb` | no budget card for a month without a budget (feature 1) |
@@ -461,10 +482,12 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/models/family.rb` | one line: `has_many :trips` (feature 7) |
 | `app/models/tag.rb` | the order of tags: trips first, the latest on top (feature 7) |
 | `app/controllers/transactions_controller.rb` | two lines: the trip's currency in a new form, the trip's tag on a new operation (feature 7) |
-| `app/views/reports/index.html.erb` | the links to trips and, on phones, to the portfolio beside the print button (features 7, 6) |
+| `app/views/reports/index.html.erb` | the link to trips beside the print button (feature 7) |
 | `app/views/portfolios/_holdings.html.erb` | on phones a list instead of the table (feature 6) |
-| `app/views/reports/{index,_summary_dashboard,_breakdown_table,_transactions_breakdown,_trends_insights,_period_picker}.html.erb` | the short header and summary, phone lists, Russian months in the picker (feature 8) |
-| `app/controllers/reports_controller.rb` | the period compared with, month names, no trends for one month, our own body cache version (feature 8) |
+| `app/views/reports/{index,_summary_dashboard,_breakdown_table,_transactions_breakdown,_trends_insights,_period_picker}.html.erb` | the short header and summary, phone lists, Russian months in the picker; the table of months moved out into `_months_table` (feature 8) |
+| `app/controllers/reports_controller.rb` | the period compared with, month names, the sections from Home, refunds, our own body cache version (feature 8) |
+| `app/models/income_statement.rb`, `app/models/income_statement/{daily_expense_totals,spending_comparison}.rb` | income by day and category; the length of «normal» is a parameter (feature 8) |
+| `app/javascript/controllers/{spending,sankey,bar}_chart_controller.js` | amounts written in the language of the app, whole in the cash flow, without the currency on the axis (feature 8) |
 | `app/views/reports/{_net_worth,_investment_performance}.html.erb` | one row of figures instead of cards (feature 8) |
 | `app/components/DS/pill.rb` | `render?`: no «Preview» badge; `PREVIEW_LABELS` lists the texts it goes by, add a new one there (feature 8) |
 | `test/components/DS/pill_test.rb` | one test for it (feature 8) |
@@ -476,6 +499,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/components/UI/account/balance_reconciliation.html.erb`, `app/views/investments/_value_tooltip.html.erb`, `app/views/shared/_trend_change.html.erb` | balances privacy mode did not cover; beside a total only the amount of a change is hidden (privacy mode) |
 | `app/javascript/controllers/time_series_chart_controller.js` | axis dates come from the server, in the family's format (feature 8) |
 | `config/locales/views/reports/ru.yml` | three shorter headings in the summary (feature 8) |
+| `config/locales/views/imports/ru.yml`, `config/locales/views/settings/appearances/ru.yml` | «К операциям» instead of «Назад к панели», nothing about the dashboard in the settings (feature 8) |
 | `test/controllers/reports_controller_test.rb`, `test/system/reports_test.rb`, `test/models/user_test.rb` | follow the changes above (feature 8) |
 | `app/views/splits/new.html.erb` | parts of a split start with the operation's tags (feature 7) |
 | `app/models/transfer.rb` | one line: includes `WholeDeletion`, which deletes a transfer with both its operations (complaints) |
@@ -524,8 +548,7 @@ Collected 2026-12-22; the owner wants the other features first.
   - the name was erased when «OK» was tapped before the suggestions had arrived, on a slow network
     nearly always. Fixed the same day in `app/javascript/application.js`;
   - a form of its own for phones, scope agreed and built 2026-12-23 (`PhoneEntryForm`,
-    `app/views/phone_entries/`). The «+» stands over the list in «Операции» only: the home page is
-    to be reworked apart. A tap on it opens the window with the amount focused, so the keyboard
+    `app/views/phone_entries/`). The «+» stands over the list in «Операции» only. A tap on it opens the window with the amount focused, so the keyboard
     comes at once. iOS allows that only within the tap, so the form lies ready in the page;
   - under the amount an optional name with past names as buttons, then the seven categories used
     most in 90 days (income has its own) and «Все», then the day; the rest is under «Ещё»;

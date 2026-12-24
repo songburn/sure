@@ -24,7 +24,7 @@ class SortableListAutoscrollTest < ApplicationSystemTestCase
       const [sourceSelector] = arguments;
       const done = arguments[arguments.length - 1];
       // The box that scrolls the list (the rules page's layout scrolls an
-      // inner column, the dashboard #main).
+      // inner column, the page's #main).
       const scrollerOf = (element) => {
         for (let node = element.parentElement; node; node = node.parentElement) {
           if (/auto|scroll/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight) return node;
@@ -139,6 +139,7 @@ class SortableListAutoscrollTest < ApplicationSystemTestCase
 
   test "a card held still by touch at the bottom edge scrolls the page without moving" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     assert_selector "[data-section-key]", minimum: 2
 
     result = page.evaluate_async_script(<<~JS)
@@ -176,6 +177,7 @@ class SortableListAutoscrollTest < ApplicationSystemTestCase
   # while a drag goes on; with no visible part there is nothing to scroll.
   test "a scrolling box out of view is not scrolled" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     assert_selector "[data-section-key]"
 
     result = page.evaluate_async_script(<<~JS)
@@ -206,6 +208,7 @@ class SortableListAutoscrollTest < ApplicationSystemTestCase
   # it, at the height of its bottom edge: that is not near the edge.
   test "a card dragged beside the scrolling box at its bottom edge's height does not scroll it" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     assert_selector "[data-section-key]", minimum: 2
 
     result = page.evaluate_async_script(<<~JS)
@@ -248,6 +251,7 @@ class SortableListAutoscrollTest < ApplicationSystemTestCase
   # autoscroll starts from where it rests, here just inside the edge zone.
   test "a card held still after a small drift into the edge zone scrolls from where the finger rests" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     assert_selector "[data-section-key]", minimum: 2
 
     result = page.evaluate_async_script(<<~JS)
@@ -285,6 +289,7 @@ class SortableListAutoscrollTest < ApplicationSystemTestCase
   # layout viewport; the edges are those of what is visible.
   test "the edges are those of the visible part of the page" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     assert_selector "[data-section-key]"
 
     result = page.evaluate_async_script(<<~JS)
@@ -317,12 +322,13 @@ class SortableListAutoscrollTest < ApplicationSystemTestCase
 
   test "a card held by touch near the bottom edge scrolls the page until the finger lifts" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     assert_selector "[data-section-key]", minimum: 2
 
     result = page.evaluate_async_script(<<~JS)
       const done = arguments[arguments.length - 1];
       // The box that scrolls the list (the rules page's layout scrolls an
-      // inner column, the dashboard #main).
+      // inner column, the page's #main).
       const scrollerOf = (element) => {
         for (let node = element.parentElement; node; node = node.parentElement) {
           if (/auto|scroll/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight) return node;
@@ -339,7 +345,7 @@ class SortableListAutoscrollTest < ApplicationSystemTestCase
         card.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches, changedTouches: touches }));
 
       fire("touchstart", [touch(start.top + 20)]);
-      // Past the dashboard's 800 ms hold, so the card is picked up.
+      // Past the sections' 800 ms hold, so the card is picked up.
       setTimeout(() => {
         const before = main.scrollTop;
         fire("touchmove", [touch(bottom - 8)]);
@@ -427,6 +433,7 @@ class SortableListAutoscrollTest < ApplicationSystemTestCase
   # The browser cancels a touch it takes over; the scrolling must stop with it.
   test "a touch drag the browser cancels at the edge stops scrolling" do
     sign_in @user
+    visit reports_path(period_type: :last_6_months)
     assert_selector "[data-section-key]", minimum: 2
 
     result = page.evaluate_async_script(<<~JS)

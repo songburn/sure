@@ -1003,7 +1003,7 @@ class UserTest < ActiveSupport::TestCase
       "Should return false when reports_collapsed_sections key is missing"
 
     # reports_section_order should return default order when key is missing
-    assert_equal %w[transactions_breakdown trends_insights net_worth investment_performance],
+    assert_equal %w[daily_spending transactions_breakdown trends_insights cash_flow net_worth investment_performance],
       @user.reports_section_order,
       "Should return default order when reports_section_order key is missing"
 
@@ -1126,7 +1126,7 @@ class UserTest < ActiveSupport::TestCase
   test "a stored section order that is not an array reads as the default" do
     @user.update_columns(preferences: { "reports_section_order" => "net_worth", "portfolio_section_order" => { "a" => 1 } })
 
-    assert_equal %w[transactions_breakdown trends_insights net_worth investment_performance], @user.section_order("reports")
+    assert_equal %w[daily_spending transactions_breakdown trends_insights cash_flow net_worth investment_performance], @user.section_order("reports")
     assert_equal Portfolio::SectionRegistry::KEYS, @user.section_order("portfolio")
   end
 

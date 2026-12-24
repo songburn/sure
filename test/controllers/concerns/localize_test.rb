@@ -67,7 +67,7 @@ class LocalizeTest < ActionDispatch::IntegrationTest
     sign_in user
 
     assert_difference "DebugLogEntry.count", 1 do
-      get root_url
+      get transactions_url
     end
 
     assert_response :success
@@ -84,7 +84,7 @@ class LocalizeTest < ActionDispatch::IntegrationTest
     sign_in user
 
     assert_no_difference "DebugLogEntry.count" do
-      get root_url
+      get transactions_url
     end
 
     assert_response :success
@@ -104,9 +104,9 @@ class LocalizeTest < ActionDispatch::IntegrationTest
     Rails.cache = ActiveSupport::Cache::MemoryStore.new
 
     assert_difference "DebugLogEntry.count", 1 do
-      get root_url
-      get root_url
-      get root_url
+      get transactions_url
+      get transactions_url
+      get transactions_url
     end
 
     assert_response :success

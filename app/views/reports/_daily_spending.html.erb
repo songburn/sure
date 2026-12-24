@@ -1,0 +1,46 @@
+<%# locals: (spending:) %>
+<%# The month's spending adding up day by day, beside its usual course. `spending` is Reports::DailySpending. %>
+<div class="@container space-y-4" data-testid="daily-spending">
+  <div class="flex items-start justify-between gap-4">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="w-1 h-10 rounded-full bg-success shrink-0"></span>
+      <div class="min-w-0">
+        <p class="text-sm text-primary truncate"><%= I18n.l(spending.month, format: :month_year).upcase_first %></p>
+        <p class="flex flex-wrap items-baseline gap-x-2">
+          <span class="font-medium text-lg text-primary whitespace-nowrap privacy-sensitive"><%= spending.total.format(precision: 0) %></span>
+          <% if spending.change && !spending.change.amount.round.zero? %>
+            <span class="text-sm whitespace-nowrap privacy-sensitive <%= spending.change.negative? ? "text-success" : "text-destructive" %>">
+              <%= "+" if spending.change.positive? %><%= spending.change.format(precision: 0) %>
+            </span>
+          <% end %>
+        </p>
+      </div>
+    </div>
+
+    <% if spending.normal %>
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-1 h-10 rounded-full bg-subdued shrink-0"></span>
+        <div class="min-w-0">
+          <p class="text-sm text-secondary truncate"><%= t(spending.in_progress? ? "reports.compact.normal_so_far" : "reports.daily_spending.normal") %></p>
+          <p class="font-medium text-lg text-secondary whitespace-nowrap privacy-sensitive"><%= spending.normal.format(precision: 0) %></p>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="w-full h-52 @2xl:h-64 privacy-sensitive privacy-open"
+       data-controller="spending-chart"
+       data-spending-chart-data-value="<%= spending.chart.to_json %>"
+       data-spending-chart-currency-value="<%= Current.family.currency %>"
+       data-spending-chart-locale-value="<%= I18n.locale %>"
+       data-spending-chart-current-label-value="<%= I18n.l(spending.month, format: :month_year).upcase_first %>"></div>
+
+  <% if spending.compared_months.any? %>
+    <p class="text-xs text-secondary">
+      <%= t("reports.daily_spending.note",
+            count: spending.compared_months.size,
+            from: I18n.l(spending.compared_months.first, format: :full_month_alone),
+            to: I18n.l(spending.compared_months.last, format: :full_month_alone)) %>
+    </p>
+  <% end %>
+</div>

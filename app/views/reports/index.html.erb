@@ -14,10 +14,6 @@
 
       <div class="flex flex-wrap items-center gap-2">
         <%= render DS::Link.new(text: t("trips.index.title"), icon: "luggage", variant: "outline", href: trips_path) %>
-        <%# On a computer the side menu has it; the phone's bottom bar has no room. %>
-        <% if preview_features_enabled? %>
-          <%= render DS::Link.new(text: t("layouts.application.nav.portfolio"), icon: "briefcase", variant: "outline", href: portfolio_path, class: "lg:hidden") %>
-        <% end %>
         <%= render "reports/period_menu", period_type: @period_type %>
       <%# Print Report Button. A phone has nothing to print to. %>
         <%= link_to print_reports_path(period_type: @period_type, start_date: @start_date, end_date: @end_date, **reports_filter_params),

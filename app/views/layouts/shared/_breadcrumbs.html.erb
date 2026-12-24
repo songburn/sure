@@ -1,4 +1,6 @@
 <%# locals: (breadcrumbs:) %>
+<%# There is no Home: the trails that start with it start with the page after it. %>
+<% breadcrumbs = breadcrumbs.drop(1) if breadcrumbs.many? && breadcrumbs.first.last == root_path %>
 
 <div data-breadcrumbs class="py-2 flex items-center gap-2">
   <% breadcrumbs.each_with_index do |(name, path), index| %>

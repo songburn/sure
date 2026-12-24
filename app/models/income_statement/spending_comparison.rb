@@ -53,9 +53,10 @@ class IncomeStatement::SpendingComparison
          .minimum(:date)
   end
 
-  def initialize(income_statement, period:, history_start:, as_of: Date.current, tag_ids: nil)
+  def initialize(income_statement, period:, history_start:, as_of: Date.current, tag_ids: nil, baseline_length: BASELINE_LENGTH)
     @income_statement = income_statement
     @tag_ids = tag_ids
+    @baseline_length = baseline_length
     @in_progress = period.start_date <= as_of && as_of < period.end_date
     # An unfinished period counts spending so far.
     @period = @in_progress ? Period.custom(start_date: period.start_date, end_date: as_of) : period
@@ -144,7 +145,7 @@ class IncomeStatement::SpendingComparison
 
     def build_baseline_period(history_start)
       end_date = period.start_date - 1.day
-      start_date = [ period.start_date - BASELINE_LENGTH, history_start || period.start_date ].max
+      start_date = [ period.start_date - @baseline_length, history_start || period.start_date ].max
       return nil if (end_date - start_date).to_i + 1 < MIN_BASELINE_DAYS
 
       Period.custom(start_date: start_date, end_date: end_date)

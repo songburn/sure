@@ -276,7 +276,7 @@ class MfaControllerTest < ActionDispatch::IntegrationTest
         assert_nil flash[:alert]
       end
 
-      follow_redirect!
+      2.times { follow_redirect! }
       assert_response :success
     end
   end

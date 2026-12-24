@@ -11,11 +11,12 @@ class PrivacyModeTest < ApplicationSystemTestCase
   end
 
   test "balances turn into dots of one width and the chart keeps its line" do
+    visit reports_path(period_type: :last_6_months)
     turn_on_privacy_mode
 
-    assert_selector "#netWorthChart svg path", visible: :all
+    assert_selector "[data-section-key='net_worth'] [data-controller~='net-worth-chart'] svg path", visible: :all
     totals = page.evaluate_script(<<~JS)
-      Array.from(document.querySelectorAll("#balance-sheet p.privacy-sensitive:not(.privacy-open)"))
+      Array.from(document.querySelectorAll("[data-section-key='net_worth'] .privacy-sensitive:not(.privacy-open)"))
         .filter((element) => element.offsetParent)
         .map((element) => {
           const range = document.createRange();
@@ -75,6 +76,8 @@ class PrivacyModeTest < ApplicationSystemTestCase
     merchant = family.merchants.create!(name: "Employer", type: "FamilyMerchant")
     salary = create_transaction(account: account, name: "Salary", date: Date.current, amount: -7654.32,
                                 category: categories(:food_and_drink), merchant: merchant)
+    # Booked in a category of spending the first one is a refund, which reports take off the spending.
+    create_transaction(account: account, name: "Salary", date: Date.current, amount: -7654.32, category: categories(:income))
     trip = family.trips.create!(name: "Italy", starts_on: Date.current - 1, ends_on: Date.current + 1, currency: "USD")
     trip.add(salary.entryable)
     # Net totals of a trip or a category are spending and stay readable.

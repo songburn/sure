@@ -14,7 +14,7 @@ class ReportsCategoryTrendTest < ApplicationSystemTestCase
   end
 
   test "a selected category draws a trend that survives a period change" do
-    click_button I18n.t("reports.trends.category_trend.select")
+    show_table_and_open_categories
 
     find("label", text: categories(:food_and_drink).display_name).click
     click_button I18n.t("reports.trends.category_trend.apply")
@@ -38,7 +38,7 @@ class ReportsCategoryTrendTest < ApplicationSystemTestCase
     )
 
     within "section[data-section-key='trends_insights']" do
-      click_button I18n.t("reports.trends.category_trend.select")
+      show_table_and_open_categories
       find("label", text: categories(:food_and_drink).display_name).click
       assert_checked_field categories(:food_and_drink).display_name, visible: :all
       # At a phone height the popover opens over the fixed bottom navigation
@@ -77,7 +77,7 @@ class ReportsCategoryTrendTest < ApplicationSystemTestCase
       end_date: Date.current.end_of_month.to_date
     )
 
-    click_button I18n.t("reports.trends.category_trend.select")
+    show_table_and_open_categories
     find("label", text: categories(:food_and_drink).display_name).click
     click_button I18n.t("reports.trends.category_trend.apply")
 
@@ -90,7 +90,7 @@ class ReportsCategoryTrendTest < ApplicationSystemTestCase
   test "year view on a one-year period shows a dot per category" do
     visit reports_path(period_type: :ytd)
 
-    click_button I18n.t("reports.trends.category_trend.select")
+    show_table_and_open_categories
     find("label", text: categories(:food_and_drink).display_name).click
     click_button I18n.t("reports.trends.category_trend.apply")
 
@@ -101,4 +101,11 @@ class ReportsCategoryTrendTest < ApplicationSystemTestCase
     assert_current_path(/trend_granularity=year/)
     assert_selector "[data-controller='multi-series-chart'] svg circle", minimum: 1
   end
+
+  private
+    # The trend stands under the table of months, the other view of the section.
+    def show_table_and_open_categories
+      click_button I18n.t("reports.compact.views.table")
+      click_button I18n.t("reports.trends.category_trend.select")
+    end
 end

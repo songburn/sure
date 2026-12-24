@@ -15,6 +15,7 @@ class CashFlowTest < ApplicationSystemTestCase
 
   test "the chart comes back with its controls after a morph refresh" do
     sign_in @user
+    visit reports_path
     assert_selector "#cashflow-sankey-chart svg .sankey-link"
     # By datum rather than label: the label rule can hide a bar's label at
     # this width, and the chart has no accessible node names.

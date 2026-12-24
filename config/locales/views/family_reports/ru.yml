@@ -15,6 +15,7 @@ ru:
       categories: По категориям
       change: Изменение
       gain: Прибыль
+      income_expenses: Доходы и расходы
       more: Подробнее
       normal: Обычно за такой срок
       normal_so_far: Обычно к этому дню
@@ -34,5 +35,15 @@ ru:
         one: "Ещё %{count}"
         other: "Ещё %{count}"
       views:
+        chart: График
         list: Список
         map: Схема
+        table: Таблица
+    daily_spending:
+      normal: Обычно
+      note:
+        few: "Серая линия: в среднем за %{count} месяца, %{from} – %{to}"
+        many: "Серая линия: в среднем за %{count} месяцев, %{from} – %{to}"
+        one: "Серая линия: %{from}"
+        other: "Серая линия: в среднем за %{count} месяца, %{from} – %{to}"
+      title: Расходы по дням

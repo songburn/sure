@@ -43,22 +43,12 @@ class PagesController < ApplicationController
   skip_authentication only: %i[redis_configuration_error privacy terms]
   before_action :ensure_intro_guest!, only: :intro
 
+  # The app opens on the operations; what Home showed is in Reports. The code
+  # below that builds the dashboard is upstream's and stays, unused, so that
+  # merges don't conflict.
   def dashboard
-    if Current.user&.ui_layout_intro?
-      redirect_to chats_path and return
-    end
-
-    @balance_sheet = Current.family.balance_sheet
-    @investment_statement = Current.family.investment_statement
-    @accounts = Current.user.accessible_accounts.visible.with_attached_logo
-
-    @dashboard_view_params = dashboard_view_params
-    @dashboard_sections, @hidden_dashboard_sections = build_dashboard_sections
-    @customizing_dashboard = params[:customize].present?
-    @just_hidden_section = params[:hidden_section]
-    @just_shown_section = params[:shown_section]
-
-    @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.dashboard"), nil ] ]
+    flash.keep
+    redirect_to Current.user&.ui_layout_intro? ? chats_path : transactions_path
   end
 
   def intro

@@ -7,15 +7,34 @@ class FamilyInterfaceTest < ActionDispatch::IntegrationTest
   end
 
   test "the menus have no budgets or goals" do
-    get root_url
+    get transactions_url
 
     assert_response :success
     assert_select "nav a[href=?]", transactions_path
     [ budgets_path, plan_path, goals_path ].each { |path| assert_select "nav a[href=?]", path, count: 0 }
   end
 
+  # A phone has only the bar at the bottom, so everything has to be in it.
+  test "the bottom bar leads to the operations first and has the portfolio, home is gone" do
+    @user.update!(preferences: @user.preferences.to_h.merge("preview_features_enabled" => true))
+
+    get reports_url
+
+    links = css_select("nav[data-viewport-target=bottomNav] a").pluck("href")
+    assert_equal [ transactions_path, bills_path, reports_path, portfolio_path ], links - [ chats_path ]
+    assert_equal [ transactions_path, bills_path, reports_path, portfolio_path ], css_select("ul li a").pluck("href") & links
+    assert_select "nav a[href=?]", root_path, count: 0
+  end
+
+  test "breadcrumbs do not begin with a home that is not there" do
+    get reports_url
+
+    assert_select "[data-breadcrumbs] a[href=?]", root_path, count: 0
+    assert_select "[data-breadcrumbs]", text: /#{I18n.t("breadcrumbs.reports")}/
+  end
+
   test "the page does not ask for the status bar that iOS blurs" do
-    get root_url
+    get transactions_url
 
     assert_response :success
     assert_select "meta[name=?]", "apple-mobile-web-app-capable"

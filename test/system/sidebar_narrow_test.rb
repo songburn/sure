@@ -80,10 +80,10 @@ class SidebarNarrowTest < ApplicationSystemTestCase
     JS
     assert_equal "clip", marquee(cut["name"])["textOverflow"]
 
-    page.execute_script(%(Turbo.visit("#{transactions_path}")))
-    assert_current_path transactions_path
+    page.execute_script(%(Turbo.visit("#{reports_path}")))
+    assert_current_path reports_path
     page.go_back
-    assert_current_path root_path
+    assert_current_path transactions_path
 
     page.document.synchronize do
       rested = marquee(cut["name"])

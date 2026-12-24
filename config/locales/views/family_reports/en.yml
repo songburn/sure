@@ -2,6 +2,7 @@
 en:
   date:
     formats:
+      full_month_alone: "%B"
       month_alone: "%b"
   reports:
     compact:
@@ -18,6 +19,7 @@ en:
       categories: By category
       change: Change
       gain: Gain
+      income_expenses: Income and expenses
       more: More
       normal: Normal for this long
       normal_so_far: Normal by this day
@@ -35,5 +37,13 @@ en:
         one: "%{count} more"
         other: "%{count} more"
       views:
+        chart: Chart
         list: List
         map: Map
+        table: Table
+    daily_spending:
+      normal: Normal
+      note:
+        one: "Gray line: %{from}"
+        other: "Gray line: the average of %{count} months, %{from} – %{to}"
+      title: Spending by day

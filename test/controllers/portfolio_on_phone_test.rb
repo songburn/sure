@@ -1,20 +1,11 @@
 require "test_helper"
 
-# The portfolio on a phone: opened from Reports, a line per position instead of the wide table.
+# The portfolio on a phone: a line per position instead of the wide table.
 class PortfolioOnPhoneTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:family_admin)
     use_preview(true)
     sign_in @user
-  end
-
-  test "reports lead to the portfolio" do
-    get reports_url
-    assert_select "header a[href=?]", portfolio_path
-
-    use_preview(false)
-    get reports_url
-    assert_select "header a[href=?]", portfolio_path, count: 0
   end
 
   test "every position has a line that opens it" do

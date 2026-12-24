@@ -11,12 +11,14 @@ class IncomeStatement::DailyExpenseTotals
   # `by_category: true` splits each day's total by the transactions'
   # category_id (nil for uncategorized), so callers can narrow the series to
   # some categories without another query.
-  def initialize(family, transactions_scope:, date_range:, included_account_ids: nil, by_category: false)
+  # `classification: "income"` gives the money that came in instead.
+  def initialize(family, transactions_scope:, date_range:, included_account_ids: nil, by_category: false, classification: "expense")
     @family = family
     @transactions_scope = transactions_scope
     @date_range = date_range
     @included_account_ids = included_account_ids
     @by_category = by_category
+    @classification = classification
 
     validate_date_range!
   end
@@ -68,7 +70,7 @@ class IncomeStatement::DailyExpenseTotals
             #{include_finance_accounts_sql}
           GROUP BY ae.date, #{category_column_sql("at.category_id")}#{classification_sql("at")}
         ) daily
-        WHERE classification = 'expense'
+        WHERE classification = :classification
         ORDER BY day
       SQL
     end
@@ -80,7 +82,7 @@ class IncomeStatement::DailyExpenseTotals
     end
 
     def sql_params
-      params = base_sql_params(start_date: @date_range.begin, end_date: @date_range.end)
+      params = base_sql_params(start_date: @date_range.begin, end_date: @date_range.end, classification: @classification)
       params[:included_account_ids] = @included_account_ids if @included_account_ids
       params
     end

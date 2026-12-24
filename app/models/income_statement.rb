@@ -193,6 +193,15 @@ class IncomeStatement
       .map { |date, rows| DailyExpenseTotals::DailyTotal.new(date: date, total: rows.sum { |row| row.total.to_d }) }
   end
 
+  # Income by day and category, for Reports::Refunds.
+  def daily_income_by_category(period:, tag_ids: nil)
+    scope = family.transactions.visible.excluding_pending.merge(Entry.excluding_scheduled).in_period(period)
+    scope = scope.with_any_tag(tag_ids) if tag_ids.present?
+
+    DailyExpenseTotals.new(family, transactions_scope: scope, date_range: period.date_range,
+      included_account_ids: included_account_ids, by_category: true, classification: "income").call
+  end
+
   # Categories with spending in the period's daily series, nil standing for
   # uncategorized spending. These are the categories a filter on that series
   # can usefully offer.

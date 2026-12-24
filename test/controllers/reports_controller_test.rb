@@ -854,7 +854,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
   test "index builds trends data" do
     get reports_path(period_type: :last_6_months)
     assert_response :ok
-    assert_select "h2", text: I18n.t("reports.trends.title")
+    assert_select "h2", text: I18n.t("reports.compact.income_expenses")
     assert_select "thead" do
       assert_select "th", text: I18n.t("reports.trends.month")
     end

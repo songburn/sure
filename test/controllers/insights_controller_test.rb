@@ -30,15 +30,4 @@ class InsightsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes scheduled, "GenerateInsightsJob"
     assert_includes scheduled, "RecurringAutomationJob"
   end
-
-  test "the dashboard shows neither the feed nor the button, even with insights left from before" do
-    assert @user.family.insights.visible.active.exists?
-
-    get root_url
-
-    assert_response :success
-    assert_select "[data-section-key='insights_feed']", count: 0
-    assert_select "a[href='#{insights_path}']", count: 0
-    assert_no_match CGI.escapeHTML(@insight.title), response.body
-  end
 end

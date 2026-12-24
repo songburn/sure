@@ -121,9 +121,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
         find("[type='submit']").click
       end
 
-      # Trigger Capybara's wait mechanism to avoid timing issues with logins.
-      # The greeting around it is translated; the user's own name is not.
-      find("h1", text: user.first_name)
+      # Trigger Capybara's wait mechanism to avoid timing issues with logins:
+      # the page to sign in on has no #main.
+      find("#main")
     end
 
     # Drags horizontally across the full width of `element`. Driven off the

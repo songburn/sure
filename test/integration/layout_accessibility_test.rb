@@ -6,7 +6,7 @@ class LayoutAccessibilityTest < ActionDispatch::IntegrationTest
   end
 
   test "application layout renders skip-link pointing at #main and a <main> with id=\"main\"" do
-    get root_path
+    get transactions_path
     assert_response :ok
 
     skip_text = I18n.t("layouts.application.skip_to_main")

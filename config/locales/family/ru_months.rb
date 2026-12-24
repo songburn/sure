@@ -9,6 +9,7 @@ short_names = %w[янв. февр. март апр. май июнь июль а�
       formats: {
         month_year: ->(date, **) { "#{names[date.month - 1]} %Y" },
         short_month_year: ->(date, **) { "#{short_names[date.month - 1]} %Y" },
+        full_month_alone: ->(date, **) { names[date.month - 1] },
         month_alone: ->(date, **) { short_names[date.month - 1] }
       }
     }

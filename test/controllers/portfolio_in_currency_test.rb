@@ -43,9 +43,9 @@ class PortfolioInCurrencyTest < ActionDispatch::IntegrationTest
     assert_select "p.text-3xl", text: accounts(:depository).balance_money.format
   end
 
-  test "home keeps the family's currency" do
+  test "reports keep the family's currency" do
     get portfolio_url(portfolio_currency: "EUR")
-    get root_url
+    get reports_url
 
     assert_response :success
     assert_no_match(/€/, css_select("main").text)

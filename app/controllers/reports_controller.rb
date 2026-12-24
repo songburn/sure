@@ -5,7 +5,7 @@ class ReportsController < ApplicationController
 
   # Bump when the body's markup changes, so a deploy never serves the old one.
   # The suffix is the fork's own count, so upstream's next number never meets our markup.
-  REPORT_BODY_CACHE_VERSION = "6-family-3"
+  REPORT_BODY_CACHE_VERSION = "6-family-4"
   # Every parameter the body is built from, as a background rebuild repeats
   # it and as part of the cache key: the period, the tag and entry filters,
   # the breakdown's sort and the trend chart's selection.
@@ -212,11 +212,15 @@ class ReportsController < ApplicationController
       @previous_income_totals = @income_statement.income_totals(period: @previous_period)
       @previous_expense_totals = @income_statement.expense_totals(period: @previous_period)
 
+      # Money back for purchases, taken off the spending in every figure below
+      @refunds = Reports::Refunds.new(@income_statement, tag_ids: filter_tags.map(&:id).presence)
+
       # Calculate summary metrics
       @summary_metrics = build_summary_metrics
 
       # Build trend data (last 6 months)
       @trends_data = build_trends_data(income_statement: @income_statement)
+      @months_data = build_months_data
 
       # Net worth metrics
       @net_worth_metrics = build_net_worth_metrics
@@ -228,7 +232,7 @@ class ReportsController < ApplicationController
       # Investment metrics
       @investment_metrics = build_investment_metrics
 
-      # Spending vs normal (preview): this period against the year before it
+      # Spending vs normal (preview): this period against the time before it
       @spending_comparison = build_spending_comparison
 
       # Flags for view rendering
@@ -363,6 +367,22 @@ class ReportsController < ApplicationController
     def build_reports_sections
       all_sections = [
         {
+          key: "daily_spending",
+          title: "reports.daily_spending.title",
+          partial: "reports/daily_spending",
+          locals: { spending: daily_spending },
+          visible: @has_accounts && daily_spending.present?,
+          collapsible: true
+        },
+        {
+          key: "cash_flow",
+          title: "pages.dashboard.cashflow_sankey.title",
+          partial: "reports/cash_flow",
+          locals: { flow: cash_flow, period: @period },
+          visible: @has_accounts && cash_flow.present?,
+          collapsible: true
+        },
+        {
           key: "net_worth",
           title: "reports.net_worth.title",
           partial: "reports/net_worth",
@@ -372,11 +392,11 @@ class ReportsController < ApplicationController
         },
         {
           key: "trends_insights",
-          title: "reports.trends.title",
-          partial: "reports/trends_insights",
+          title: "reports.compact.income_expenses",
+          partial: "reports/income_expenses",
           locals: trend_section_locals,
           # A single month has no trend: its one row repeats the summary.
-          visible: @has_accounts && (@trends_data.many? || category_selection.selected_values.any?),
+          visible: @has_accounts && (@months_data.many? || category_selection.selected_values.any?),
           collapsible: true
         },
         {
@@ -393,6 +413,7 @@ class ReportsController < ApplicationController
           partial: "reports/categories",
           locals: {
             overview: Reports::CategoryOverview.new(groups: @transactions, comparison: @spending_comparison),
+            show_normal: daily_spending&.normal.nil?,
             transactions: @transactions,
             period_type: @period_type,
             start_date: @start_date,
@@ -415,12 +436,38 @@ class ReportsController < ApplicationController
         all_sections.find { |s| s[:key] == key }
       end.compact
 
-      # Add any new sections that aren't in the saved order (future-proofing)
-      all_sections.each do |section|
-        ordered_sections << section unless ordered_sections.include?(section)
+      # A section the saved order doesn't know yet goes after the one it follows
+      # by default, not to the bottom of the page.
+      default_order = User::SECTION_DEFAULT_ORDERS["reports"]
+      (all_sections - ordered_sections).sort_by { |section| default_order.index(section[:key]) || default_order.size }.each do |section|
+        before = default_order.take_while { |key| key != section[:key] }
+        index = ordered_sections.rindex { |placed| before.include?(placed[:key]) }
+        ordered_sections.insert(index ? index + 1 : 0, section)
       end
 
       ordered_sections
+    end
+
+    # Only for a whole month, and not for a trip: its days have no usual course.
+    def daily_spending
+      return unless @period_type == :monthly && filter_tags.empty? && @start_date.day == 1 && @end_date == @start_date.end_of_month
+
+      @daily_spending ||= Reports::DailySpending.new(
+        @income_statement, month: @start_date, refunds: @refunds, history_start: spending_history_start
+      )
+      @daily_spending if @daily_spending.any?
+    end
+
+    # Not for a trip: income has no trip's tag.
+    def cash_flow
+      return if filter_tags.any?
+
+      @cash_flow ||= Reports::CashFlow.new(@income_statement, period: @period, refunds: @refunds)
+      @cash_flow if @cash_flow.any?
+    end
+
+    def spending_history_start
+      @spending_history_start ||= IncomeStatement::SpendingComparison.history_start(@income_statement)
     end
 
     def validate_and_fix_date_range(show_flash: false)
@@ -526,6 +573,11 @@ class ReportsController < ApplicationController
         previous_income = ensure_money(@previous_income_totals.total)
         previous_expenses = ensure_money(@previous_expense_totals.total)
       end
+      refunded, previously_refunded = [ @period, @previous_period ].map { |period| ensure_money(@refunds.total(period)) }
+      current_income -= refunded
+      current_expenses -= refunded
+      previous_income -= previously_refunded
+      previous_expenses -= previously_refunded
       net_savings = current_income - current_expenses
 
       # Calculate percentage changes. All time has no period before it to compare with.
@@ -572,17 +624,30 @@ class ReportsController < ApplicationController
       IncomeStatement::SpendingComparison.new(
         @income_statement,
         period: @period,
-        history_start: IncomeStatement::SpendingComparison.history_start(@income_statement)
+        history_start: spending_history_start,
+        # Half a year, as in the daily chart; a longer period takes the year before it.
+        baseline_length: @start_date + 6.months > @end_date ? 6.months : 1.year
       )
     end
 
-    def build_trends_data(income_statement:)
+    # The months of the "income and spending" section: the period's own, and for a
+    # single month the half year it ends, from the first month with anything in it.
+    def build_months_data
+      return @trends_data unless @period_type == :monthly && @trends_data.one?
+
+      months = build_trends_data(income_statement: @income_statement, start_date: @start_date.beginning_of_month - 5.months)
+      earlier = months[0...-1].drop_while { |month| month[:income].zero? && month[:expenses].zero? }
+      [ *earlier, months.last ]
+    end
+
+    def build_trends_data(income_statement:, start_date: @start_date)
       # Month-by-month data based on the current period filter, fetched with a
       # single month-grouped totals query instead of two queries per month.
       trends = []
 
-      current_month = @start_date.beginning_of_month
+      current_month = start_date.beginning_of_month
       end_of_period = @end_date.end_of_month
+      refunded = @refunds.by_month(Period.custom(start_date: current_month, end_date: @end_date))
 
       monthly_totals = if filter_tags.empty?
         income_statement.monthly_income_expense_totals(
@@ -602,6 +667,8 @@ class ReportsController < ApplicationController
           income = totals[:income]
           expenses = totals[:expense]
         end
+        income -= refunded.fetch(current_month, 0)
+        expenses -= refunded.fetch(current_month, 0)
 
         trends << {
           month: I18n.l(current_month, format: :short_month_year),
@@ -758,6 +825,9 @@ class ReportsController < ApplicationController
         converted_amount = convert.call(entry)
         next if converted_amount.nil?
 
+        # Money back for a purchase lowers the spending of its category
+        type, converted_amount = "expense", -converted_amount if type == "income" && @refunds.of?(category)
+
         if category.nil?
           # Uncategorized or Other Investments (for trades)
           if is_trade
@@ -837,7 +907,8 @@ class ReportsController < ApplicationController
 
       Reports::CategoryTrend.new(
         @income_statement,
-        period: @period,
+        # The months of the table above it
+        period: Period.custom(start_date: [ @start_date, @months_data.first[:calendar_month] ].min, end_date: @end_date),
         selection: category_selection,
         granularity: trend_granularity,
         tag_ids: filter_tags.map(&:id)
@@ -848,7 +919,8 @@ class ReportsController < ApplicationController
     # everyone costs a query and objects that the view never renders.
     def trend_section_locals
       locals = {
-        trends_data: @trends_data,
+        bars: Reports::IncomeExpenseBars.new(@months_data, yearly: long_period?),
+        trends_data: @months_data,
         period_type: @period_type,
         start_date: @start_date,
         end_date: @end_date,
@@ -1194,6 +1266,7 @@ class ReportsController < ApplicationController
       breakdown = {}
       family_currency = Current.family.currency
       convert = report_amount_converter(family_currency)
+      refunds = Reports::Refunds.new(Current.family.income_statement(user: Current.user))
 
       # Process transactions
       transactions.each do |transaction|
@@ -1207,6 +1280,9 @@ class ReportsController < ApplicationController
         # Convert to family currency, leaving out what has no rate
         converted_amount = convert.call(entry)
         next if converted_amount.nil?
+
+        # Money back for a purchase lowers the spending of its category, as on the page
+        type, converted_amount = "expense", -converted_amount if type == "income" && refunds.of?(transaction.category)
 
         key = [ category_name, type ]
         breakdown[key] ||= { category: category_name, type: type, months: {}, total: 0 }

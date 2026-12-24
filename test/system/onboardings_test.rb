@@ -275,6 +275,6 @@ class OnboardingsTest < ApplicationSystemTestCase
       end
 
       # Wait for successful login
-      assert_current_path root_path
+      assert_current_path transactions_path
     end
 end

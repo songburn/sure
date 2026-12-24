@@ -37,7 +37,7 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not_includes response.body, I18n.t("accounts.reconciliation_indicator.needs_attention")
 
-    get root_url
+    get transactions_url
 
     assert_response :success
     assert_not_includes response.body, I18n.t("accounts.reconciliation_indicator.needs_attention")
@@ -46,7 +46,7 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
   # Opening the account groups makes the list scroll; reserving the scrollbar's
   # space keeps the sidebar from shifting sideways when it appears.
   test "the sidebar keeps room for its scrollbar" do
-    get root_url
+    get transactions_url
 
     assert_select "#sidebar-scroll[class*='[scrollbar-gutter:stable]']"
   end

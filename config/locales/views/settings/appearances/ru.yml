@@ -3,8 +3,8 @@ ru:
   settings:
     appearances:
       show:
-        dashboard_subtitle: Настройте отображение панели
-        dashboard_title: Панель
+        dashboard_subtitle: Порядок и группы в боковой панели
+        dashboard_title: Счета
         dashboard_two_column_description: Отображение виджетов панели в две колонки
           на больших экранах. Если выключено, виджеты располагаются в одну колонку.
         dashboard_two_column_title: Двухколоночный макет
@@ -28,4 +28,4 @@ ru:
         transactions_subtitle: Настройте отображение операций
         transactions_title: Операции
         dashboard_account_groups_title: Развёрнуты по умолчанию
-        dashboard_account_groups_description: Эти разделы счетов будут изначально развёрнуты на панели и в боковой панели счетов. Вы по-прежнему можете свернуть их вручную в любой момент.
+        dashboard_account_groups_description: Эти разделы будут изначально развёрнуты в боковой панели. Их по-прежнему можно свернуть вручную.

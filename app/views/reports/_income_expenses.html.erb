@@ -1,0 +1,36 @@
+<%# locals: (bars:, trends_data:, **trend_locals) %>
+<%# Income and spending by month: the same figures as bars or as a table. %>
+<div data-controller="report-view" data-report-view-key-value="reports:income_expenses:view">
+  <div class="flex items-center justify-between gap-3 mb-4">
+    <div class="flex items-center gap-4 text-xs text-secondary">
+      <span class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-success"></span>
+        <%= t("reports.trends.income") %>
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-subdued"></span>
+        <%= t("reports.trends.expenses") %>
+      </span>
+    </div>
+    <%= render DS::SegmentedControl.new(aria_label: t("reports.compact.view_aria")) do |control| %>
+      <% %w[chart table].each_with_index do |view, index| %>
+        <% control.with_segment(t("reports.compact.views.#{view}"), active: index.zero?, data: { report_view_target: "button", view: view, action: "report-view#choose" }) %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div data-report-view-target="panel" data-view="chart">
+    <div class="w-full h-52 privacy-sensitive privacy-open"
+         data-controller="bar-chart"
+         data-bar-chart-data-value="<%= bars.to_json %>"
+         data-bar-chart-currency-value="<%= Current.family.currency %>"
+         data-bar-chart-locale-value="<%= I18n.locale %>"
+         data-bar-chart-income-label-value="<%= t("reports.trends.income") %>"
+         data-bar-chart-expense-label-value="<%= t("reports.trends.expenses") %>"></div>
+  </div>
+
+  <div data-report-view-target="panel" data-view="table" class="@container space-y-8" hidden>
+    <%= render "reports/months_table", trends_data: trends_data %>
+    <%= render "reports/trends_insights", **trend_locals if trend_locals[:category_trend] %>
+  </div>
+</div>

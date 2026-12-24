@@ -1,0 +1,22 @@
+<%# locals: (flow:, period:) %>
+<%# Where the money came from and where it went. `flow` is a Reports::CashFlow. %>
+<div id="cashflow-sankey-chart"
+     class="w-full h-96 privacy-sensitive privacy-open flex flex-col gap-2"
+     data-testid="report-cash-flow"
+     data-controller="sankey-chart"
+     data-sankey-chart-data-value="<%= flow.chart.to_json %>"
+     data-sankey-chart-currency-value="<%= Current.family.currency %>"
+     data-sankey-chart-locale-value="<%= I18n.locale %>"
+     data-sankey-chart-start-date-value="<%= period.start_date.iso8601 %>"
+     data-sankey-chart-end-date-value="<%= period.end_date.iso8601 %>">
+  <%= render DS::Button.new(
+        variant: :icon,
+        icon: "arrow-left",
+        type: "button",
+        title: t("pages.dashboard.cashflow_sankey.zoom_out"),
+        aria: { label: t("pages.dashboard.cashflow_sankey.zoom_out") },
+        hidden: true,
+        data: { sankey_chart_target: "zoomOutButton", action: "sankey-chart#zoomOut" }
+      ) %>
+  <div data-sankey-chart-target="chart" class="min-h-0 flex-1"></div>
+</div>

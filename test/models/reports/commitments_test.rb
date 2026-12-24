@@ -39,6 +39,16 @@ class Reports::CommitmentsTest < ActiveSupport::TestCase
     assert_in_delta 25, commitments.trips_share, 0.01
   end
 
+  test "money back lowers the spending the trips are compared with" do
+    clothes = @family.categories.create!(name: "Coats")
+    trip = @family.trips.create!(name: "Italy", starts_on: "2020-05-10", ends_on: "2020-05-13")
+    create_transaction(account: @account, amount: 100, date: "2020-05-11", tags: [ trip.tag ])
+    create_transaction(account: @account, amount: 500, date: "2020-05-20", category: clothes)
+    create_transaction(account: @account, amount: -200, date: "2020-05-21", category: clothes)
+
+    assert_in_delta 25, commitments.trips_share, 0.01
+  end
+
   test "without trips their total is zero, not everything" do
     create_transaction(account: @account, amount: 300, date: "2020-05-20")
 

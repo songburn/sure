@@ -77,9 +77,9 @@ class ImpersonationSessionsControllerTest < ActionDispatch::IntegrationTest
 
     impersonated.update_column(:active, false)
 
-    # The admin's own session is still valid — they should land on root, not
+    # The admin's own session is still valid — they should stay in the app, not
     # get logged out — but the impersonation link itself must be gone.
-    get root_path
+    get transactions_path
     assert_response :success
     assert_nil super_admin_session.reload.active_impersonator_session
     assert Session.exists?(id: super_admin_session.id), "the admin's own session must survive"

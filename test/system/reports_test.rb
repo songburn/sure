@@ -47,12 +47,15 @@ class ReportsTest < ApplicationSystemTestCase
   end
 
   test "the arrow keys scroll a focused trends or net worth table instead of changing the period" do
+    # Wide enough for the whole table of months beside both side panels.
+    page.current_window.resize_to(1900, 1400)
     # Several months, so the trends section is there; the listener that records the hotkeys goes in again.
     visit reports_path(period_type: :last_6_months)
     find("a[aria-keyshortcuts='ArrowLeft']").hover
     assert_selector "[role='tooltip']", text: "Previous period (←)"
     record_clicked_hotkeys
 
+    click_button I18n.t("reports.compact.views.table")
     %w[trends_insights net_worth].each do |key|
       find("section[data-section-key='#{key}'] [role='region']", match: :first).send_keys(:arrow_left)
     end

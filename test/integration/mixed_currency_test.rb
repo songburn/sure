@@ -79,7 +79,7 @@ class MixedCurrencyTest < ActionDispatch::IntegrationTest
     # The trade page is left out: its unrealized gain still subtracts a cost
     # basis in the trade's currency from a price in the security's. That
     # call site is fixed in a separate change.
-    paths = %w[/ /accounts /transactions /reports /reports?period_type=quarterly /plan /goals /bills /recurring_transactions]
+    paths = %w[/accounts /transactions /reports /reports?period_type=quarterly /plan /goals /bills /recurring_transactions]
     paths << budget_path(Budget.date_to_param(Date.current))
     paths += @family.accounts.map { |account| account_path(account) }
     paths += Holding.where(account: @family.accounts).map { |holding| holding_path(holding) }

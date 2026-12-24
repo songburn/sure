@@ -38,7 +38,7 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     nonces = 2.times.map do
       reset!
       sign_in users(:family_admin)
-      get root_path
+      get transactions_path
 
       nonce = response.headers["Content-Security-Policy"][/'nonce-([0-9a-f]+)'/, 1]
       sidebar_script = css_select("script").find { |script| script.text.include?("__sidebarExpandAllBound") }
@@ -76,14 +76,14 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     Rails.env.stubs(:production?).returns(true)
 
     with_self_hosting do
-      get root_path
+      get transactions_path
       [ "script-src", "connect-src" ].each do |directive|
         assert_includes csp_directive(directive), "https://us.i.posthog.com"
         assert_includes csp_directive(directive), "https://us-assets.i.posthog.com"
       end
 
       config.stubs(:feedback_enabled).returns(false)
-      get root_path
+      get transactions_path
       assert_not_includes response.headers["Content-Security-Policy"], "posthog.com"
     end
   end

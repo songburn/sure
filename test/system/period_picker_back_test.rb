@@ -32,6 +32,7 @@ class PeriodPickerBackTest < ApplicationSystemTestCase
   end
 
   test "Back from a page opened after a pick shows the pick, then the previous period" do
+    visit account_path(accounts(:depository))
     pick_period "90D"
     click_link "Transactions"
     assert_selector "main h1", text: "Transactions"
@@ -41,13 +42,14 @@ class PeriodPickerBackTest < ApplicationSystemTestCase
 
     page.go_back
     assert_selector "#{period_button("30D")}[aria-expanded='false']"
-    assert_current_path root_path
+    assert_current_path account_path(accounts(:depository))
   end
 
   test "Back after leaving before a pick loads stays on the page left for" do
+    visit account_path(accounts(:depository))
     execute_script(<<~JS)
       document.addEventListener("turbo:before-fetch-request", function hold(event) {
-        if (event.target.id !== "dashboard_sections") return;
+        if (event.target.id !== "#{ActionView::RecordIdentifier.dom_id(accounts(:depository), :container)}") return;
         document.removeEventListener("turbo:before-fetch-request", hold);
         event.preventDefault();
         window.releasePick = event.detail.resume;

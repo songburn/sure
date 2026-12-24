@@ -21,6 +21,9 @@ export default class extends Controller {
     nodeWidth: { type: Number, default: 15 },
     nodePadding: { type: Number, default: 20 },
     currencySymbol: { type: String, default: "$" },
+    // With a currency code the amounts are whole and written the way of the locale.
+    currency: String,
+    locale: String,
     startDate: String,
     endDate: String,
   };
@@ -714,6 +717,15 @@ export default class extends Controller {
   }
 
   #formatCurrency(value) {
+    if (this.currencyValue) {
+      return new Intl.NumberFormat(this.localeValue || undefined, {
+        style: "currency",
+        currency: this.currencyValue,
+        currencyDisplay: "narrowSymbol",
+        maximumFractionDigits: 0,
+      }).format(value);
+    }
+
     const formatted = Number.parseFloat(value).toLocaleString(undefined, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,

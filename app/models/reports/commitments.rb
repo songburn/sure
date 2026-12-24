@@ -31,10 +31,10 @@ class Reports::Commitments
     end
   end
 
-  # Percent of all spending in the period.
+  # Percent of all spending in the period, net of refunds as in the summary.
   def trips_share
-    spent = @income_statement.totals_for(@period).expense_money
-    spent.zero? ? 0 : trips_total.amount.to_f / spent.amount * 100
+    spent = @income_statement.totals_for(@period).expense_money.amount - Reports::Refunds.new(@income_statement).total(@period)
+    spent.positive? ? trips_total.amount.to_f / spent * 100 : 0
   end
 
   private
