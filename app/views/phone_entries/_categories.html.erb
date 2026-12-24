@@ -1,4 +1,4 @@
-<%# locals: (form:, nature:) %>
+<%# locals: (form:, nature:, categories:, deferred: false) %>
 <%# All categories, a screen of its own over the form: the list, and the search under the thumb. The
     picker is the usual DS::CategorySelect with its menu always open and spread over the screen, so
     it still searches, nests and creates categories; its own button stays hidden. Back is the button
@@ -27,9 +27,12 @@
         class: "mt-3 mb-1 in-data-keyboard:mt-1 in-data-keyboard:mb-0",
         data: { action: "phone-entry#hideAllCategories" }
       ) %>
+  <% if deferred %>
+    <p class="px-4 py-2 text-sm text-secondary" role="status" data-phone-entry-target="loading"><%= t("phone_entries.loading_categories") %></p>
+  <% end %>
   <%= render DS::CategorySelect.new(
         form: form,
-        categories: @categories,
+        categories: categories,
         selected_id: form.object.category_id,
         blank_label: t("transactions.form.category_prompt"),
         locked: Current.family.categories_locked?,

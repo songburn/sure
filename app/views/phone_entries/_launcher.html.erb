@@ -1,14 +1,19 @@
-<%# locals: (entry:) %>
+<%# locals: (entry:, deferred: false) %>
 <%# The «+» over the list, with the form ready beside it. The link still works without JavaScript.
     The box is as high as the button, which would otherwise cover the end of the list. It gives way to the bar of selected operations. %>
-<%= tag.div class: "h-18", data: { controller: "phone-entry-launcher", **pending_entries_data(entry) } do %>
+<%= tag.div class: "h-18", data: {
+      controller: "phone-entry-launcher",
+      phone_entry_launcher_rest_url_value: (new_transaction_path if deferred),
+      phone_entry_launcher_version_value: (phone_entry_rest_version if deferred),
+      **pending_entries_data(entry)
+    }.compact do %>
   <%= render "shared/floating_add",
         href: new_transaction_path,
         label: t("transactions.new.new_transaction"),
         class_name: "[body:has([data-bulk-select-target=selectionBar]:not(.hidden))_&]:hidden",
         data: { action: "phone-entry-launcher#open", testid: "phone-entry" } %>
   <template data-phone-entry-launcher-target="template">
-    <%= render "phone_entries/dialog", entry: entry %>
+    <%= render "phone_entries/dialog", entry: entry, deferred: deferred %>
   </template>
   <%= render "phone_entries/pending" %>
 <% end %>

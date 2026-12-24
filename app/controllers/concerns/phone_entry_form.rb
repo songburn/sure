@@ -1,6 +1,8 @@
 # A new operation entered on a phone has a form of its own (`phone_entries/`): the amount first, then
 # a tap on a category; everything else, the name too, may be left out. The page of operations carries
 # that form ready, because a phone shows the keyboard only for a field focused during the tap itself.
+# What the form can open without, all the categories and «More», comes after the page: it is most of
+# the form and seldom changes (utils/phone_entry_rest.js).
 module PhoneEntryForm
   extend ActiveSupport::Concern
 
@@ -39,6 +41,13 @@ module PhoneEntryForm
         currency: Trip.for(Current.user)&.currency || Current.family.currency,
         entryable: Transaction.new
       )
-      set_new_transaction_form_options
+      # Without an account of its own «More» stands open, so there is nothing to put off.
+      @phone_entry_deferred = Current.user.default_account_for_transactions.present?
+
+      if @phone_entry_deferred
+        @account_currencies = accessible_accounts.pluck(:id, :currency).to_h
+      else
+        set_new_transaction_form_options
+      end
     end
 end

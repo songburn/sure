@@ -1,9 +1,11 @@
-<%# locals: (entry:) %>
+<%# locals: (entry:, deferred: false) %>
 <%# A new operation on a phone, see PhoneEntryForm. Fills the screen above the keyboard; the button
     stays at the bottom of it and the fields scroll between. While the keyboard is open, the tiles of
-    categories take the height that is left, up to a square, and «More» waits for it to close. %>
+    categories take the height that is left, up to a square, and «More» waits for it to close.
+    Deferred, it knows only the categories of its tiles and the account; the rest is put in later. %>
 <% nature = params.dig(:entry, :nature) || params[:nature] || "outflow" %>
 <% fresh = entry.date.nil? %>
+<% tiles = phone_entry_tiles %>
 <%= render DS::Dialog.new(
       variant: :drawer,
       frame: :modal,
@@ -13,6 +15,7 @@
         phone_entry_fresh_value: fresh,
         phone_entry_names_url_value: phone_entry_names_path,
         phone_entry_locale_value: I18n.locale,
+        phone_entry_deferred: deferred || nil,
         turbo_temporary: true
       }
     ) do |dialog| %>
@@ -73,9 +76,7 @@
 
       <%= f.fields_for :entryable do |ef| %>
         <section class="flex flex-col gap-3 in-data-keyboard:contents">
-          <% tiles = Category::Frequent.new(Current.user) %>
-          <% %w[outflow inflow].each do |side| %>
-            <% frequent = tiles.for(side) %>
+          <% tiles.each do |side, frequent| %>
             <%# The highest is a row or two of squares: a quarter of the width less the margins and gaps. %>
             <div class="<%= class_names("grid grid-cols-4 gap-1 grow in-data-keyboard:auto-rows-fr", frequent.size > 3 ? "max-h-[calc(50vw-18px)]" : "max-h-[calc(25vw-11px)]", "hidden" => side != nature) %>" data-phone-entry-target="tiles" data-nature="<%= side %>">
               <% frequent.each do |category| %>
@@ -89,7 +90,7 @@
                     data: { action: "phone-entry#showAllCategories" } %>
             </div>
           <% end %>
-          <%= render "phone_entries/categories", form: ef, nature: nature %>
+          <%= render "phone_entries/categories", form: ef, nature: nature, categories: deferred ? phone_entry_tile_categories(tiles) : @categories, deferred: deferred %>
         </section>
       <% end %>
 
@@ -127,26 +128,31 @@
 
       <%= render "phone_entries/exchange_rate", form: f %>
 
-      <% account_id = entry.account_id || Current.user.default_account_for_transactions&.id || (@manual_accounts.first.id if @manual_accounts.one?) %>
+      <% account_id = entry.account_id || Current.user.default_account_for_transactions&.id || (@manual_accounts.first.id if @manual_accounts&.one?) %>
       <div class="in-data-keyboard:not-has-[>details[open]]:hidden">
         <%= render DS::Disclosure.new(title: t("phone_entries.more"), open: account_id.nil?) do %>
-          <div class="space-y-2">
-            <%= f.collection_select :account_id, @manual_accounts, :id, :name,
-                  { prompt: t("transactions.form.account_prompt"), label: t("transactions.form.account"), selected: account_id, variant: :logo, searchable: true },
-                  required: true, class: "form-field__input text-ellipsis",
-                  data: { transaction_form_target: "account", action: "change->transaction-form#checkCurrencyDifference" } %>
-            <%= f.fields_for :entryable do |ef| %>
-              <%= render DS::MerchantSelect.new(
-                    form: ef,
-                    method: :merchant_id,
-                    merchants: @merchants,
-                    selected_id: ef.object.merchant_id,
-                    include_blank: t("transactions.form.none"),
-                    label: t("transactions.form.merchant_label")
-                  ) %>
-              <%= render DS::TagSelect.new(form: ef, tags: @tags, selected_ids: ef.object.tag_ids) %>
+          <div class="space-y-2" data-phone-entry-target="more">
+            <% if deferred %>
+              <%= f.hidden_field :account_id, value: account_id, id: nil, data: { transaction_form_target: "account" } %>
+              <p class="py-2 text-sm text-secondary"><%= t("phone_entries.loading") %></p>
+            <% else %>
+              <%= f.collection_select :account_id, @manual_accounts, :id, :name,
+                    { prompt: t("transactions.form.account_prompt"), label: t("transactions.form.account"), selected: account_id, variant: :logo, searchable: true },
+                    required: true, class: "form-field__input text-ellipsis",
+                    data: { transaction_form_target: "account", action: "change->transaction-form#checkCurrencyDifference" } %>
+              <%= f.fields_for :entryable do |ef| %>
+                <%= render DS::MerchantSelect.new(
+                      form: ef,
+                      method: :merchant_id,
+                      merchants: @merchants,
+                      selected_id: ef.object.merchant_id,
+                      include_blank: t("transactions.form.none"),
+                      label: t("transactions.form.merchant_label")
+                    ) %>
+                <%= render DS::TagSelect.new(form: ef, tags: @tags, selected_ids: ef.object.tag_ids) %>
+              <% end %>
+              <%= f.text_area :notes, label: t("transactions.form.note_label"), placeholder: t("transactions.form.note_placeholder"), rows: 2 %>
             <% end %>
-            <%= f.text_area :notes, label: t("transactions.form.note_label"), placeholder: t("transactions.form.note_placeholder"), rows: 2 %>
           </div>
         <% end %>
       </div>

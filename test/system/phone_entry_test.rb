@@ -303,7 +303,110 @@ class PhoneEntryTest < ApplicationSystemTestCase
     within_form { assert_selector "summary", text: "MORE" }
   end
 
+  test "before the rest of the form arrives, the tiles and the amount are enough" do
+    withhold_the_rest
+    open_form
+    page.send_keys "12"
+    within_form do
+      click_on "All"
+      assert_text "Loading the other categories"
+      assert_selector "[role='option']", text: "Cafe"
+      assert_no_selector "[role='option']", text: "Rare"
+      click_on "Back"
+      click_on "Cafe"
+    end
+    save
+
+    assert_equal [ 12, @cafe, @account ], [ newest.amount, newest.transaction.category, newest.account ]
+  end
+
+  test "the rest of the form arrives into an open one and leaves the choice alone" do
+    withhold_the_rest
+    open_form
+    page.send_keys "100"
+    within_form do
+      click_on "Income"
+      click_on "Pay"
+      page.execute_script("window.giveTheRest()")
+      assert_no_selector "[data-phone-entry-target='loading']", visible: :all
+
+      assert_selector "button[aria-pressed='true']", text: "Pay"
+      click_on "All"
+      assert_selector "[role='option'][aria-selected='true']", text: "Pay", count: 1
+      assert_equal %w[Pay Rare], option_names & %w[Pay Rare]
+      click_on "Back"
+      find("summary", text: "MORE").click
+      fill_in "Note", with: "Bonus"
+    end
+    save
+
+    assert_equal [ -100, @pay, "Bonus" ], [ newest.amount, newest.transaction.category, newest.notes ]
+  end
+
+  test "a past name brings a category that is still on its way" do
+    @account.entries.create!(name: "Oddity", date: 1.year.ago, amount: 5, currency: "USD", entryable: Transaction.new(category: @rare))
+    withhold_the_rest
+    open_form
+    fill_in "phone_entry_name", with: "oddi"
+    within_form do
+      click_on "Oddity"
+      page.execute_script("window.giveTheRest()")
+      assert_selector "button[aria-pressed='true']", text: "Rare"
+    end
+  end
+
+  test "the rest of the form is asked for once, and again when a category is added" do
+    open_form
+    within_form { find("summary", text: "MORE").click }
+    assert_field "Note"
+    close_form
+
+    asked = 0
+    count = ->(event) { asked += 1 if event.payload.values_at(:controller, :action) == %w[TransactionsController new] }
+    ActiveSupport::Notifications.subscribed(count, "process_action.action_controller") do
+      visit_by_turbo reports_path
+      visit_by_turbo transactions_path
+      open_form
+      within_form { click_on "All" }
+      assert_selector "[role='option']", text: "Rare"
+      assert_equal 0, asked
+      close_form
+
+      @user.family.categories.create!(name: "Fresh", color: "#0891b2", lucide_icon: "shapes")
+      visit_by_turbo reports_path
+      visit_by_turbo transactions_path
+      open_form
+      within_form { click_on "All" }
+      assert_selector "[role='option']", text: "Fresh"
+      assert_equal 1, asked
+    end
+  end
+
   private
+    # A page whose request for the rest of the form is answered only by giveTheRest().
+    def withhold_the_rest
+      cdp "Page.enable"
+      script = cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
+        const ask = window.fetch;
+        const permitted = new Promise((resolve) => { window.giveTheRest = resolve; });
+        window.fetch = async (...request) => {
+          if (request[0] === "/transactions/new") await permitted;
+          return ask(...request);
+        };
+      JS
+      visit transactions_path
+    ensure
+      cdp "Page.removeScriptToEvaluateOnNewDocument", identifier: script["identifier"] if script
+    end
+
+    def close_form = page.execute_script("document.querySelector('dialog[open]').close()")
+
+    def visit_by_turbo(path)
+      page.execute_script("Turbo.visit(arguments[0])", path)
+      assert_current_path path, ignore_query: true
+      assert_no_selector "html[aria-busy]"
+    end
+
     def option_names = all("[data-category-select-target='option']").map { |option| option["data-category-name"] }
 
     def tile_proportion

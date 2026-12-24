@@ -9,7 +9,19 @@ const TILES_IN_ROW = 4;
 // The form of a new operation on a phone; sits on its <dialog>. The category
 // select on the screen of all categories holds the choice, the tiles press its options.
 export default class extends Controller {
-  static targets = ["allCategories", "amount", "date", "day", "name", "names", "nature", "otherDay", "spareTile", "tile", "tiles"];
+  static targets = [
+    "allCategories",
+    "amount",
+    "date",
+    "day",
+    "name",
+    "names",
+    "nature",
+    "otherDay",
+    "spareTile",
+    "tile",
+    "tiles",
+  ];
   static values = { fresh: Boolean, locale: String, namesUrl: String };
 
   connect() {
@@ -22,6 +34,7 @@ export default class extends Controller {
     this.viewport?.addEventListener("resize", this.#fit);
     this.viewport?.addEventListener("scroll", this.#fit);
     this.#fit();
+    this.element.addEventListener("phone-entry:filled", this.#filled);
 
     // The ready form can be opened more than once, each time for a new operation.
     if (this.freshValue) requestAnimationFrame(() => this.dispatch("opened"));
@@ -30,12 +43,16 @@ export default class extends Controller {
   disconnect() {
     this.viewport?.removeEventListener("resize", this.#fit);
     this.viewport?.removeEventListener("scroll", this.#fit);
+    this.element.removeEventListener("phone-entry:filled", this.#filled);
     clearTimeout(this.namesTimer);
   }
 
   showNature() {
     for (const tiles of this.tilesTargets) {
-      tiles.classList.toggle("hidden", tiles.dataset.nature !== this.natureTarget.value);
+      tiles.classList.toggle(
+        "hidden",
+        tiles.dataset.nature !== this.natureTarget.value,
+      );
     }
     this.showCategory();
   }
@@ -49,12 +66,18 @@ export default class extends Controller {
   showCategory() {
     const id = this.#categoryId;
     for (const tile of this.tileTargets) {
-      tile.setAttribute("aria-pressed", id !== "" && tile.dataset.categoryId === id);
+      tile.setAttribute(
+        "aria-pressed",
+        id !== "" && tile.dataset.categoryId === id,
+      );
     }
 
     for (const spare of this.spareTileTargets) {
-      const frequent = this.tileTargets.filter((tile) => tile.parentElement === spare.parentElement);
-      const needed = id !== "" && !frequent.some((tile) => tile.dataset.categoryId === id);
+      const frequent = this.tileTargets.filter(
+        (tile) => tile.parentElement === spare.parentElement,
+      );
+      const needed =
+        id !== "" && !frequent.some((tile) => tile.dataset.categoryId === id);
       const rowIsFull = (frequent.length + 1) % TILES_IN_ROW === 0;
 
       spare.classList.toggle("hidden", !needed);
@@ -73,7 +96,9 @@ export default class extends Controller {
 
   showAllCategories() {
     const screen = this.allCategoriesTarget;
-    const search = screen.querySelector('[data-category-select-target="search"]');
+    const search = screen.querySelector(
+      '[data-category-select-target="search"]',
+    );
     search.value = "";
     search.dispatchEvent(new Event("input", { bubbles: true }));
 
@@ -85,7 +110,11 @@ export default class extends Controller {
     // By hand: scrollIntoView would also drag the form aside after the screen that is still sliding in.
     const list = screen.querySelector('[data-category-select-target="list"]');
     const option = this.#option(this.#categoryId);
-    if (option) list.scrollTop = option.offsetTop - list.offsetTop - (list.clientHeight - option.offsetHeight) / 2;
+    if (option)
+      list.scrollTop =
+        option.offsetTop -
+        list.offsetTop -
+        (list.clientHeight - option.offsetHeight) / 2;
   }
 
   hideAllCategories() {
@@ -106,7 +135,8 @@ export default class extends Controller {
     const { value } = this.dateTarget;
     let near = false;
     for (const day of this.dayTargets) {
-      const chosen = value === this.#daysAgo(Number(day.dataset.phoneEntryAgoParam));
+      const chosen =
+        value === this.#daysAgo(Number(day.dataset.phoneEntryAgoParam));
       day.setAttribute("aria-pressed", chosen);
       near ||= chosen;
     }
@@ -114,7 +144,10 @@ export default class extends Controller {
     const other = value !== "" && !near;
     this.otherDayTarget.setAttribute("aria-pressed", other);
     this.otherDayTarget.querySelector("span").textContent = other
-      ? new Date(`${value}T12:00`).toLocaleDateString(this.localeValue, { day: "numeric", month: "short" })
+      ? new Date(`${value}T12:00`).toLocaleDateString(this.localeValue, {
+          day: "numeric",
+          month: "short",
+        })
       : this.otherDayTarget.dataset.label;
   }
 
@@ -129,7 +162,11 @@ export default class extends Controller {
   pickName({ params: { name, category } }) {
     this.nameTarget.value = name;
     this.namesTarget.replaceChildren();
-    if (category && this.#categoryId === "") this.#chooseCategory(category);
+    if (!category || this.#categoryId !== "") return;
+
+    // Not among the few the form came with: chosen as soon as the others are there.
+    if (this.#option(category)) this.#chooseCategory(category);
+    else this.awaitedCategory = category;
   }
 
   // The keyboard's OK closes the keyboard; it does not save a half-filled form.
@@ -148,6 +185,27 @@ export default class extends Controller {
     event.stopPropagation();
     event.target.blur();
   }
+
+  // All the categories have arrived, in the order of spending and not searched through yet.
+  #filled = () => {
+    this.natureTarget.dispatchEvent(
+      new CustomEvent("transaction-type-tabs:changed", {
+        bubbles: true,
+        detail: { nature: this.natureTarget.value },
+      }),
+    );
+    this.allCategoriesTarget
+      .querySelector('[data-category-select-target="search"]')
+      .dispatchEvent(new Event("input", { bubbles: true }));
+
+    // A new option answers to a press only after Stimulus has noticed it.
+    setTimeout(() => {
+      if (this.awaitedCategory && this.#categoryId === "") {
+        this.#chooseCategory(this.awaitedCategory);
+      }
+      this.awaitedCategory = null;
+    });
+  };
 
   #chooseCategory(id) {
     this.#option(id)?.click();
@@ -172,15 +230,21 @@ export default class extends Controller {
 
     const { color } = getComputedStyle(source);
     const icon = source.cloneNode(true);
-    icon.setAttribute("class", circle.querySelector("svg").getAttribute("class"));
+    icon.setAttribute(
+      "class",
+      circle.querySelector("svg").getAttribute("class"),
+    );
     circle.replaceChildren(icon);
     circle.style.color = color;
-    circle.style.backgroundColor = circle.style.borderColor = `color-mix(in oklab, ${color} 10%, transparent)`;
+    circle.style.backgroundColor =
+      circle.style.borderColor = `color-mix(in oklab, ${color} 10%, transparent)`;
     tile.style.setProperty("--tw-ring-color", color);
   }
 
   get #categoryId() {
-    return this.allCategoriesTarget.querySelector('[data-category-select-target="hiddenInput"]').value;
+    return this.allCategoriesTarget.querySelector(
+      '[data-category-select-target="hiddenInput"]',
+    ).value;
   }
 
   #daysAgo(days) {
@@ -197,7 +261,10 @@ export default class extends Controller {
     const { height, offsetTop } = this.viewport;
     const keyboard = window.innerHeight - height > KEYBOARD_MIN_HEIGHT;
     this.element.toggleAttribute("data-keyboard", keyboard);
-    this.element.toggleAttribute("data-tight", keyboard && height < ROOMY_HEIGHT);
+    this.element.toggleAttribute(
+      "data-tight",
+      keyboard && height < ROOMY_HEIGHT,
+    );
     this.element.style.height = keyboard ? `${height}px` : "";
     this.element.style.marginBlock = keyboard ? `${offsetTop}px auto` : "";
   };

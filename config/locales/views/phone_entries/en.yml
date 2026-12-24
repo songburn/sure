@@ -2,6 +2,8 @@
 en:
   phone_entries:
     all_categories: All
+    loading: Loading…
+    loading_categories: Loading the other categories…
     more: More
     name: Name, optional
     other_day: Another day

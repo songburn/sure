@@ -38,7 +38,7 @@
           class: "hidden md:inline-flex"
         ) %>
 
-      <% unless @phone_entry %>
+      <% unless phone? %>
         <%= render DS::Link.new(
           icon: "plus",
           variant: "icon-inverse",
@@ -55,5 +55,5 @@
 
   <%= render "transactions/list", transactions: @transactions, projected_recurring: @projected_recurring, q: @q, pagy: @pagy %>
 
-  <%= render "phone_entries/launcher", entry: @phone_entry if @phone_entry %>
+  <%= render "phone_entries/launcher", entry: @phone_entry, deferred: @phone_entry_deferred if @phone_entry %>
 </div>
