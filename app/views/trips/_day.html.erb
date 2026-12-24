@@ -2,7 +2,7 @@
 <div class="bg-container-inset rounded-xl p-1">
   <div class="flex items-center justify-between px-4 py-2 text-xs font-medium text-secondary">
     <p class="uppercase"><%= l(date, format: :long) %></p>
-    <p class="tabular-nums privacy-sensitive <%= privacy_open_for(entries) %>"><%= totals_by_currency(collection: entries, money_method: :amount_money, negate: true) %></p>
+    <p class="tabular-nums privacy-sensitive <%= privacy_open_for(entries) %>"><%= totals_by_currency(collection: entries, money_method: :amount_money, negate: true, whole: true) %></p>
   </div>
   <div class="bg-container rounded-lg shadow-border-xs divide-y divide-subdued overflow-hidden">
     <%= yield %>

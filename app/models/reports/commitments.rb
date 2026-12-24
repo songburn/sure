@@ -25,15 +25,18 @@ class Reports::Commitments
   def trips_total
     @trips_total ||= if trip_tag_ids.any?
       totals = @income_statement.totals_for(@period, tag_ids: trip_tag_ids)
-      totals.expense_money - totals.income_money
+      totals.expense_money - totals.income_money +
+        @income_statement.outside_statistics(period: @period, tag_ids: trip_tag_ids).net_expense_money
     else
       Money.new(0, @family.currency)
     end
   end
 
-  # Percent of all spending in the period, net of refunds as in the summary.
+  # Percent of all spending in the period, net of refunds as in the summary. A trip costs what it
+  # costs, so what the user left out of the statistics counts on both sides.
   def trips_share
     spent = @income_statement.totals_for(@period).expense_money.amount - Reports::Refunds.new(@income_statement).total(@period)
+    spent += @income_statement.outside_statistics(period: @period).expense_money.amount
     spent.positive? ? trips_total.amount.to_f / spent * 100 : 0
   end
 

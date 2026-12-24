@@ -47,6 +47,16 @@ class TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", entry_path(entry), text: /Gelato/
   end
 
+  test "lists an operation left out of the statistics and counts it in its day" do
+    entry = create_transaction(account: @account, amount: 700, date: Date.current, name: "Flights", excluded: true)
+    @trip.add(entry.transaction)
+
+    get trip_url(@trip)
+
+    assert_select "a[href=?]", entry_path(entry), text: /Flights/
+    assert_select "p", text: "-$700.00"
+  end
+
   test "a trip that starts today or later opens at once" do
     post trips_url, params: { trip: { name: "Spain", starts_on: Date.tomorrow, ends_on: 5.days.from_now.to_date, traveler_id: "", currency: "" } }
 

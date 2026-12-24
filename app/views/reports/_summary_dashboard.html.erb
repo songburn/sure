@@ -1,4 +1,4 @@
-<%# locals: (metrics:, period_type: nil) %>
+<%# locals: (metrics:, start_date:, end_date:, filter_tags: [], period_type: nil) %>
 <%
   figures = [
     { label: t("reports.summary.total_income"), amount: metrics[:current_income], change: metrics[:income_change], change_hint: t("reports.summary.vs_previous") },
@@ -9,6 +9,9 @@
 <div class="space-y-4">
   <div class="bg-container rounded-xl shadow-border-xs p-4 @lg:p-6">
     <%= render "reports/figures", figures: figures, testid: "report-summary" %>
+    <% if metrics[:outside_statistics].any? %>
+      <%= render "reports/outside_statistics", outside: metrics[:outside_statistics], href: outside_statistics_path(start_date, end_date, tags: filter_tags) %>
+    <% end %>
   </div>
 
   <%# Budget performance, only for a month with a budget %>

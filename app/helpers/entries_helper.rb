@@ -23,6 +23,7 @@ module EntriesHelper
     result
   end
 
+  # totals: true sums each day up as the statistics do, :whole with what was left out of them.
   def entries_by_date(entries, totals: false, on_page: false)
     transfer_groups = entries.group_by do |entry|
       # Only check for transfer if it's a transaction

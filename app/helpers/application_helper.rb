@@ -203,9 +203,10 @@ module ApplicationHelper
   end
 
   # Format each native-currency total independently, preserving order and transfer exclusions.
-  def totals_by_currency(collection:, money_method:, separator: " | ", negate: false)
+  # What the user left out of the statistics is not in the sum, unless `whole`.
+  def totals_by_currency(collection:, money_method:, separator: " | ", negate: false, whole: false)
     collection.group_by(&:currency)
-              .transform_values { |item| calculate_total(item, money_method, negate) }
+              .transform_values { |item| calculate_total(item, money_method, negate, whole) }
               .map { |_currency, money| format_money(money) }
               .join(separator)
   end
@@ -344,13 +345,13 @@ module ApplicationHelper
     end
 
     # Exclude transfers while preserving the original group currency even when its total is zero.
-    def calculate_total(item, money_method, negate)
+    def calculate_total(item, money_method, negate, whole)
       # Filter out transfer-type transactions from entries
       # Only Entry objects have entryable transactions, Account objects don't
       items = item.reject do |i|
         i.is_a?(Entry) &&
         i.entryable.is_a?(Transaction) &&
-        i.entryable.transfer?
+        (i.entryable.transfer? || (i.excluded? && !whole))
       end
       # Keep the group's currency when every entry is excluded from the total.
       total = items.sum(Money.new(0, item.first.currency), &money_method)

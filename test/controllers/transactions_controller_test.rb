@@ -1239,6 +1239,22 @@ end
     assert_response :success
   end
 
+  test "day totals leave out what is outside the statistics, its own filter shows it whole" do
+    family = families(:empty)
+    sign_in users(:empty)
+    account = family.accounts.create! name: "Test", balance: 0, currency: "USD", accountable: Depository.new
+    create_transaction(account: account, amount: 40)
+    create_transaction(account: account, amount: 3000, name: "Car", excluded: true)
+
+    get transactions_url
+    assert_select "#entry-group-#{Date.current}-totals", text: "-$40.00"
+
+    get transactions_url(q: { statistics: [ "outside" ] })
+    assert_select "#entry-group-#{Date.current}-totals", text: "-$3,000.00"
+    assert_select "#total-transactions", text: /1/
+    assert_select "#total-expense", text: "-$3,000.00"
+  end
+
   test "shows inflow/outflow labels when filtering by transfers only" do
     family = families(:empty)
     sign_in users(:empty)

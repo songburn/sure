@@ -55,6 +55,16 @@ class Reports::CommitmentsTest < ActiveSupport::TestCase
     assert_predicate commitments.trips_total, :zero?
   end
 
+  test "a trip costs what it costs, in the statistics or not" do
+    trip = @family.trips.create!(name: "Italy", starts_on: "2020-05-10", ends_on: "2020-05-13")
+    create_transaction(account: @account, amount: 100, date: "2020-05-11", tags: [ trip.tag ])
+    create_transaction(account: @account, amount: 500, date: "2020-05-12", tags: [ trip.tag ], excluded: true)
+    create_transaction(account: @account, amount: 200, date: "2020-05-20")
+
+    assert_equal Money.new(600, "USD"), commitments.trips_total
+    assert_in_delta 75, commitments.trips_share, 0.01
+  end
+
   private
     def commitments = Reports::Commitments.new(@user, period: @period)
 

@@ -14,7 +14,7 @@ class MerchantsController < ApplicationController
     @accessible_account_ids = Current.user.accessible_accounts.pluck(:id)
     @search = merchant_search
     if @q[:types].blank? || @q[:types].include?("expense")
-      @expense_totals = merchant_search(types: [ "expense" ]).totals
+      @expense_totals = merchant_search(types: [ "expense" ]).totals(whole: true)
       @average_expense_money = @expense_totals.expense_money / @expense_totals.count if @expense_totals.count.positive?
     end
     @first_date, @last_date = @search.transactions_scope.pick(Arel.sql("MIN(entries.date)"), Arel.sql("MAX(entries.date)"))

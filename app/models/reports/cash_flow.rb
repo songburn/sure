@@ -3,6 +3,8 @@
 # left. The two sides add up to the summary above the report: income and spending of a category
 # are not set off against each other, except that a refund lowers the spending it belongs to.
 class Reports::CashFlow
+  OUTSIDE_COLOR = "var(--color-gray-500)".freeze
+
   # own: booked on the category itself; subcategories: { category => amount }.
   Group = Data.define(:category, :own, :subcategories) do
     def total = own + subcategories.values.sum
@@ -29,14 +31,19 @@ class Reports::CashFlow
       @nodes, @links = [], []
       income, spending = groups(incoming), groups(outgoing)
       invested = statement.invested_total(period: period).amount.to_d
+      outside = statement.outside_statistics(period: period)
+      outside_in, outside_out = outside.income_money.amount.to_d, outside.expense_money.amount.to_d
       total_in, total_out = income.sum(&:total), spending.sum(&:total)
-      all = [ total_in, total_out + invested ].max
-      left = total_in - total_out - invested
+      all = [ total_in + outside_in, total_out + invested + outside_out ].max
+      left = total_in + outside_in - total_out - invested - outside_out
 
       unless all.zero?
         center = add_node("cash_flow_node", label(:cash_flow), all, all, "var(--color-success)")
         income.each { |group| add_group(group, "income", total_in) { |node| [ node, center ] } }
         spending.each { |group| add_group(group, "expense", total_out) { |node| [ center, node ] } }
+        # Left out of the statistics by the user, so not in a category, but money all the same.
+        add_link(add_node("outside_in_node", label(:outside_statistics), outside_in, all, OUTSIDE_COLOR), center) if outside_in.positive?
+        add_link(center, add_node("outside_out_node", label(:outside_statistics), outside_out, all, OUTSIDE_COLOR)) if outside_out.positive?
         if invested.positive?
           add_link(center, add_node("invested_node", label(:invested), invested, all, IncomeStatement::Sankey::INVESTED_COLOR))
         end

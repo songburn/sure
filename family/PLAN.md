@@ -416,6 +416,18 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
 - Refunds: money that came to a category of spending lowers the spending of that category in every
   figure of Reports, the printed report and the CSV (`Reports::Refunds`, `Category::Sides` tells
   the categories apart). `IncomeStatement`, budgets and the assistant count as upstream does.
+- «Не учитывать в статистике» (owner, 2026-12-24) is for a big operation that spoils the picture of
+  usual spending. It works as investments do: apart, but not lost.
+  - Not counted: income, expenses, categories, the daily line, «normal», and the sums of a day and of
+    what the filters found in «Операции»;
+  - counted: savings, a branch of its own in «Денежный поток», the cost of a trip, balances. The page
+    of a merchant counts it too;
+  - a line under the summary, «Вне статистики», opens the list of such operations (a filter of
+    «Операции»). The months table says that its net counts them;
+  - the flag is upstream's `entries.excluded`, which the app also sets on rows another one replaces
+    (`Transaction.outside_statistics` tells them apart). Operations of investment and crypto accounts
+    are left out of the line for that reason;
+  - the CSV export, budgets and the assistant's income statement leave these operations out.
 - To do apart (owner): the header, together with the left panel, which he would rather not have. The
   accounts and «Новый счёт» live there until then.
 
@@ -583,8 +595,9 @@ Collected 2026-12-22; the owner wants the other features first.
     notes and uses the merchant only to clarify: Apple Pay puts the shop into the name.
   - Splitting and matching a transfer are gone from the window; the category menu in the list
     has both.
-  - «Исключить» is now «Не учитывать в отчётах». «Разовая» did nearly the same (Reports still list
-    it among the biggest expenses), so it shows only where it is already on.
+  - «Исключить» is now «Не учитывать в статистике», in the category menu too (see feature 8).
+    «Разовая» did nearly the same (Reports still list it among the biggest expenses), so it shows
+    only where it is already on.
   - The account, which cannot be changed there, shows only when there are several active ones.
 
 ## Open questions

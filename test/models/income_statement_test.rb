@@ -1370,7 +1370,42 @@ class IncomeStatementTest < ActiveSupport::TestCase
     end
   end
 
+  test "what the user left out of the statistics is counted apart" do
+    leave_out amount: 3000, category: @groceries_category
+    leave_out amount: -50, category: @income_category
+
+    statement = IncomeStatement.new(@family)
+    outside = statement.outside_statistics(period: Period.last_30_days)
+
+    assert_equal [ 3000, 50, 2950, 2 ], [ outside.expense_money.amount, outside.income_money.amount, outside.net_expense_money.amount, outside.count ]
+    assert_equal 900, statement.expense_totals(period: Period.last_30_days).total
+    assert_equal 1000, statement.income_totals(period: Period.last_30_days).total
+    assert_equal({ Date.current.beginning_of_month => outside }, statement.monthly_outside_statistics(period: Period.last_30_days))
+  end
+
+  test "rows the app itself put aside are not outside the statistics" do
+    create_transaction(account: @checking_account, amount: 70).split!([ { name: "One", amount: 30 }, { name: "Two", amount: 40 } ])
+    leave_out(amount: 80).entryable.update!(extra: { "plaid" => { "pending" => true } })
+    leave_out amount: 90, kind: "funds_movement"
+    leave_out amount: 100, date: Date.current + 1.day
+    brokerage = @family.accounts.create!(name: "Broker", currency: @family.currency, balance: 0, accountable: Investment.new)
+    leave_out amount: 110, account: brokerage
+
+    assert_not IncomeStatement.new(@family).outside_statistics(period: Period.custom(start_date: 1.month.ago.to_date, end_date: 1.month.from_now.to_date)).any?
+  end
+
+  test "a part of a split payment can be outside the statistics" do
+    parts = create_transaction(account: @checking_account, amount: 70).split!([ { name: "One", amount: 30 }, { name: "Two", amount: 40, excluded: true } ])
+
+    assert_equal 2, parts.size
+    assert_equal 40, IncomeStatement.new(@family).outside_statistics(period: Period.last_30_days).expense_money.amount
+  end
+
   private
+    def leave_out(**attributes)
+      create_transaction(account: @checking_account, **attributes).tap { |entry| entry.update!(excluded: true) }
+    end
+
     # Adds a 250 grocery expense whose pending flag is +flag+ and asserts every
     # figure is the one without it: totals (Transaction.excluding_pending), the
     # family median and average (FamilyStats) and the category median

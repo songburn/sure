@@ -12,10 +12,10 @@ class TripsController < ApplicationController
 
   def show
     @summary = Trip::Summary.new(@trip, user: Current.user)
+    operations = Current.family.transactions.with_any_tag([ @trip.tag_id ])
     @entries = Current.family.entries
-      .where(account_id: Current.family.accounts.accessible_by(Current.user).select(:id))
-      .joins("JOIN transactions ON transactions.id = entries.entryable_id AND entries.entryable_type = 'Transaction'")
-      .where(excluded: false, transactions: { id: Current.family.transactions.with_any_tag([ @trip.tag_id ]) })
+      .where(account_id: Current.family.accounts.accessible_by(Current.user).select(:id), entryable_type: "Transaction")
+      .where(entryable_id: operations.in_and_outside_statistics(Current.family).select(:id))
       .preload(:account, entryable: [ :category, :merchant ])
       .reverse_chronological
     @breadcrumbs = [ [ t("breadcrumbs.reports"), reports_path ], [ t("trips.index.title"), trips_path ], [ @trip.name, nil ] ]

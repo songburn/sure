@@ -64,6 +64,10 @@
       </div>
     </div>
     </div>
+
+    <% if trends_data.any? { |month| month[:outside_statistics] } %>
+      <p class="mt-2 px-3 text-xs text-secondary"><%= t("reports.outside_statistics.in_savings") %></p>
+    <% end %>
   <% else %>
     <div class="text-center py-8 text-subdued">
       <%= t("reports.trends.no_data") %>

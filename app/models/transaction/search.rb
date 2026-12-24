@@ -173,6 +173,7 @@ class Transaction::Search
   CURRENT_AUTO_CATEGORY_SQL = "de.value = to_jsonb(transactions.category_id::text) AND #{Transaction::UNSUPERSEDED_ENRICHMENT_SQL}".freeze
 
   ATTACHMENT_STATUSES = %w[with without].freeze
+  STATISTICS = %w[outside].freeze
 
   attribute :search, :string
   attribute :amount, :string
@@ -189,6 +190,7 @@ class Transaction::Search
   attribute :tags, array: true
   attribute :ai_status, array: true
   attribute :attachment_status, array: true
+  attribute :statistics, array: true
   attribute :active_accounts_only, :boolean, default: true
 
   attr_reader :family, :accessible_account_ids
@@ -218,6 +220,7 @@ class Transaction::Search
       query = self.class.apply_tag_filter(query, tags)
       query = apply_ai_status_filter(query, ai_status)
       query = apply_attachment_status_filter(query, attachment_status)
+      query = query.outside_statistics(family) if outside_statistics?
       query = EntrySearch.apply_search_filter(query, search)
       query = EntrySearch.apply_date_filters(query, start_date, end_date)
       query = EntrySearch.apply_amount_filter(query, amount, amount_operator)
@@ -227,16 +230,25 @@ class Transaction::Search
     end
   end
 
-  # Compute totals for the specific search, excluding tax-advantaged accounts
-  def totals
-    @totals ||= begin
+  # Whether only what the user left out of the statistics is wanted.
+  def outside_statistics?
+    Array(statistics).include?("outside")
+  end
+
+  # Compute totals for the specific search, excluding tax-advantaged accounts.
+  # Operations left out of the statistics are counted but not summed, unless
+  # they are what was searched for or the caller wants the money whole.
+  def totals(whole: outside_statistics?)
+    @totals ||= {}
+    @totals[whole] ||= begin
       # v3: bumped because the Uncategorized filter's exclusion set changed
       # (see #2592) -- without a version bump, a totals entry cached under
       # the old logic would keep being served (same cache_key_base) after
       # deploy, disagreeing with the (uncached) transactions_scope list
       # until entries_cache_version next changes for that family.
       # v4: Totals gained excluded_scheduled_count.
-      Rails.cache.fetch("transaction_search_totals/v4/#{ExchangeRate::CONVERSION_CACHE_VERSION}/#{cache_key_base}") do
+      # v5: operations left out of the statistics left the sums.
+      Rails.cache.fetch("transaction_search_totals/v5/#{whole ? "whole" : "statistics"}/#{ExchangeRate::CONVERSION_CACHE_VERSION}/#{cache_key_base}") do
         scope = transactions_scope
         excluded_scheduled_count = 0
 
@@ -267,14 +279,17 @@ class Transaction::Search
           on: "entries.date"
         )
 
+        # The count keeps them: the list shows them.
+        amount = whole ? "entries.amount" : "CASE WHEN entries.excluded THEN 0 ELSE entries.amount END"
+
         result = scope
                   .select(
                     ActiveRecord::Base.sanitize_sql_array([
-                      "COALESCE(SUM(CASE WHEN entries.amount >= 0 AND transactions.kind NOT IN (?) THEN ABS(entries.amount * #{rate}) ELSE 0 END), 0) as expense_total",
+                      "COALESCE(SUM(CASE WHEN entries.amount >= 0 AND transactions.kind NOT IN (?) THEN ABS((#{amount}) * #{rate}) ELSE 0 END), 0) as expense_total",
                       Transaction::TRANSFER_KINDS
                     ]),
                     ActiveRecord::Base.sanitize_sql_array([
-                      "COALESCE(SUM(CASE WHEN entries.amount < 0 AND transactions.kind NOT IN (?) THEN ABS(entries.amount * #{rate}) ELSE 0 END), 0) as income_total",
+                      "COALESCE(SUM(CASE WHEN entries.amount < 0 AND transactions.kind NOT IN (?) THEN ABS((#{amount}) * #{rate}) ELSE 0 END), 0) as income_total",
                       Transaction::TRANSFER_KINDS
                     ]),
                     ActiveRecord::Base.sanitize_sql_array([

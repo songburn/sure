@@ -5,7 +5,7 @@ class ReportsController < ApplicationController
 
   # Bump when the body's markup changes, so a deploy never serves the old one.
   # The suffix is the fork's own count, so upstream's next number never meets our markup.
-  REPORT_BODY_CACHE_VERSION = "6-family-4"
+  REPORT_BODY_CACHE_VERSION = "6-family-5"
   # Every parameter the body is built from, as a background rebuild repeats
   # it and as part of the cache key: the period, the tag and entry filters,
   # the breakdown's sort and the trend chart's selection.
@@ -250,7 +250,7 @@ class ReportsController < ApplicationController
       {
         notes: html.call("shared/exchange_rate_notes", { family: Current.family }),
         has_transactions: Current.family.transactions.any?,
-        summary: html.call("reports/summary_dashboard", { metrics: @summary_metrics, period_type: @period_type }),
+        summary: html.call("reports/summary_dashboard", { metrics: @summary_metrics, period_type: @period_type, start_date: @start_date, end_date: @end_date, filter_tags: filter_tags }),
         sections: build_reports_sections.map do |section|
           section.except(:partial, :locals).merge(html: (html.call(section[:partial], section[:locals]) if section[:visible]))
         end
@@ -578,7 +578,8 @@ class ReportsController < ApplicationController
       current_expenses -= refunded
       previous_income -= previously_refunded
       previous_expenses -= previously_refunded
-      net_savings = current_income - current_expenses
+      outside_statistics = @income_statement.outside_statistics(period: @period, tag_ids: filter_tags.map(&:id).presence)
+      net_savings = current_income - current_expenses - outside_statistics.net_expense_money
 
       # Calculate percentage changes. All time has no period before it to compare with.
       unless @period_type == :all_time
@@ -595,6 +596,7 @@ class ReportsController < ApplicationController
         current_expenses: current_expenses,
         expense_change: expense_change,
         net_savings: net_savings,
+        outside_statistics: outside_statistics,
         budget_percent: budget_percent
       }
     end
@@ -649,6 +651,10 @@ class ReportsController < ApplicationController
       end_of_period = @end_date.end_of_month
       refunded = @refunds.by_month(Period.custom(start_date: current_month, end_date: @end_date))
 
+      outside_statistics = income_statement.monthly_outside_statistics(
+        period: Period.custom(start_date: current_month, end_date: @end_date), tag_ids: filter_tags.map(&:id).presence
+      )
+
       monthly_totals = if filter_tags.empty?
         income_statement.monthly_income_expense_totals(
           period: Period.custom(start_date: current_month, end_date: @end_date)
@@ -669,6 +675,7 @@ class ReportsController < ApplicationController
         end
         income -= refunded.fetch(current_month, 0)
         expenses -= refunded.fetch(current_month, 0)
+        outside = outside_statistics[current_month]
 
         trends << {
           month: I18n.l(current_month, format: :short_month_year),
@@ -676,7 +683,8 @@ class ReportsController < ApplicationController
           is_current_month: (current_month.month == Date.current.month && current_month.year == Date.current.year),
           income: income,
           expenses: expenses,
-          net: income - expenses
+          net: income - expenses - (outside&.net_expense_money&.amount || 0),
+          outside_statistics: outside.present?
         }
 
         current_month = current_month.next_month

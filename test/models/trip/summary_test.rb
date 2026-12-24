@@ -48,12 +48,26 @@ class Trip::SummaryTest < ActiveSupport::TestCase
     assert summary.missing_rates?
   end
 
+  test "counts what was left out of the statistics" do
+    pay(500, "2020-05-12", category: @food).entry.update!(excluded: true)
+
+    assert_equal Money.new(880, "USD"), summary.total
+    assert_equal Money.new(680, "USD"), summary.total_on_the_way
+    assert_equal Money.new(680, "USD"), summary.categories.find { |row| row.category == @food }.total
+  end
+
+  test "shows a foreign payment left out of the statistics as it was paid" do
+    pay(50, "2020-05-12", currency: "EUR").entry.update!(excluded: true)
+
+    assert_equal [ Money.new(150, "EUR") ], summary.foreign_totals
+  end
+
   private
     def summary
       @summary ||= Trip::Summary.new(@trip, user: @user)
     end
 
     def pay(amount, date, **attributes)
-      @trip.add(create_transaction(account: @account, amount: amount, date: date, **attributes).transaction)
+      create_transaction(account: @account, amount: amount, date: date, **attributes).transaction.tap { |transaction| @trip.add(transaction) }
     end
 end

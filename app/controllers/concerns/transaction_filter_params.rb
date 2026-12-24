@@ -6,7 +6,7 @@ module TransactionFilterParams
 
   private
     # Permitted search filters from the q param, with blank values and
-    # unsupported ai_status / attachment_status values dropped.
+    # unsupported ai_status / attachment_status / statistics values dropped.
     def search_params
       cleaned_params = params.fetch(:q, {})
               .permit(
@@ -14,7 +14,7 @@ module TransactionFilterParams
                 :amount_operator, :active_accounts_only,
                 accounts: [], account_ids: [],
                 categories: [], merchants: [], types: [], tags: [], status: [], ai_status: [],
-                attachment_status: [], reconcile_status: []
+                attachment_status: [], statistics: [], reconcile_status: []
               )
               .to_h
               .compact_blank
@@ -29,6 +29,11 @@ module TransactionFilterParams
       if cleaned_params[:attachment_status]
         cleaned_params[:attachment_status] &= Transaction::Search::ATTACHMENT_STATUSES
         cleaned_params.delete(:attachment_status) if cleaned_params[:attachment_status].empty?
+      end
+
+      if cleaned_params[:statistics]
+        cleaned_params[:statistics] &= Transaction::Search::STATISTICS
+        cleaned_params.delete(:statistics) if cleaned_params[:statistics].empty?
       end
 
       cleaned_params

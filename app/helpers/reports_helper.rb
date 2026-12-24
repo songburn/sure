@@ -45,6 +45,11 @@ module ReportsHelper
     transactions_path(q: query)
   end
 
+  # The operations of the period that the user left out of the statistics.
+  def outside_statistics_path(start_date, end_date, tags: [])
+    transactions_path(q: { statistics: [ "outside" ], start_date: start_date, end_date: end_date, tags: tags.map(&:filter_value).presence }.compact)
+  end
+
   # The Reports filters that period controls carry over, so changing the dates
   # keeps the filter that is applied.
   def reports_filter_params

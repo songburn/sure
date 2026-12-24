@@ -1100,6 +1100,7 @@ ru:
         group_by_label: Группировать потоки по
         node_labels:
           invested: Инвестиции
+          outside_statistics: Вне статистики
         opt_in_description: Сравните экспериментальную диаграмму Санки с диаграммой выше. Эту функцию можно отключить в любой момент.
         opt_in_title: Показать новую диаграмму
         sort_ascending: Сначала меньшие
@@ -2366,6 +2367,7 @@ ru:
         balance_updates: Балансы
         reconcile_status: Сверка
         reconcile_status_hint: Включены только счета с ручным вводом.
+        statistics: Статистика
     searches:
       filters:
         ai_filter:
@@ -2382,11 +2384,14 @@ ru:
           attachment_with: С вложением
           attachment_without: Без вложения
           balance_updates: Синхронизированные балансы
+          statistics_outside: Вне статистики
         balance_updates_filter:
           always_shown: Всегда показывать, как задано в
           hint: Только для этого представления. Чтобы всегда показывать их, включите в
           preferences_link: Настройки
           show: Показывать синхронизированные обновления баланса
+        statistics_filter:
+          outside: Вне статистики
       menu:
         loading: Загрузка фильтров...
         reconcile_status_filter: Сверка

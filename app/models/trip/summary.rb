@@ -1,5 +1,6 @@
 # What a trip cost, counted the way Reports count spending (same accounts, exclusions and
-# exchange rates). Money that came back is subtracted from its category.
+# exchange rates), and with what the user left out of the statistics: a trip costs what it costs.
+# Money that came back is subtracted from its category.
 class Trip::Summary
   CategoryRow = Data.define(:category, :total, :count, :subcategories)
 
@@ -36,8 +37,8 @@ class Trip::Summary
 
   # Spending in other currencies, as it was paid.
   def foreign_totals
-    @foreign_totals ||= scope
-      .where(entries: { excluded: false, account_id: income_statement.eligible_accounts.select(:id) })
+    @foreign_totals ||= scope.in_and_outside_statistics(family)
+      .where(entries: { account_id: income_statement.eligible_accounts.select(:id) })
       .where.not(kind: Transaction::BUDGET_EXCLUDED_KINDS)
       .where.not(entries: { currency: family.currency })
       .group("entries.currency").sum("entries.amount")
@@ -66,12 +67,15 @@ class Trip::Summary
     end
 
     def rows_for(transactions)
-      IncomeStatement::Totals.new(
-        family,
-        transactions_scope: transactions,
-        date_range: trip.dates,
-        included_account_ids: income_statement.eligible_accounts.pluck(:id)
-      ).call
+      [ [ transactions, false ], [ transactions.outside_statistics(family), true ] ].flat_map do |counted, outside_statistics|
+        IncomeStatement::Totals.new(
+          family,
+          transactions_scope: counted,
+          date_range: trip.dates,
+          included_account_ids: income_statement.eligible_accounts.pluck(:id),
+          outside_statistics: outside_statistics
+        ).call
+      end
     end
 
     def net(rows)

@@ -325,6 +325,25 @@ class Transaction < ApplicationRecord
     where(id: Tagging.where(tag_id: tag_ids, taggable_type: "Transaction").select(:taggable_id))
   }
 
+  # What the user left out of the statistics (entries.excluded): out of spending and income, yet
+  # money that really came or went. Reports show it apart and count it in savings and trips.
+  #
+  # The app sets the same flag to hide rows that another one replaces. Those stay out: split
+  # parents, stale pending payments and, in accounts with trades, operations turned into a trade.
+  # Transfers are neither spending nor income to begin with. Needs entries and accounts joined.
+  scope :outside_statistics, ->(family) {
+    excluding_pending
+      .merge(Entry.excluding_split_parents)
+      .where(entries: { excluded: true })
+      .where.not(kind: family.analytics_excluded_kinds)
+      .where.not(accounts: { accountable_type: %w[Investment Crypto] })
+  }
+
+  # What the statistics count and what the user left out of them: all but the rows the app put aside.
+  scope :in_and_outside_statistics, ->(family) {
+    merge(Entry.excluding_split_parents).where(entries: { excluded: false }).or(outside_statistics(family))
+  }
+
   # SQL snippet for raw queries that must exclude pending transactions.
   # Use in income statements, balance sheets, and raw analytics.
   #

@@ -55,7 +55,7 @@
       <% end %>
 
       <div class="<%= toolbar ? "space-y-3 md:space-y-4" : "space-y-6" %>">
-        <%= entries_by_date(@transactions.map(&:entry), totals: true, on_page: toolbar) do |entries| %>
+        <%= entries_by_date(@transactions.map(&:entry), totals: (toolbar && !@search.outside_statistics? ? true : :whole), on_page: toolbar) do |entries| %>
           <% if Current.user.show_split_grouped? %>
             <% group_split_entries(entries, @split_parents).each do |item| %>
               <% if item.is_a?(EntriesHelper::SplitGroup) %>

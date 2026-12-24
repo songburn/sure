@@ -5,6 +5,12 @@ en:
       full_month_alone: "%B"
       month_alone: "%b"
   reports:
+    outside_statistics:
+      title: Outside statistics
+      count:
+        one: "%{count} transaction"
+        other: "%{count} transactions"
+      in_savings: Net counts transactions outside the statistics too.
     compact:
       all_operations: All operations
       average: Average

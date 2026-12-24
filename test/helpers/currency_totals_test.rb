@@ -31,6 +31,13 @@ class CurrencyTotalsTest < ActionView::TestCase
     assert_equal "£0.00", totals_by_currency(collection: [ Account.new(currency: "GBP", balance: 0) ], money_method: :balance_money)
   end
 
+  test "what was left out of the statistics is not in the sum unless the whole money is asked for" do
+    entries = [ transaction_entry("USD", 20), transaction_entry("USD", 300).tap { |entry| entry.excluded = true } ]
+
+    assert_equal "$20.00", total(entries)
+    assert_equal "$320.00", total(entries, whole: true)
+  end
+
   private
     # Build an entry with an explicit currency and transaction kind for total regressions.
     def transaction_entry(currency, amount, kind = "standard")

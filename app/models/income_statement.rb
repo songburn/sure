@@ -109,6 +109,21 @@ class IncomeStatement
     Money.new(total, family.currency)
   end
 
+  # What the user left out of the statistics: in none of the totals above, but part of what is
+  # left at the end of the period.
+  def outside_statistics(period: Period.current_month, tag_ids: nil)
+    @outside_statistics ||= {}
+    @outside_statistics[period_total_cache_key(period, tag_ids)] ||= outside_statistics_of(
+      totals_query(transactions_scope: outside_statistics_scope(period, tag_ids), date_range: period.date_range, outside_statistics: true)
+    )
+  end
+
+  # The same by month: { Date (first of month) => OutsideStatistics }.
+  def monthly_outside_statistics(period:, tag_ids: nil)
+    monthly_totals_query(transactions_scope: outside_statistics_scope(period, tag_ids), date_range: period.date_range, outside_statistics: true)
+      .group_by(&:month).transform_values { |rows| outside_statistics_of(rows) }
+  end
+
   def net_category_totals(period: Period.current_month)
     key = period_cache_key(period)
     @net_category_totals_by_period ||= {}
@@ -254,10 +269,27 @@ class IncomeStatement
   end
 
   private
+    OutsideStatistics = Data.define(:income_money, :expense_money, :count) do
+      # What it takes from savings; negative when more came in than went out.
+      def net_expense_money = expense_money - income_money
+      def any? = count.positive?
+    end
     ScopeTotals = Data.define(:transactions_count, :income_money, :expense_money, :invested_money)
     PeriodTotal = Data.define(:classification, :total, :currency, :category_totals)
     CategoryTotal = Data.define(:category, :total, :currency, :weight)
     NetCategoryTotals = Data.define(:net_expense_categories, :net_income_categories, :total_net_expense, :total_net_income, :currency)
+
+    def outside_statistics_scope(period, tag_ids)
+      scope = family.transactions.visible.outside_statistics(family).merge(Entry.excluding_scheduled).in_period(period)
+      tag_ids.present? ? scope.with_any_tag(tag_ids) : scope
+    end
+
+    def outside_statistics_of(rows)
+      income, expense = %w[income expense].map do |classification|
+        Money.new(rows.select { |row| row.classification == classification }.sum { |row| row.total.to_d }, family.currency)
+      end
+      OutsideStatistics.new(income_money: income, expense_money: expense, count: rows.sum(&:transactions_count).to_i)
+    end
 
     def categories
       # Keep Category#subcategory?'s parent-based orphan semantics without lazy loads.
@@ -436,20 +468,20 @@ class IncomeStatement
 
     # `freshness` adds whatever else the scope reads beyond the entries the
     # default key already tracks.
-    def totals_query(transactions_scope:, date_range:, freshness: nil)
+    def totals_query(transactions_scope:, date_range:, freshness: nil, outside_statistics: false)
       sql_hash = Digest::MD5.hexdigest(transactions_scope.to_sql)
 
       Rails.cache.fetch([
-        "income_statement", "totals_query", Totals::CACHE_VERSION, ExchangeRate::CONVERSION_CACHE_VERSION, family.id, user&.id, included_account_ids_hash, sql_hash, date_range.begin, date_range.end, *cache_freshness_key, *freshness
-      ]) { Totals.new(family, transactions_scope: transactions_scope, date_range: date_range, included_account_ids: included_account_ids).call }
+        "income_statement", "totals_query", outside_statistics, Totals::CACHE_VERSION, ExchangeRate::CONVERSION_CACHE_VERSION, family.id, user&.id, included_account_ids_hash, sql_hash, date_range.begin, date_range.end, *cache_freshness_key, *freshness
+      ]) { Totals.new(family, transactions_scope: transactions_scope, date_range: date_range, included_account_ids: included_account_ids, outside_statistics: outside_statistics).call }
     end
 
-    def monthly_totals_query(transactions_scope:, date_range:)
+    def monthly_totals_query(transactions_scope:, date_range:, outside_statistics: false)
       sql_hash = Digest::MD5.hexdigest(transactions_scope.to_sql)
 
       Rails.cache.fetch([
-        "income_statement", "monthly_totals_query", Totals::CACHE_VERSION, ExchangeRate::CONVERSION_CACHE_VERSION, family.id, user&.id, included_account_ids_hash, sql_hash, date_range.begin, date_range.end, *cache_freshness_key, family.accounts.maximum(:updated_at)&.to_i
-      ]) { Totals.new(family, transactions_scope: transactions_scope, date_range: date_range, included_account_ids: included_account_ids, group_by_month: true).call }
+        "income_statement", "monthly_totals_query", outside_statistics, Totals::CACHE_VERSION, ExchangeRate::CONVERSION_CACHE_VERSION, family.id, user&.id, included_account_ids_hash, sql_hash, date_range.begin, date_range.end, *cache_freshness_key, family.accounts.maximum(:updated_at)&.to_i
+      ]) { Totals.new(family, transactions_scope: transactions_scope, date_range: date_range, included_account_ids: included_account_ids, group_by_month: true, outside_statistics: outside_statistics).call }
     end
 
     def monetizable_currency

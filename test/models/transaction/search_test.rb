@@ -547,7 +547,7 @@ class Transaction::SearchTest < ActiveSupport::TestCase
     key2 = search2.cache_key_base
 
     assert_equal key1, key2
-    assert_not_nil cache.read("transaction_search_totals/v4/#{ExchangeRate::CONVERSION_CACHE_VERSION}/#{key2}")
+    assert_not_nil cache.read("transaction_search_totals/v5/statistics/#{ExchangeRate::CONVERSION_CACHE_VERSION}/#{key2}")
     assert_equal result1, search2.totals
   end
 
@@ -1340,6 +1340,28 @@ class Transaction::SearchTest < ActiveSupport::TestCase
 
     assert_equal [ with_file.id ], with_ids
     assert_equal [ without_file.id ], without_ids
+  end
+
+  test "sums leave out what is outside the statistics, the list and the count do not" do
+    create_transaction(account: @checking_account, amount: 100)
+    hidden = create_transaction(account: @checking_account, amount: 3000)
+    hidden.update!(excluded: true)
+
+    search = Transaction::Search.new(@family)
+    assert_equal 2, search.transactions_scope.count
+    assert_equal 2, search.totals.count
+    assert_equal Money.new(100, "USD"), search.totals.expense_money
+    assert_equal Money.new(3100, "USD"), search.totals(whole: true).expense_money
+  end
+
+  test "finds and sums only what is outside the statistics" do
+    create_transaction(account: @checking_account, amount: 100)
+    hidden = create_transaction(account: @checking_account, amount: 3000)
+    hidden.update!(excluded: true)
+
+    search = Transaction::Search.new(@family, filters: { statistics: [ "outside" ] })
+    assert_equal [ hidden.entryable_id ], search.transactions_scope.pluck(:id)
+    assert_equal Money.new(3000, "USD"), search.totals.expense_money
   end
 
   private

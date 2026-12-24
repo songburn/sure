@@ -102,8 +102,8 @@ en:
       delete_title: Delete transaction
       details: Details
       attachments: Attachments
-      exclude: Exclude
-      exclude_description: Excluded transactions will be removed from budgeting calculations and reports.
+      exclude: Leave out of statistics
+      exclude_description: Not counted in spending, income or averages. Still counted in balances, savings and trips.
       activity_type: Activity Type
       activity_type_description: Type of investment activity (Buy, Sell, Dividend, etc.). Auto-detected or set manually.
       one_time_title: One-time %{type}
@@ -330,6 +330,7 @@ en:
         merchant: Merchant
         ai: AI
         attachment: Attachment
+        statistics: Statistics
     convert_to_trade:
       title: Convert to Security Trade
       description: Convert this transaction into a trade with security details
@@ -406,8 +407,11 @@ en:
           pending: Pending
           ai_current: AI
           ai_history: AI history
+          statistics_outside: Outside statistics
           attachment_with: With attachment
           attachment_without: Without attachment
+        statistics_filter:
+          outside: Outside statistics
         attachment_filter:
           with: With attachment
           without: Without attachment

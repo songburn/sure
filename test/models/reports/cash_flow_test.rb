@@ -61,9 +61,25 @@ class Reports::CashFlowTest < ActiveSupport::TestCase
     assert_not flow.any?
   end
 
+  test "what was left out of the statistics has a branch of its own and lowers what is left" do
+    book(-4000, @salary)
+    book 500, @clothes
+    book(3000, @clothes).update!(excluded: true)
+    book(-200, @salary).update!(excluded: true)
+
+    assert_equal [
+      [ "Salary", center, 4000.0 ],
+      [ center, "Clothes", 500.0 ],
+      [ outside, center, 200.0 ],
+      [ center, outside, 3000.0 ],
+      [ center, left, 700.0 ]
+    ], links
+  end
+
   private
     def center = I18n.t("pages.dashboard.cashflow_preview.node_labels.cash_flow")
     def left = I18n.t("pages.dashboard.cashflow_preview.node_labels.surplus")
+    def outside = I18n.t("pages.dashboard.cashflow_preview.node_labels.outside_statistics")
     def uncategorized = Category.uncategorized.name
 
     def flow

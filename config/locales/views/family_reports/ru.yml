@@ -1,6 +1,14 @@
 ---
 ru:
   reports:
+    outside_statistics:
+      title: Вне статистики
+      count:
+        one: "%{count} операция"
+        few: "%{count} операции"
+        many: "%{count} операций"
+        other: "%{count} операции"
+      in_savings: Итог учитывает и операции вне статистики.
     compact:
       all_operations: Все операции
       average: В среднем

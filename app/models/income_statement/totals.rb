@@ -4,13 +4,15 @@ class IncomeStatement::Totals
 
   include IncomeStatement::ScopedTransactionsQuery
 
-  def initialize(family, transactions_scope:, date_range:, include_trades: true, included_account_ids: nil, group_by_month: false)
+  def initialize(family, transactions_scope:, date_range:, include_trades: true, included_account_ids: nil, group_by_month: false, outside_statistics: false)
     @family = family
     @transactions_scope = transactions_scope
     @date_range = date_range
     @include_trades = include_trades
     @included_account_ids = included_account_ids
     @group_by_month = group_by_month
+    # Adds up what the user left out of the statistics (Transaction.outside_statistics) instead.
+    @outside_statistics = outside_statistics
 
     raise ArgumentError, "group_by_month requires include_trades" if @group_by_month && !@include_trades
 
@@ -88,7 +90,7 @@ class IncomeStatement::Totals
         #{accounts_join_sql}
         LEFT JOIN categories c ON c.id = at.category_id
         WHERE at.kind NOT IN (#{budget_excluded_kinds_sql})
-          AND ae.excluded = false
+          AND ae.excluded = #{@outside_statistics ? "TRUE" : "FALSE"}
           AND a.family_id = :family_id
           AND a.status IN ('draft', 'active')
           AND a.exclude_from_reports = false
@@ -113,7 +115,7 @@ class IncomeStatement::Totals
         LEFT JOIN categories c ON c.id = at.category_id
         WHERE at.kind NOT IN (#{budget_excluded_kinds_sql})
           #{investment_activity_label_sql("at")}
-          AND ae.excluded = false
+          AND ae.excluded = #{@outside_statistics ? "TRUE" : "FALSE"}
           AND a.family_id = :family_id
           AND a.status IN ('draft', 'active')
           AND a.exclude_from_reports = false

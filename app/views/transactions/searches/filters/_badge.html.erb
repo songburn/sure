@@ -73,6 +73,11 @@
       <%= icon("paperclip", size: "sm") %>
       <p><%= t(".attachment_#{param_value}") %></p>
     </div>
+  <% elsif param_key == "statistics" %>
+    <div class="flex items-center gap-2 px-1">
+      <%= icon("chart-no-axes-column", size: "sm") %>
+      <p><%= t(".statistics_#{param_value}") %></p>
+    </div>
   <% else %>
     <div class="flex items-center gap-2 px-1">
       <p><%= param_value %></p>

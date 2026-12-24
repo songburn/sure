@@ -1,0 +1,19 @@
+<%# locals: (outside:, href:) %>
+<%# What the user left out of the statistics: in none of the figures above but the savings. %>
+<%= link_to href,
+      class: "mt-3 -mx-2 -mb-2 flex items-center gap-2 rounded-lg p-2 text-sm hover:bg-container-hover focus-ring",
+      data: { turbo_frame: "_top", turbo_prefetch: false, testid: "outside-statistics" } do %>
+  <span class="min-w-0 flex-1 text-secondary">
+    <%= t("reports.outside_statistics.title") %>
+    <span class="text-subdued whitespace-nowrap">· <%= t("reports.outside_statistics.count", count: outside.count) %></span>
+  </span>
+  <span class="flex shrink-0 flex-col items-end font-medium whitespace-nowrap tabular-nums">
+    <% if outside.expense_money.positive? %>
+      <span class="text-primary privacy-sensitive privacy-open"><%= (-outside.expense_money).format(precision: 0) %></span>
+    <% end %>
+    <% if outside.income_money.positive? %>
+      <span class="text-success privacy-sensitive">+<%= outside.income_money.format(precision: 0) %></span>
+    <% end %>
+  </span>
+  <%= icon "chevron-right", size: "sm", class: "shrink-0" %>
+<% end %>

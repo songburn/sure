@@ -94,6 +94,7 @@ en:
           surplus: "Surplus"
           deficit: "Deficit"
           invested: "Invested"
+          outside_statistics: "Outside statistics"
         title: "New Sankey chart"
         preview: "Preview"
         preview_tooltip: "This will replace the above visualization as it uses a new shared API with the mobile Swift client."

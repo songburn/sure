@@ -170,11 +170,7 @@
             <% end %>
           </div>
 
-          <p><%= t(".one_time", type: @transaction.entry.amount.negative? ? t(".income") : t(".expense")) %></p>
-
-          <span class="text-orange-500 ml-auto">
-            <%= icon("asterisk", color: "current") %>
-          </span>
+          <p><%= t("transactions.show.exclude") %></p>
         </div>
       </div>
     </div>
