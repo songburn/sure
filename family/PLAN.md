@@ -488,6 +488,9 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/models/background_job_health_test.rb` | one `require`: it leaned on another test file to load the class, which four test jobs keep apart |
 | `app/controllers/transactions_controller.rb`, `app/views/transactions/index.html.erb`, `config/routes.rb` | phones get their own form and «+» (complaints): one `include`, the launcher instead of the button, `resources :phone_entry_names` |
 | `app/javascript/application.js` | free text typed into a combobox survives closing it before the server answers (complaints) |
+| `app/javascript/application.js`, `config/application.rb`, `app/views/layouts/shared/_htmldoc.html.erb` | two imports, one middleware, the dimming of whatever is pressed and the template of the connection message (speed) |
+| `app/views/layouts/shared/_nav_item.html.erb` | the look of the current item hangs on `aria-current`, so that the browser can move it (speed) |
+| `app/views/transactions/_transaction.html.erb` | the pressed row (speed) |
 | `app/controllers/pages_controller.rb` | `/` leads to «Операции»; the code that builds the dashboard, its views and the settings behind it stay in place unused, so that merges don't conflict (feature 8) |
 | `app/views/rules/_category_rule_cta.html.erb`, `test/controllers/transaction_categories_controller_test.rb` | the offered rule takes the shop's short name (feature 3) |
 | `app/views/layouts/application.html.erb` | budgets, goals and Home left out of the menus; sticky top bar on phones (features 1, 8) |
@@ -617,6 +620,19 @@ Collected 2026-12-22; the owner wants the other features first.
     sight; another category takes that back. A type chosen by hand stays: income in a category of
     spending is a refund;
   - in a recorded operation a category never changes the type (owner's worry about old operations).
+- The app feels slow on a phone (owner, 2026-12-24). Measured on the NAS from the home network: a
+  page is ready in 0.2–0.55 s, Cloudflare adds about 35 ms, but nothing on the screen answered the
+  finger meanwhile, and a save that failed said nothing. Three steps, the first agreed and built:
+  1. an answer to every tap (`tap_feedback.js`), a message with «Повторить» or «Войти» when a save or
+     an opening fails (`connection_errors.js`), the app's files kept for a year (`AssetCacheControl`).
+     To verify on the iPhone: the pressed state, and rows not flashing while the list is scrolled.
+     To verify after the update: `max-age=31536000` on a file that changed, and the message once a
+     real Access session is over. A request that hangs still says nothing: that belongs to step 2;
+  2. actions shown before the server answers: the category in the list, the «+», deleting, paying a
+     bill, the operation window opening at once. Totals wait for the server;
+  3. lighter pages: the phone form «+» costs about 120 ms and 240 KB of every load of «Операции», the
+     panel of accounts comes twice and is never seen on a phone, a month change loads everything.
+     The portfolio is slower on the NAS than its queries explain.
 - The operation window (the sheet that opens from the bottom on a tap) was overloaded. Shortened
   2026-12-23, scope from the owner: name, date, type, amount and category in sight, everything else
   under one «Ещё», «Удалить» at the bottom.

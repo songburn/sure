@@ -1,0 +1,23 @@
+<%# connection_errors.js clones this and leaves one message and one button of it. %>
+<template id="connection-error">
+  <div role="alert" data-controller="element-removal" class="flex gap-3 rounded-lg bg-container p-4 w-full md:max-w-80 shadow-border-lg in-[dialog]:fixed in-[dialog]:z-50 in-[dialog]:inset-x-4 in-[dialog]:mx-auto in-[dialog]:w-auto in-[dialog]:top-[calc(1.5rem+env(safe-area-inset-top))]">
+    <div class="h-5 w-5 shrink-0 p-px text-primary">
+      <div class="flex h-full items-center justify-center rounded-full bg-destructive">
+        <%= icon "x", size: "xs", color: "white" %>
+      </div>
+    </div>
+
+    <div class="grow min-w-0 space-y-3">
+      <% %w[unsaved unopened].product(%w[offline serverError signedOut]).each do |what, reason| %>
+        <p class="text-primary text-sm font-medium" data-connection-error="<%= "#{what}-#{reason}" %>" hidden><%= t(".#{what}_#{reason.underscore}") %></p>
+      <% end %>
+
+      <div class="not-has-[button:not([hidden])]:hidden">
+        <%= render DS::Button.new(text: t(".retry"), variant: :secondary, size: :sm, type: "button", data: { connection_retry: true }) %>
+        <%= render DS::Button.new(text: t(".sign_in"), variant: :secondary, size: :sm, type: "button", data: { connection_sign_in: true }) %>
+      </div>
+    </div>
+
+    <%= icon "x", as_button: true, size: "sm", title: t("ds.dialog.close"), aria_label: t("ds.dialog.close"), class: "-mt-1 -mr-2", data: { action: "element-removal#remove" } %>
+  </div>
+</template>

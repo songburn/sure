@@ -14,7 +14,8 @@
     <%= yield :head %>
   </head>
 
-  <body class="h-[var(--app-height)] overflow-hidden antialiased"<% if sidebar_aware %> data-controller="notification-tray"<% end %>>
+  <%# A finger has no hover: whatever it presses dims, and stays so while its page loads (tap_feedback.js). %>
+  <body class="h-[var(--app-height)] overflow-hidden antialiased pointer-coarse:[&_:is(a,button,summary):not(:disabled):is(:active,[data-waiting])]:opacity-60"<% if sidebar_aware %> data-controller="notification-tray"<% end %>>
     <% if Rails.env.development? %>
       <button hidden data-controller="hotkey" data-hotkey="t t /" data-action="theme#toggle"></button>
     <% end %>
@@ -83,5 +84,7 @@
     <div class="fixed z-50 top-6 md:top-4 left-1/2 -translate-x-1/2 w-full md:w-80 px-4 md:px-0 mx-auto md:mx-0 md:right-auto pt-[env(safe-area-inset-top)]"<% if sidebar_aware %> data-notification-tray-target="tray" data-action="turbo:before-morph-attribute->notification-tray#preserveStyle"<% end %>>
       <%= render "layouts/shared/notification_tray" %>
     </div>
+
+    <%= render "layouts/shared/connection_error" %>
   </body>
 </html>

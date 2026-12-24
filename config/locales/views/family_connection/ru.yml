@@ -1,0 +1,13 @@
+---
+ru:
+  layouts:
+    shared:
+      connection_error:
+        retry: Повторить
+        sign_in: Войти
+        unopened_offline: 'Не открылось: нет связи с сервером.'
+        unopened_server_error: 'Не открылось: сервер ответил ошибкой.'
+        unopened_signed_out: Вход закончился. Войдите снова, чтобы продолжить.
+        unsaved_offline: 'Не сохранено: нет связи с сервером.'
+        unsaved_server_error: 'Не сохранено: сервер ответил ошибкой.'
+        unsaved_signed_out: 'Не сохранено: вход закончился. Войдите и повторите изменение.'
