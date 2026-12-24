@@ -7,6 +7,7 @@ class AccountsController < ApplicationController
   before_action :ensure_linked_account, only: %i[confirm_unlink unlink]
   include Periodable
   include PortfolioCurrencySelectable
+  include PeriodSelectable
 
   helper_method :visible_card_accounts
 
@@ -230,7 +231,7 @@ class AccountsController < ApplicationController
   def clear_filter
     redirect_to account_path(@account, q: without_cleared_filter(activity_search_params.to_h), tab: "activity", page: params[:page], per_page: params[:per_page],
                                        start_date: params[:start_date], end_date: params[:end_date],
-                                       chart_view: params[:chart_view])
+                                       period_type: params[:period_type], chart_view: params[:chart_view])
   end
 
   def sparkline
@@ -416,6 +417,11 @@ class AccountsController < ApplicationController
   end
 
   private
+    # A loan's chart reaches into the future and has timescales of its own.
+    def period_selectable? = !@account.accountable.is_a?(Loan)
+
+    def period_history_start = @account.history_start_date
+
     # The form may hold a domain or name that is not saved yet.
     def render_logo_options(account)
       account.assign_attributes(params.permit(:institution_domain, :institution_name))

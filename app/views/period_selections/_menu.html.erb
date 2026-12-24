@@ -1,0 +1,8 @@
+<%# locals: (selection:, url:, extra_params: {}) %>
+<%# The kind of period, the same button as in Reports. A pick is a visit of the whole page, also from
+    inside a frame, so that Back returns to the period before it. A kind is remembered when its page
+    loads, so pointing at a link must not load it. %>
+<%= render "reports/period_menu",
+      period_type: selection.type,
+      path: ->(type) { period_selection_path(url, selection.as(type), extra_params) },
+      link_data: { turbo_frame: "_top", turbo_prefetch: false } %>

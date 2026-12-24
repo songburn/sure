@@ -336,7 +336,7 @@ class UI::Account::ChartTest < ViewComponent::TestCase
 
     chart = page.find("#lineChart")
     assert_equal [ %w[q[start_date] q[end_date]] ], JSON.parse(chart["data-time-series-chart-linked-range-params-value"])
-    assert_equal %w[page], JSON.parse(chart["data-time-series-chart-reset-params-value"])
+    assert_equal %w[page period_type], JSON.parse(chart["data-time-series-chart-reset-params-value"])
   end
 
   test "preset links drop activity dates a drag set and keep the other activity filters" do

@@ -1,0 +1,75 @@
+<%# locals: (selection:, url:, extra_params: {}) %>
+<%# Which period of the chosen kind: arrows to its neighbours and its name, which opens the picker.
+    Looks and works as in Reports. %>
+<% if selection.custom? %>
+  <%= form_with url: url, method: :get, data: { controller: "auto-submit-form", turbo_frame: "_top" },
+        class: "flex items-center gap-2 sm:gap-3 bg-surface-inset p-2 sm:p-3 rounded-lg" do |f| %>
+    <%= period_selection_fields(extra_params.to_h.merge(period_type: :custom)) %>
+    <% { start_date: "from", end_date: "to" }.each_with_index do |(field, name), index| %>
+      <% if index.positive? %><span class="text-secondary">—</span><% end %>
+      <div class="flex items-center gap-2 min-w-0 max-sm:flex-1">
+        <%= f.label field, t("reports.index.date_range.#{name}"), class: "max-sm:sr-only text-sm font-medium text-secondary" %>
+        <%= f.date_field field,
+              value: selection.public_send(field).iso8601,
+              max: Date.current.iso8601,
+              data: { auto_submit_form_target: "auto" },
+              autocomplete: "off",
+              class: "min-w-0 max-sm:w-full px-2 sm:px-3 py-1.5 border border-primary rounded-lg text-sm bg-container-inset text-primary" %>
+      </div>
+    <% end %>
+  <% end %>
+<% elsif selection.steps? %>
+  <div class="flex items-center gap-1" data-testid="period-nav">
+    <div class="flex items-center gap-2">
+      <%= render DS::Link.new(
+            variant: "icon",
+            icon: "chevron-left",
+            href: period_selection_path(url, selection.previous, extra_params),
+            frame: "_top",
+            aria: { label: t("reports.index.previous_period") }
+          ) %>
+      <% if selection.latest? %>
+        <%= render DS::Button.new(
+              variant: "icon",
+              icon: "chevron-right",
+              disabled: true,
+              class: "opacity-40",
+              aria: { label: t("reports.index.next_period") }
+            ) %>
+      <% else %>
+        <%= render DS::Link.new(
+              variant: "icon",
+              icon: "chevron-right",
+              href: period_selection_path(url, selection.next, extra_params),
+              frame: "_top",
+              aria: { label: t("reports.index.next_period") }
+            ) %>
+      <% end %>
+    </div>
+
+    <% if selection.calendar? %>
+      <%= render DS::Popover.new(variant: "button") do |popover| %>
+        <% popover.with_button class: "flex items-center gap-1 hover:bg-surface-hover cursor-pointer rounded-md p-2 focus-ring" do %>
+          <span class="text-primary font-medium text-lg lg:text-base"><%= selection.label %></span>
+          <%= icon("chevron-down") %>
+        <% end %>
+        <% popover.with_custom_content do %>
+          <%= render "period_selections/picker", selection: selection, shown: selection.start_date, url: url, extra_params: extra_params %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <span class="text-primary font-medium text-lg lg:text-base px-2"><%= selection.label %></span>
+    <% end %>
+
+    <% unless selection.latest? %>
+      <div class="ml-auto">
+        <%= render DS::Link.new(
+              text: t("reports.index.today"),
+              variant: "outline",
+              href: period_selection_path(url, PeriodSelection.new(selection.type), extra_params),
+              frame: "_top"
+            ) %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

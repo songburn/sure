@@ -1,9 +1,9 @@
 class PortfoliosController < ApplicationController
-  # Registered before Periodable's set_period, so a request the gate turns
-  # away never saves its `period` param as the user's default.
+  # Registered before PeriodSelectable, so a request the gate turns away never
+  # saves its `period_type` param as the user's choice.
   before_action :require_preview_features!
 
-  include Periodable
+  include PeriodSelectable
   include PortfolioCurrencySelectable
 
   def show
@@ -51,6 +51,10 @@ class PortfoliosController < ApplicationController
   end
 
   private
+    def period_history_start
+      Balance.where(account_id: Current.family.investment_statement(user: Current.user).investment_accounts.map(&:id)).minimum(:date)
+    end
+
     # Allow-list: only the two portfolio keys, and within them only the
     # registry's own section keys, so nothing is stored that the registry
     # would never read. User#update_section_preferences drops any value that

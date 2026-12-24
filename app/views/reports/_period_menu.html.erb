@@ -1,5 +1,6 @@
-<%# locals: (period_type:) %>
-<%# The kind of period, as one button instead of a row of seven. %>
+<%# locals: (period_type:, path: ->(type) { report_view_path(period_type: type, start_date: nil, end_date: nil) }, link_data: {}) %>
+<%# The kind of period, as one button instead of a row of seven. Other pages pass their own `path`
+    (period_selections/menu). %>
 <%= render DS::Menu.new(variant: :button, mobile_fullwidth: false, testid: "report-period-menu") do |menu| %>
   <% menu.with_button(
        text: t("reports.compact.periods.#{period_type}", default: t("reports.compact.periods.monthly")),
@@ -11,7 +12,8 @@
          variant: :link,
          text: t("reports.compact.periods.#{type}"),
          selected: type == period_type,
-         href: report_view_path(period_type: type, start_date: nil, end_date: nil)
+         href: path.call(type),
+         data: link_data
        ) %>
   <% end %>
 <% end %>

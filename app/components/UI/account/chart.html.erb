@@ -1,6 +1,7 @@
 <div id="<%= dom_id(account, :chart) %>" class="bg-container shadow-border-xs rounded-xl space-y-2">
-  <div class="flex justify-between flex-col-reverse lg:flex-row gap-2 px-4 pt-4 mb-2">
-    <div class="space-y-2 w-full">
+  <%# Beside open side panels the controls can be wider than the room left by the balance: they wrap. %>
+  <div class="flex justify-between flex-col-reverse lg:flex-row lg:flex-wrap gap-2 px-4 pt-4 mb-2">
+    <div class="space-y-2 w-full lg:w-auto lg:grow">
       <div class="flex items-center gap-1">
         <%= tag.p title, class: "text-sm font-medium text-secondary" %>
 
@@ -44,15 +45,25 @@
         <%= render "portfolios/currency_menu", family: account.family, selected: currency, url: account_path(account), extra_params: currency_menu_params %>
       <% end %>
 
-      <%= render UI::PeriodPicker.new(
-        selected: period_picker_selected,
-        url: account_path(account),
-        extra_params: period_picker_extra_params,
-        custom_extra_params: period_picker_custom_extra_params,
-        options: period_picker_options
-      ) %>
+      <% if period_selection %>
+        <%= render "period_selections/menu", selection: period_selection, url: account_path(account), extra_params: period_picker_extra_params %>
+      <% else %>
+        <%= render UI::PeriodPicker.new(
+          selected: period_picker_selected,
+          url: account_path(account),
+          extra_params: period_picker_extra_params,
+          custom_extra_params: period_picker_custom_extra_params,
+          options: period_picker_options
+        ) %>
+      <% end %>
     </div>
   </div>
+
+  <% if period_selection %>
+    <div class="px-4">
+      <%= render "period_selections/nav", selection: period_selection, url: account_path(account), extra_params: period_picker_extra_params %>
+    </div>
+  <% end %>
 
   <%= turbo_frame_tag dom_id(@account, :chart_details) do %>
     <div class="px-4">

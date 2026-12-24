@@ -33,14 +33,13 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_nil @user.reload.preferences["portfolio_section_order"]
   end
 
-  test "a request the gate turns away does not save its period as the user's default" do
+  test "a request the gate turns away does not save its kind of period" do
     disable_preview(@user)
-    @user.update!(default_period: "last_30_days")
 
-    get portfolio_path(period: "last_5_years")
+    get portfolio_path(period_type: "quarterly")
 
     assert_redirected_to root_path
-    assert_equal "last_30_days", @user.reload.default_period
+    assert_nil @user.reload.preferences[PeriodSelection::PREFERENCE]
   end
 
   # The fixture family holds AAPL in accounts(:investment), so both sections
@@ -51,16 +50,17 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: I18n.t("portfolios.show.title")
     assert_equal %w[holdings accounts], css_select("[data-section-key]").map { |node| node["data-section-key"] }
-    assert_select "header + [data-testid=portfolio-overview] + div[role=list]"
+    assert_select "header + [data-testid=period-nav]"
+    assert_select "[data-testid=portfolio-overview] + div[role=list]"
   end
 
   # The chart above the sections reads the period.
   test "the page carries a period picker" do
-    get portfolio_path(period: "last_5_years")
+    get portfolio_path(period_type: "quarterly")
 
     assert_response :success
-    assert_select "button[aria-label=?]", I18n.t("UI.period_picker.aria_label", period: "5Y")
-    assert_select "a[href^=?]", "#{portfolio_path}?period=", minimum: 1
+    assert_select "[data-testid=report-period-menu] button", text: I18n.t("reports.compact.periods.quarterly")
+    assert_select "a[href^=?]", "#{portfolio_path}?period_type=", minimum: 1
   end
 
   test "an unknown period falls back rather than erroring" do

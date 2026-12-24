@@ -1,0 +1,50 @@
+<%# locals: (selection:, shown:, url:, extra_params: {}) %>
+<%# The months or quarters of a year, or the years of a decade. The arrows load the page's own
+    address into this frame, which PeriodSelectable answers with this partial alone. %>
+<% decades = selection.type == :ytd %>
+<% first = Date.new(decades ? shown.year / 10 * 10 : shown.year) %>
+<% span = decades ? 10.years : 1.year %>
+<% unit = decades ? "decade" : "year" %>
+<%= turbo_frame_tag PeriodSelectable::PICKER_FRAME do %>
+  <div class="p-3 space-y-2">
+    <div class="flex items-center gap-2 justify-between mb-2">
+      <%= render DS::Link.new(
+            variant: "icon",
+            icon: "chevron-left",
+            href: period_picker_path(url, selection, extra_params, first - span),
+            frame: PeriodSelectable::PICKER_FRAME,
+            aria: { label: t("reports.index.previous_#{unit}") }
+          ) %>
+      <span class="w-40 text-center px-3 py-2"><%= decades ? "#{first.year}–#{first.year + 9}" : first.year %></span>
+      <% if first + span <= Date.current %>
+        <%= render DS::Link.new(
+              variant: "icon",
+              icon: "chevron-right",
+              href: period_picker_path(url, selection, extra_params, first + span),
+              frame: PeriodSelectable::PICKER_FRAME,
+              aria: { label: t("reports.index.next_#{unit}") }
+            ) %>
+      <% else %>
+        <%= render DS::Button.new(variant: "icon", icon: "chevron-right", disabled: true, class: "opacity-40", aria: { label: t("reports.index.next_#{unit}") }) %>
+      <% end %>
+    </div>
+
+    <div class="<%= class_names("grid gap-2 text-sm text-center font-medium", selection.type == :monthly ? "grid-cols-3" : "grid-cols-2") %>">
+      <% period_picker_options(selection, shown).each do |label, start| %>
+        <% if start <= Date.current %>
+          <% selected = start == selection.start_date %>
+          <%= render DS::Link.new(
+                variant: selected ? "secondary" : "ghost",
+                text: label,
+                href: period_selection_path(url, selection.at(start), extra_params),
+                full_width: true,
+                frame: "_top",
+                aria: { current: ("true" if selected) }
+              ) %>
+        <% else %>
+          <span class="px-3 py-2 text-subdued rounded-md"><%= label %></span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

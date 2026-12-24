@@ -1,5 +1,5 @@
 class UI::Account::Chart < ApplicationComponent
-  attr_reader :account, :loan_chart
+  attr_reader :account, :loan_chart, :period_selection
 
   # `loan_chart` is a Loan::PayoffChart payload, built by the controller for a
   # loan account with a schedule and nil for everything else. When present the
@@ -12,9 +12,12 @@ class UI::Account::Chart < ApplicationComponent
   # repayments tab's Loan::ExtraRepayment, which the period picker keeps.
   # `activity_filters` are the activity feed's `q` params: the feed follows a
   # range dragged on this chart, and a period picked here keeps its filters.
-  def initialize(account:, period: nil, view: nil, loan_chart: nil, extra_repayment: nil, activity_filters: nil)
+  # `period_selection` is the PeriodSelection `period` comes from; without one (a
+  # loan) the period is picked from the list of Period::PERIODS.
+  def initialize(account:, period: nil, period_selection: nil, view: nil, loan_chart: nil, extra_repayment: nil, activity_filters: nil)
     @account = account
     @period = period
+    @period_selection = period_selection
     @view = view
     @loan_chart = loan_chart
     @extra_repayment = extra_repayment
@@ -22,9 +25,9 @@ class UI::Account::Chart < ApplicationComponent
   end
 
   # The activity feed's own date params, which a range dragged on the chart
-  # sets alongside the chart's, and the page param a new range drops.
+  # sets alongside the chart's, and the params a new range drops.
   ACTIVITY_RANGE_PARAMS = [ %w[q[start_date] q[end_date]] ].freeze
-  ACTIVITY_RESET_PARAMS = %w[page].freeze
+  ACTIVITY_RESET_PARAMS = %w[page period_type].freeze
 
   def loan_chart?
     loan_chart.present?
@@ -263,7 +266,9 @@ class UI::Account::Chart < ApplicationComponent
   # selection and the activity it filters.
   def chart_view_hidden_fields
     fields = {}
-    if @period && @period.key.blank?
+    if period_selection
+      fields.merge!(period_selection.to_params)
+    elsif @period && @period.key.blank?
       fields[:start_date] = @period.start_date.iso8601
       fields[:end_date] = @period.end_date.iso8601
     end
@@ -291,6 +296,8 @@ class UI::Account::Chart < ApplicationComponent
   def comparison_label
     return I18n.t("UI.account.chart.loan.since_start") if loan_chart?
 
+    return I18n.t("reports.print.investments.this_period") if period_selection&.steps?
+
     start_date = series.start_date
     return period.comparison_label if start_date.blank?
 
@@ -314,7 +321,7 @@ class UI::Account::Chart < ApplicationComponent
     end
 
     def activity_filters_outliving_range
-      return @activity_filters if period.key.present?
+      return @activity_filters if period_selection ? !period_selection.custom? : period.key.present?
 
       @activity_filters.reject do |key, value|
         (key == "start_date" && value == period.start_date.iso8601) ||

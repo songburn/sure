@@ -2,16 +2,21 @@
     sections drag to reorder and collapse exactly as Reports' do -- only the
     preferences namespace and endpoint differ. %>
 <div class="@container space-y-6 pb-6 lg:pb-12">
-  <header class="flex flex-wrap items-center justify-between gap-2">
-    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+  <div class="space-y-3">
+    <header class="flex flex-wrap items-center justify-between gap-2">
+      <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+      <% sorting = { sort: @sort, dir: @dir }.compact %>
+      <% unless @empty %>
+        <div class="flex items-center gap-2">
+          <%= render "portfolios/currency_menu", family: Current.family, selected: @statement.currency, url: portfolio_path, extra_params: sorting.merge(@period_selection.to_params) %>
+          <%= render "period_selections/menu", selection: @period_selection, url: portfolio_path, extra_params: sorting %>
+        </div>
+      <% end %>
+    </header>
     <% unless @empty %>
-      <div class="flex items-center gap-2">
-        <% sorting = { sort: @sort, dir: @dir }.compact %>
-        <%= render "portfolios/currency_menu", family: Current.family, selected: @statement.currency, url: portfolio_path, extra_params: sorting %>
-        <%= render UI::PeriodPicker.new(selected: @period, url: portfolio_path, extra_params: sorting) %>
-      </div>
+      <%= render "period_selections/nav", selection: @period_selection, url: portfolio_path, extra_params: sorting %>
     <% end %>
-  </header>
+  </div>
 
   <% if @empty %>
     <%= render "portfolios/empty_state" %>

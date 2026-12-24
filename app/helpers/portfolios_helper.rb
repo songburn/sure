@@ -1,14 +1,14 @@
 module PortfoliosHelper
   # Where a holdings column header links: the same column flips direction,
   # another column opens on its natural direction (names ascending, figures
-  # descending).
+  # descending). The period stays as the address has it.
   def holdings_sort_link(key, active_sort:, active_dir:)
     next_dir = if active_sort == key
       active_dir == "asc" ? "desc" : "asc"
     else
       key == "name" ? "asc" : "desc"
     end
-    portfolio_path(sort: key, dir: next_dir)
+    portfolio_path(**params.permit(:period_type, :start_date, :end_date), sort: key, dir: next_dir)
   end
 
   # The aria-sort value for a column header, or nil when it is not the

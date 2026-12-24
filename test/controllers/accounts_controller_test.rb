@@ -1031,7 +1031,7 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :success
-    preset = css_select("a[role='menuitemradio']").find { |link| link["href"].include?("period=last_90_days") }
+    preset = css_select("a[role='menuitemradio']").find { |link| link["href"].include?("period_type=quarterly") }
     query = Rack::Utils.parse_nested_query(URI.parse(preset["href"]).query)
     assert_equal({ "search" => "grocery" }, query["q"])
   end

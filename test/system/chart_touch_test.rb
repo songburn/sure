@@ -18,7 +18,8 @@ class ChartTouchTest < ApplicationSystemTestCase
     # Real touch input comes through Chrome DevTools, which other drivers lack.
     skip "needs Chrome DevTools touch input" unless page.driver.browser.respond_to?(:execute_cdp)
     sign_in users(:family_admin)
-    visit chart_page
+    # A whole month, so that the days on the chart do not depend on the date of the run.
+    visit chart_page(period_type: "monthly", start_date: 1.month.ago.to_date)
     assert_selector "#{CHART} .drag-select-brush .overlay", visible: :all
     # Touch input lands on whatever is at the point, so the chart must be on screen.
     page.execute_script(%(document.querySelector("#{CHART}").scrollIntoView({ block: "center" })))
@@ -108,7 +109,7 @@ class ChartTouchTest < ApplicationSystemTestCase
 
     assert tooltip_visible?, "the tooltip went away"
     assert_no_selector "#{CHART} .touch-selection", visible: :all
-    assert_nil URI.parse(page.current_url).query
+    assert_not_includes page.current_url, "end_date"
   end
 
   # During a selection a one-finger drift up or down must not scroll the page,
@@ -127,7 +128,7 @@ class ChartTouchTest < ApplicationSystemTestCase
 
     assert_no_selector "#{CHART} .touch-selection", visible: :all
     assert tooltip_visible?, "the tooltip went away"
-    assert_nil URI.parse(page.current_url).query
+    assert_not_includes page.current_url, "end_date"
 
     from = chart_point(0.2)
     touch("touchStart", from)
@@ -141,7 +142,7 @@ class ChartTouchTest < ApplicationSystemTestCase
   # On a dense period (365 days over a few hundred pixels) a finger's drift
   # while lifting reaches another day; it must not open a range.
   test "a finger drifting a few pixels after a long press opens nothing" do
-    visit chart_page(period: "last_365_days")
+    visit chart_page(period_type: "last_12_months")
     assert_selector "#{CHART} .drag-select-brush .overlay", visible: :all
     page.execute_script(%(document.querySelector("#{CHART}").scrollIntoView({ block: "center" })))
     assert_operator point_spacing, :<, 7, "the period is not dense enough for a 7px drift to reach another day"
@@ -167,7 +168,7 @@ class ChartTouchTest < ApplicationSystemTestCase
     sleep 0.7
     assert_no_selector "#{CHART} .touch-selection", visible: :all
     touch("touchEnd")
-    assert_nil URI.parse(page.current_url).query
+    assert_not_includes page.current_url, "end_date"
 
     touch("touchStart", point)
     assert_selector "#{CHART} .touch-selection", visible: :all
@@ -175,7 +176,7 @@ class ChartTouchTest < ApplicationSystemTestCase
     two.call(chart_point(0.6))
     assert_no_selector "#{CHART} .touch-selection", visible: :all
     touch("touchEnd")
-    assert_nil URI.parse(page.current_url).query, "lifting after a second finger opened a range"
+    assert_not_includes page.current_url, "end_date", "lifting after a second finger opened a range"
   end
 
   # A second finger has its own target: on the chart's margin it never reaches
@@ -200,7 +201,7 @@ class ChartTouchTest < ApplicationSystemTestCase
 
     assert_no_selector "#{CHART} .touch-selection", visible: :all
     sleep 1 # a range opens through Turbo.visit, after the lift
-    assert_nil URI.parse(page.current_url).query, "lifting after a second finger on the margin opened a range"
+    assert_not_includes page.current_url, "end_date", "lifting after a second finger on the margin opened a range"
   end
 
   # The tooltip stays after a tap, with its guideline; a touch landing on that
@@ -259,7 +260,7 @@ class ChartTouchTest < ApplicationSystemTestCase
 
     assert_no_selector "#{CHART} .touch-selection", visible: :all
     assert_equal chart_page, URI.parse(page.current_url).path
-    assert_nil URI.parse(page.current_url).query
+    assert_not_includes page.current_url, "end_date"
   end
 
   test "a vertical swipe on the chart scrolls the page and shows no tooltip" do
@@ -286,7 +287,8 @@ class ChartTouchTest < ApplicationSystemTestCase
   # page stays in its first second: with no touch yet, the mouse must work.
   test "the mouse works before any touch, even in the page's first second" do
     clock = page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: "performance.now = () => 500")
-    visit chart_page
+    # A whole month, so that the days on the chart do not depend on the date of the run.
+    visit chart_page(period_type: "monthly", start_date: 1.month.ago.to_date)
     assert_selector "#{CHART} .drag-select-brush .overlay", visible: :all
     page.execute_script(%(document.querySelector("#{CHART}").scrollIntoView({ block: "center" })))
 

@@ -3,18 +3,32 @@ require "application_system_test_case"
 class PeriodPickerBackTest < ApplicationSystemTestCase
   setup do
     sign_in users(:family_admin)
+    @account = accounts(:depository)
   end
 
-  test "Back after a pick shows the previous period" do
-    account = accounts(:depository)
-    visit account_path(account)
-    assert_selector "main h2", text: account.name
+  test "a period is picked by kind, by arrow and from the grid, and Back returns through them" do
+    visit account_path(@account)
+    assert_period l(Date.current, format: :month_year)
 
-    pick_period "90D"
+    pick_kind :ytd
+    assert_period I18n.t("reports.index.period_label.ytd", year: Date.current.year)
+
+    find("a[aria-label='#{I18n.t("reports.index.previous_period")}']").click
+    assert_period (Date.current.year - 1).to_s
+    assert_link I18n.t("reports.index.today")
+
+    find("[data-testid=period-nav] button", text: (Date.current.year - 1).to_s).click
+    find("a[aria-label='#{I18n.t("reports.index.previous_decade")}']").click
+    click_link (Date.current.year / 10 * 10 - 1).to_s
+    assert_period (Date.current.year / 10 * 10 - 1).to_s
+
     page.go_back
-
-    assert_selector "#{period_button("30D")}[aria-expanded='false']"
-    assert_current_path account_path(account)
+    assert_period (Date.current.year - 1).to_s
+    page.go_back
+    assert_period I18n.t("reports.index.period_label.ytd", year: Date.current.year)
+    page.go_back
+    assert_period l(Date.current, format: :month_year)
+    assert_current_path account_path(@account)
   end
 
   test "Back after a tab switch and a pick shows the tab and the previous period" do
@@ -23,74 +37,36 @@ class PeriodPickerBackTest < ApplicationSystemTestCase
     find("[role='tab']", text: "Holdings").click
     assert_current_path account_path(account, tab: "holdings")
 
-    pick_period "90D"
+    pick_kind :last_12_months
     page.go_back
 
-    assert_selector "#{period_button("30D")}[aria-expanded='false']"
+    assert_period l(Date.current, format: :month_year)
     assert_selector "[role='tab'][aria-selected='true']", text: "Holdings"
     assert_current_path account_path(account, tab: "holdings")
   end
 
-  test "Back from a page opened after a pick shows the pick, then the previous period" do
-    visit account_path(accounts(:depository))
-    pick_period "90D"
-    click_link "Transactions"
-    assert_selector "main h1", text: "Transactions"
+  test "the portfolio takes dates picked by hand" do
+    users(:family_admin).update!(preferences: { "preview_features_enabled" => true })
+    visit portfolio_path
 
-    page.go_back
-    assert_selector period_button("90D")
-
-    page.go_back
-    assert_selector "#{period_button("30D")}[aria-expanded='false']"
-    assert_current_path account_path(accounts(:depository))
-  end
-
-  test "Back after leaving before a pick loads stays on the page left for" do
-    visit account_path(accounts(:depository))
-    execute_script(<<~JS)
-      document.addEventListener("turbo:before-fetch-request", function hold(event) {
-        if (event.target.id !== "#{ActionView::RecordIdentifier.dom_id(accounts(:depository), :container)}") return;
-        document.removeEventListener("turbo:before-fetch-request", hold);
-        event.preventDefault();
-        window.releasePick = event.detail.resume;
-      });
-    JS
-    find(any_period_button).click
-    click_link "90D"
-    click_link "Transactions"
-    assert_selector "main h1", text: "Transactions"
-
-    # Turbo 8.0.13 still renders the frame the page left behind, then pushes
-    # its URL and promotes it to a visit.
-    wait_for_turbo_load { execute_script("window.releasePick()") }
-    page.go_back
-
-    assert_not has_selector?(any_period_button, wait: 1)
-    assert_current_path transactions_path
+    pick_kind :custom
+    from = 3.months.ago.to_date
+    fill_in "start_date", with: from
+    assert_current_path(/start_date=#{from.iso8601}/)
+    assert_field "start_date", with: from.iso8601
   end
 
   private
-    def period_button(label)
-      "button[aria-label='#{I18n.t("UI.period_picker.aria_label", period: label)}']"
+    def l(...) = I18n.l(...)
+
+    def assert_period(label)
+      assert_selector "[data-testid=period-nav] button", text: /\A#{Regexp.escape(label)}\z/
     end
 
-    def any_period_button
-      "button[aria-label^='#{I18n.t("UI.period_picker.aria_label", period: "")}']"
-    end
-
-    def pick_period(label)
-      find(any_period_button).click
-      wait_for_turbo_load { click_link label }
-      assert_selector period_button(label)
-    end
-
-    # A pick renders its frame, then Turbo promotes it to a page visit that
-    # pushes the new URL. Leaving before that visit's turbo:load cancels it,
-    # which no person clicks fast enough to do.
-    def wait_for_turbo_load
-      execute_script("document.addEventListener('turbo:load', () => document.documentElement.dataset.turboLoaded = '', { once: true })")
-      yield
-      assert_selector "html[data-turbo-loaded]", visible: :all
-      execute_script("delete document.documentElement.dataset.turboLoaded")
+    def pick_kind(type)
+      label = I18n.t("reports.compact.periods.#{type}")
+      find("[data-testid=report-period-menu] button").click
+      click_link label
+      assert_selector "[data-testid=report-period-menu] button", text: label
     end
 end

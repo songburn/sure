@@ -4,7 +4,7 @@ A private fork of [Sure](https://github.com/we-promise/sure) (AGPL-3.0) that rep
 for one family: two users, one shared money pot, PLN as the main currency, a home-screen PWA on
 iPhone. This file is the living plan: update it as decisions are made and features land.
 
-Last updated: 2026-12-23.
+Last updated: 2026-12-24.
 
 ## Ground rules
 
@@ -372,6 +372,13 @@ has a flat chart, no position and no purchase price, and rounds its amounts to f
   whole at today's rate. The «gains» chart of an account stays in its currency.
 - Rates for a picked currency come with a job at once and then with the daily import.
 
+The period of the charts (built 2026-12-24, owner's request: chosen as in Reports, on every page).
+The Portfolio and the account page have the kinds of Reports (`PeriodSelection`, the concern
+`PeriodSelectable`, views in `period_selections/`): a menu, arrows, a grid of months, own dates. The
+kind picked last is remembered for both pages, and they open on its current period; own dates are not
+remembered. Loan accounts keep upstream's list, whose chart reaches into the future. «Операции» has a
+picker of its own, agreed with the owner before.
+
 Not doing (owner): an IKE type, an import of trades with fees, weekend prices, a split of the
 result into price and exchange rate, tax-grade gains (taxes are done in another app).
 
@@ -523,6 +530,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/models/investment_statement.rb` | the cost of a holding in a method of its own, which `InCurrency` overrides (feature 6) |
 | `app/controllers/{portfolios,accounts}_controller.rb`, `app/views/portfolios/{show,_holdings,_holding_positions,_accounts}.html.erb`, `app/views/accounts/_balance_card.html.erb` | the overview, the currency menu, amounts in the picked currency (feature 6) |
 | `app/components/UI/account/chart.{rb,html.erb}`, `app/models/account/chartable.rb`, `app/models/balance/linked_investment_series_normalizer.rb` | an investment account's chart in the picked currency (feature 6) |
+| `app/controllers/{portfolios,accounts}_controller.rb`, `app/helpers/portfolios_helper.rb`, `app/views/portfolios/show.html.erb`, `app/views/accounts/show.html.erb`, `app/components/UI/{account_page,account/chart}.{rb,html.erb}`, `app/components/UI/account/activity_feed.html.erb` | the period chosen as in Reports; without a `period_selection` the chart shows upstream's list, as for loans (feature 6) |
+| `test/controllers/{portfolios_controller,accounts_controller,concerns/periodable}_test.rb`, `test/components/UI/account/chart_test.rb`, `test/system/{period_picker_back,account_chart_drag_select,chart_touch}_test.rb` | they pick the period the new way; `periodable_test` goes through a loan (feature 6) |
 | `app/models/market_data_importer.rb` | one line: the rates of picked currencies (feature 6) |
 | `test/controllers/portfolios_controller_test.rb` | the overview, the period picker and the number of queries (feature 6) |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |

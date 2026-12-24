@@ -1,15 +1,12 @@
 <%# locals: (family:, selected:, url:, extra_params: {}) %>
 <%# The currency investments are shown in, for every page at once. The same shape as
-    UI::PeriodPicker, which it stands beside. %>
+    reports/_period_menu, which it stands beside. %>
 <%= render DS::Menu.new(variant: :button, placement: "bottom-end") do |menu| %>
   <% menu.with_button(
-       type: "button",
-       class: "inline-flex items-center gap-1.5 bg-container border border-secondary font-medium rounded-lg pl-3 pr-2 py-2 text-sm cursor-pointer text-primary hover:bg-container-inset-hover focus:outline-hidden focus:ring-0",
+       text: Money::Currency.new(selected).symbol,
+       variant: :outline, icon: "chevron-down", icon_position: :right,
        aria: { label: t("portfolio_currency.menu_aria", currency: selected) }
-     ) do %>
-    <span class="whitespace-nowrap"><%= Money::Currency.new(selected).symbol %></span>
-    <%= icon("chevron-down", size: "sm") %>
-  <% end %>
+     ) %>
 
   <% PortfolioCurrency.options(family).each do |code| %>
     <% menu.with_item(
