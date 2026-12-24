@@ -6,21 +6,13 @@
 module PhoneEntryForm
   extend ActiveSupport::Concern
 
-  PHONE = /iPhone|Android.+Mobile/
-
   included do
-    helper_method :phone?
-
     before_action(only: %i[new create]) { request.variant = :phone if phone? }
     before_action :name_phone_entry, only: :create, if: :phone?
     before_action :prepare_phone_entry, only: :index, if: :phone?
   end
 
   private
-    def phone?
-      request.user_agent.to_s.match?(PHONE)
-    end
-
     def name_phone_entry
       entry = params[:entry]
       return if entry.blank? || entry[:name].present?

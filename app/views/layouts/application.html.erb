@@ -40,12 +40,21 @@ end %>
         </div>
       <% end %>
 
-      <%= render(
-        "accounts/account_sidebar_tabs",
-        family: Current.family,
-        active_tab: @account_group_tab,
-        mobile: true
-      ) %>
+      <% if phone? %>
+        <%# Outside the window until it is opened, so it is loaded only then. %>
+        <%= turbo_frame_tag "accounts_panel", src: accounts_panel_path({ account_id: sidebar_active_account_id }.compact), loading: :lazy, target: "_top", refresh: :morph, class: "block" do %>
+          <div class="flex justify-center py-12" role="status" aria-label="<%= t("layouts.application.loading_accounts") %>">
+            <%= icon("loader-circle", class: "animate-spin") %>
+          </div>
+        <% end %>
+      <% else %>
+        <%= render(
+          "accounts/account_sidebar_tabs",
+          family: Current.family,
+          active_tab: @account_group_tab,
+          mobile: true
+        ) %>
+      <% end %>
     </div>
 
     <%# MOBILE - Top nav. Sticky with a solid background, though the page never scrolls under it:
@@ -112,7 +121,7 @@ end %>
       <div id="sidebar-scroll" data-controller="preserve-scroll" class="px-4 h-full flex flex-col overflow-y-auto [scrollbar-gutter:stable]">
         <% if content_for?(:sidebar) %>
           <%= yield :sidebar %>
-        <% else %>
+        <% elsif !phone? %>
           <div class="grow">
             <%= render "accounts/account_sidebar_tabs", family: Current.family, active_tab: @account_group_tab %>
           </div>

@@ -33,8 +33,11 @@ module AccountsHelper
   # Used as a cache-key component so the sidebar's active-link styling is
   # correct without busting the cache for every unrelated path change.
   def sidebar_active_account_id
-    match = request.path.match(%r{\A/accounts/([\w-]+)})
-    match && match[1]
+    @sidebar_active_account_id || request.path[%r{\A/accounts/([\w-]+)}, 1]
+  end
+
+  def sidebar_active_account?(account)
+    account.id == sidebar_active_account_id
   end
 
   # The id of the permanent wrapper around a sidebar sparkline frame. On a

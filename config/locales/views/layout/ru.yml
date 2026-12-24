@@ -2,6 +2,7 @@
 ru:
   layouts:
     application:
+      loading_accounts: Счета загружаются
       nav:
         assistant: Ассистент
         budgets: Бюджеты

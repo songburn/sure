@@ -14,6 +14,10 @@ export default class extends Controller {
 
   openMobileSidebar() {
     this.mobileSidebarTarget.classList.remove("hidden");
+
+    // On a phone the accounts load by themselves when first seen; after a lost connection, on opening again.
+    const frame = this.mobileSidebarTarget.querySelector("#accounts_panel");
+    if (frame && !frame.matches("[complete], [busy]")) frame.reload();
   }
 
   closeMobileSidebar() {
