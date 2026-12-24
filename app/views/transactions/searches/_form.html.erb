@@ -1,49 +1,104 @@
+<%# One row. On a phone the search is an icon that opens over the row; from tablets up it is a field of its own. %>
+<% searching = @q["search"].present? %>
+<% filter_count = transaction_filter_count(@q) %>
+<% filters = @q.except("search") %>
+<%# What stands aside while a phone searches. %>
+<% aside = "max-md:group-data-[searching=true]/toolbar:hidden" %>
 <%= form_with url: transactions_path,
               id: "transactions-search",
               scope: :q,
               method: :get,
-              data: { controller: "auto-submit-form" } do |form| %>
-  <%= hidden_field_tag :per_page, params[:per_page] %>
+              class: "group/toolbar flex items-center gap-2",
+              data: { controller: "transactions-search", searching: searching && !@upcoming } do |form| %>
+  <%= hidden_field_tag :per_page, params[:per_page], id: nil if params[:per_page].present? %>
+  <%= transactions_period_fields(@period) %>
 
-  <div class="flex gap-2 mb-4">
-    <div class="grow">
-      <div class="flex items-center px-3 py-2 gap-2 border border-secondary rounded-lg focus-within:ring-secondary focus-within:border-secondary">
+  <% if @transactions.any? && !@upcoming %>
+    <%= check_box_tag "selection_entry", "1", false,
+          class: "checkbox checkbox--light hidden lg:block shrink-0 ml-5 mr-2",
+          aria: { label: t("transactions.toolbar.select_all") },
+          data: { action: "bulk-select#togglePageSelection", checkbox_toggle_target: "selectionEntry" } %>
+  <% end %>
+
+  <%= tag.fieldset disabled: @upcoming, class: "contents" do %>
+    <div class="grow min-w-0 max-md:hidden max-md:group-data-[searching=true]/toolbar:block <%= "opacity-50" if @upcoming %>">
+      <div class="flex items-center px-3 gap-2 h-11 md:h-9 md:pointer-coarse:h-11 border border-secondary rounded-lg bg-container focus-within:border-primary">
         <%= icon("search") %>
-        <%= form.text_field :search,
-                            placeholder: t(".search_placeholder"),
-                            value: @q[:search],
-                            class: "form-field__input placeholder:text-sm placeholder:text-secondary",
-                            "data-auto-submit-form-target": "auto" %>
+        <%= form.search_field :search,
+                              placeholder: t("transactions.toolbar.search_all_dates"),
+                              aria: { label: t("transactions.toolbar.search") },
+                              value: @q["search"],
+                              autocomplete: "off",
+                              enterkeyhint: "search",
+                              class: "form-field__input max-md:text-base placeholder:text-sm placeholder:text-secondary",
+                              data: { transactions_search_target: "field", action: "blur->transactions-search#submitOnLeave" } %>
       </div>
     </div>
+  <% end %>
 
+  <%= render DS::Link.new(
+        text: t("transactions.toolbar.cancel_search"),
+        variant: "ghost",
+        href: transactions_period_path(@period, filters: filters),
+        class: "hidden max-md:group-data-[searching=true]/toolbar:inline-flex h-11",
+        data: { action: "transactions-search#cancel" }
+      ) %>
+
+  <% if @upcoming || @upcoming_count.positive? || !Current.family.recurring_transactions_disabled? %>
+    <%= render DS::Link.new(
+          text: safe_join([ t("transactions.upcoming.toggle"), (tag.span(@upcoming_count, class: "opacity-60") if @upcoming_count.positive?) ].compact, " "),
+          icon: "calendar-clock",
+          variant: @upcoming ? "primary" : "outline",
+          href: transactions_period_path(@period, filters: @q, tab: ("upcoming" unless @upcoming)),
+          class: class_names("pointer-coarse:h-11 max-md:mr-auto", aside, "[&]:bg-container": !@upcoming),
+          aria: { current: ("true" if @upcoming) },
+          data: { testid: "transactions-upcoming" }
+        ) %>
+  <% end %>
+
+  <%= render DS::Button.new(
+        icon: "search",
+        variant: "outline",
+        disabled: @upcoming,
+        class: class_names("md:hidden [&]:bg-container disabled:opacity-50", aside),
+        aria: { label: t("transactions.toolbar.search") },
+        data: { action: "transactions-search#open", testid: "transactions-search-open" }
+      ) %>
+
+  <div class="relative shrink-0 <%= aside %>">
     <%= render DS::Popover.new(variant: "button", no_padding: true) do |popover| %>
       <% popover.with_button(
         id: "transaction-filters-button",
         type: "button",
-        text: t(".filter"),
-        variant: "outline",
-        icon: "list-filter"
+        variant: filter_count.positive? && !@upcoming ? "icon-inverse" : "outline",
+        icon: "list-filter",
+        disabled: @upcoming,
+        class: class_names("disabled:opacity-50", "[&]:bg-container": filter_count.zero? || @upcoming),
+        aria: { label: filter_count.positive? ? t("transactions.filters_active", count: filter_count) : t(".filter") }
       ) %>
 
       <% popover.with_custom_content do %>
-        <%= turbo_frame_tag "transaction-filters", src: filters_transactions_path(q: @q), loading: :lazy do %>
+        <%= turbo_frame_tag "transaction-filters", src: filters_transactions_path({ q: filters.merge(@period.to_filters).presence, period: ("all_time" if @period.all_time?) }.compact), loading: :lazy do %>
+          <%# Until the menu loads, the filters in force travel with a search as they are. %>
+          <%= transaction_filter_fields(filters) %>
           <div class="flex items-center justify-center h-[50vh] md:h-80 w-full md:w-[540px] p-6">
             <p class="text-sm text-secondary animate-pulse"><%= t("transactions.searches.menu.loading") %></p>
           </div>
         <% end %>
       <% end %>
     <% end %>
-
-    <%= button_tag type: "button",
-        id: "toggle-checkboxes-button",
-        aria: { label: t(".toggle_selection_checkboxes") },
-        class: "lg:hidden font-medium whitespace-nowrap inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover",
-        data: {
-          action: "click->checkbox-toggle#toggle",
-          checkbox_toggle_target: "toggleButton"
-        } do %>
-      <%= icon("list-todo") %>
+    <% if filter_count.positive? && !@upcoming %>
+      <span aria-hidden="true" data-testid="transactions-filter-count" class="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-info text-inverse text-xs font-medium flex items-center justify-center pointer-events-none"><%= filter_count %></span>
     <% end %>
   </div>
+
+  <%= render DS::Button.new(
+        id: "toggle-checkboxes-button",
+        icon: "list-todo",
+        variant: "outline",
+        disabled: @upcoming,
+        class: class_names("lg:hidden [&]:bg-container disabled:opacity-50 aria-pressed:bg-inverse aria-pressed:[&_svg]:text-inverse", aside),
+        aria: { label: t(".toggle_selection_checkboxes"), pressed: "false" },
+        data: { action: "click->checkbox-toggle#toggle", checkbox_toggle_target: "toggleButton" }
+      ) %>
 <% end %>

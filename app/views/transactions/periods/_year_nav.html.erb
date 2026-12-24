@@ -1,0 +1,37 @@
+<%# locals: (period:, filters:, year:, tab:) %>
+<% picker = ->(shown_year) do
+     period_transactions_path({
+       q: filters.merge(period.to_filters).presence,
+       period: ("all_time" if period.all_time?),
+       per_page: params[:per_page].presence,
+       year: shown_year,
+       tab: tab
+     }.compact)
+   end %>
+<div class="flex items-center justify-between mb-1">
+  <%= render DS::Link.new(
+        variant: "icon",
+        icon: "chevron-left",
+        href: picker.call(year - 1),
+        frame: "transactions_period_picker",
+        aria: { label: t("transactions.period.previous_year") }
+      ) %>
+  <span class="text-sm font-medium text-primary"><%= year %></span>
+  <% if year < Date.current.year %>
+    <%= render DS::Link.new(
+          variant: "icon",
+          icon: "chevron-right",
+          href: picker.call(year + 1),
+          frame: "transactions_period_picker",
+          aria: { label: t("transactions.period.next_year") }
+        ) %>
+  <% else %>
+    <%= render DS::Button.new(
+          variant: "icon",
+          icon: "chevron-right",
+          disabled: true,
+          class: "opacity-40",
+          aria: { label: t("transactions.period.next_year") }
+        ) %>
+  <% end %>
+</div>

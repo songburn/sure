@@ -2,10 +2,14 @@ class TransactionsController < ApplicationController
   include EntryableResource
   include FilterClearable
   include PhoneEntryForm
+  include TransactionFilterParams
+
+  # What the page forgets between visits: it always opens on the current month.
+  VISIT_ONLY_FILTERS = [ *PERIOD_KEYS, "search" ].freeze
 
   before_action :set_entry_for_unlock, only: :unlock
   before_action :set_entry_for_tags, only: :update_tags
-  before_action :store_params!, only: :index
+  before_action :restore_filters, :remember_view, only: :index
 
   helper_method :new_transaction_idempotency_key
 
@@ -23,13 +27,18 @@ class TransactionsController < ApplicationController
   end
 
   def index
-    @q = search_params
+    @period = requested_period
+    @q = search_params.except(*PERIOD_KEYS)
     @accessible_account_ids = Current.user.accessible_accounts.pluck(:id)
-    @search = Transaction::Search.new(Current.family, filters: @q, accessible_account_ids: @accessible_account_ids)
+    load_upcoming
 
-    base_scope = @search.transactions_scope
-                       .reverse_chronological
-                       .includes(
+    # A search looks through every date; the period waits in the URL until it is over.
+    search_filters = @q["search"].present? ? @q : @q.merge(@period.to_filters)
+    @search = transaction_search(search_filters)
+    @totals = @search.totals if @q.any? && !@upcoming
+
+    listed = @upcoming ? @scheduled.chronological : @search.transactions_scope.reverse_chronological
+    base_scope = listed.includes(
                          { entry: :account },
                          :category, { merchant: { logo_attachment: :blob } }, :tags,
                          # Union of #2643 counterpart UI + Skylight category-menu N+1:
@@ -83,41 +92,17 @@ class TransactionsController < ApplicationController
       Current.annotatable_entries.uncategorized_transactions.count
     end
 
-    # Load projected recurring transactions for next 10 days. Only the IDs are
-    # cached: cached ActiveRecord objects outlive schema changes across
-    # upgrades and raise MissingAttributeError for columns added since.
-    projected_recurring_ids = Rails.cache.fetch(projected_recurring_cache_key, expires_in: 1.day) do
-      Current.family.recurring_transactions
-                    .accessible_by(Current.user)
-                    .active
-                    .where("next_expected_date <= ? AND next_expected_date >= ?",
-                           10.days.from_now.to_date,
-                           Date.current)
-                    .pluck(:id)
-    end
-    @projected_recurring = if projected_recurring_ids.empty?
-      []
-    else
-      Current.family.recurring_transactions.accessible_by(Current.user)
-                    .where(id: projected_recurring_ids).includes(merchant: { logo_attachment: :blob }).to_a
-    end
-
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.transactions"), nil ] ]
   end
 
   def clear_filter
-    updated_params = {
-      "q" => without_cleared_filter(search_params),
-      "page" => params[:page],
-      "per_page" => params[:per_page]
-    }
+    filters = without_cleared_filter(search_params)
 
-    # Add flag to indicate filters were explicitly cleared
-    updated_params["filter_cleared"] = "1" if updated_params["q"].blank?
-
-    Current.session.update!(prev_transaction_page_params: updated_params)
-
-    redirect_to transactions_path(updated_params)
+    redirect_to transactions_path({
+      q: filters,
+      period: ("all_time" if requested_period.all_time?),
+      per_page: params[:per_page].presence
+    }.compact)
   end
 
   def create
@@ -851,57 +836,71 @@ class TransactionsController < ApplicationController
       permitted
     end
 
-    # Permitted search filters from the q param, with blank values and
-    # unsupported ai_status / attachment_status values dropped.
-    def search_params
-      cleaned_params = params.fetch(:q, {})
-              .permit(
-                :start_date, :end_date, :search, :amount,
-                :amount_operator, :active_accounts_only,
-                accounts: [], account_ids: [],
-                categories: [], merchants: [], types: [], tags: [], status: [], ai_status: [],
-                attachment_status: [], reconcile_status: []
-              )
-              .to_h
-              .compact_blank
-
-      cleaned_params.delete(:amount_operator) unless cleaned_params[:amount].present?
-
-      if cleaned_params[:ai_status]
-        cleaned_params[:ai_status] &= Transaction::Search::AI_STATUSES
-        cleaned_params.delete(:ai_status) if cleaned_params[:ai_status].empty?
-      end
-
-      if cleaned_params[:attachment_status]
-        cleaned_params[:attachment_status] &= Transaction::Search::ATTACHMENT_STATUSES
-        cleaned_params.delete(:attachment_status) if cleaned_params[:attachment_status].empty?
-      end
-
-      cleaned_params
+    def transaction_search(filters)
+      Transaction::Search.new(Current.family, filters: filters, accessible_account_ids: @accessible_account_ids)
     end
 
-    def store_params!
-      if should_restore_params?
-        params_to_restore = {}
+    # What is ahead: operations already entered for a later day, and the
+    # recurring ones expected soon.
+    def load_upcoming
+      @scheduled = transaction_search("start_date" => Date.tomorrow.iso8601).transactions_scope
+      @projected_recurring = Current.family.recurring_transactions_disabled? ? [] : projected_recurring
+      @upcoming_count = @scheduled.count + @projected_recurring.size
+      @upcoming = params[:tab] == "upcoming"
+    end
 
-        params_to_restore[:q] = stored_params["q"].presence || {}
-        params_to_restore[:page] = stored_params["page"].presence || 1
-        params_to_restore[:per_page] = stored_params["per_page"].presence || 50
+    # Recurring transactions of the next 10 days. Only the IDs are cached:
+    # cached ActiveRecord objects outlive schema changes across upgrades and
+    # raise MissingAttributeError for columns added since.
+    def projected_recurring
+      ids = Rails.cache.fetch(projected_recurring_cache_key, expires_in: 1.day) do
+        Current.family.recurring_transactions
+                      .accessible_by(Current.user)
+                      .active
+                      .where("next_expected_date <= ? AND next_expected_date >= ?",
+                             10.days.from_now.to_date,
+                             Date.current)
+                      .pluck(:id)
+      end
+      return [] if ids.empty?
 
-        redirect_to transactions_path(params_to_restore)
+      Current.family.recurring_transactions.accessible_by(Current.user)
+                    .where(id: ids).includes(merchant: { logo_attachment: :blob }).to_a
+    end
+
+    # Opening the page itself brings back the person's filters, on the current month.
+    def restore_filters
+      return if request.query_parameters.present? || remembered_filters.blank?
+
+      flash.keep
+      redirect_to transactions_path(q: remembered_filters.merge(Transaction::ListPeriod.current_month.to_filters))
+    end
+
+    # Filters set on this page are remembered. Those a link from another page
+    # brings hold only for that visit, along with what is changed during it.
+    def remember_view
+      view = stored_params.slice("q", "per_page", "visiting")
+      view["per_page"] = params[:per_page] if params[:per_page].present?
+
+      if params.key?(:q) || params[:period].present?
+        filters = search_params.except(*VISIT_ONLY_FILTERS)
+        view["visiting"] = filters != remembered_filters && (view["visiting"].present? || !from_this_page?)
+        view["q"] = filters unless view["visiting"]
       else
-        Current.session.update!(
-          prev_transaction_page_params: {
-            q: search_params,
-            page: params[:page],
-            per_page: params[:per_page].presence || stored_params["per_page"]
-          }
-        )
+        view["visiting"] = false
       end
+
+      Current.session.update!(prev_transaction_page_params: view) if view != stored_params
     end
 
-    def should_restore_params?
-      request.query_parameters.blank? && (stored_params["q"].present? || stored_params["page"].present? || stored_params["per_page"].present?)
+    def remembered_filters
+      (stored_params["q"].presence || {}).except(*VISIT_ONLY_FILTERS)
+    end
+
+    def from_this_page?
+      URI.parse(request.referer.to_s).path == transactions_path
+    rescue URI::InvalidURIError
+      false
     end
 
     def stored_params

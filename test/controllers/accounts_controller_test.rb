@@ -1713,12 +1713,11 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "shares account per_page preference with the global transactions page" do
+    entries(:transaction).update!(date: Date.current)
     get account_url(@account, per_page: 50)
     assert_response :success
 
     get transactions_url
-    assert_response :redirect
-    follow_redirect!
     assert_response :success
     assert_select "select[name='per_page'] option[value='50'][selected]"
   end

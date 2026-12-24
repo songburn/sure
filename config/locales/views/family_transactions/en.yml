@@ -1,0 +1,37 @@
+---
+en:
+  transactions:
+    filters_active:
+      one: "Filters: %{count} selected"
+      other: "Filters: %{count} selected"
+    found:
+      one: "%{count} transaction"
+      other: "%{count} transactions"
+    period:
+      all_time: All time
+      apply: Show
+      choose: Choose a period
+      custom: Dates
+      from: From
+      monthly: Month
+      next: Next period
+      next_year: Next year
+      open: "Open %{period}"
+      previous: Previous period
+      previous_year: Previous year
+      quarter: "Q%{quarter}"
+      quarterly: Quarter
+      since: "Since %{date}"
+      to: To
+      until: "Until %{date}"
+      yearly: Year
+    toolbar:
+      cancel_search: Cancel
+      search: Search
+      search_all_dates: Search all dates
+      select_all: Select all transactions on this page
+    upcoming:
+      empty: Nothing ahead yet
+      empty_hint: Transactions with a future date and recurring ones of the next 10 days show up here.
+      heading: Coming up
+      toggle: Upcoming

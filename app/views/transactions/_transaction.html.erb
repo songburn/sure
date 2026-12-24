@@ -19,7 +19,7 @@
          data-controller="clickable-row"
          data-action="click->clickable-row#open">
 
-      <div class="pr-4 lg:pr-10 flex items-center gap-3 lg:gap-4 col-span-5 min-w-0 max-md:flex-1">
+      <div class="pr-4 flex items-center gap-3 lg:gap-4 col-span-5 min-w-0 max-md:flex-1">
         <%= check_box_tag dom_id(entry, "selection"),
             disabled: transaction.transfer.present? && !bulk_reconcilable_transfer?(entry),
             class: "checkbox checkbox--light hidden lg:block",
@@ -48,37 +48,46 @@
 
         <div class="flex-1 max-w-full min-w-0 <%= "opacity-50 text-secondary" if entry.excluded %>">
           <%= content_tag :div, class: ["flex items-center gap-3 lg:gap-4"] do %>
-            <div class="hidden lg:flex shrink-0">
-              <% if transaction.transfer? %>
-                <%= render DS::FilledIcon.new(
-                  icon: "arrow-right-left",
-                  hex_color: ThemeColor.css(Category::TRANSFER_COLOR),
-                  size: "lg",
-                  rounded: true
-                ) %>
-              <% elsif transaction_security_logo_url.present? %>
-                <%= image_tag Setting.transform_brand_fetch_url(transaction_security_logo_url),
-                    class: "w-9 h-9 rounded-full border border-secondary",
-                    loading: "lazy" %>
-              <% elsif transaction.merchant&.logo_url.present? %>
-                <%= image_tag Setting.transform_brand_fetch_url(transaction.merchant.logo_url),
-                    class: "w-9 h-9 rounded-full border border-secondary",
-                    loading: "lazy" %>
-              <% else %>
-                <div class="hidden lg:flex">
+            <%# An account lists trades and balances beside these rows, all led by an icon. In a list of
+                operations alone the name takes that room, with only a logo before it. %>
+            <% if view_ctx != "global" %>
+              <div class="hidden lg:flex shrink-0">
+                <% if transaction.transfer? %>
                   <%= render DS::FilledIcon.new(
-                    variant: :text,
-                    text: entry.name,
+                    icon: "arrow-right-left",
+                    hex_color: ThemeColor.css(Category::TRANSFER_COLOR),
                     size: "lg",
                     rounded: true
                   ) %>
-                </div>
-              <% end %>
-            </div>
+                <% elsif transaction_security_logo_url.present? %>
+                  <%= image_tag Setting.transform_brand_fetch_url(transaction_security_logo_url),
+                      class: "w-9 h-9 rounded-full border border-secondary",
+                      loading: "lazy" %>
+                <% elsif transaction.merchant&.logo_url.present? %>
+                  <%= image_tag Setting.transform_brand_fetch_url(transaction.merchant.logo_url),
+                      class: "w-9 h-9 rounded-full border border-secondary",
+                      loading: "lazy" %>
+                <% else %>
+                  <div class="hidden lg:flex">
+                    <%= render DS::FilledIcon.new(
+                      variant: :text,
+                      text: entry.name,
+                      size: "lg",
+                      rounded: true
+                    ) %>
+                  </div>
+                <% end %>
+              </div>
+            <% end %>
 
             <div class="truncate flex-1 min-w-0">
               <div class="space-y-0.5">
                 <div class="flex items-center gap-1 min-w-0" data-tag-fit-bounds="0.5">
+                  <% if view_ctx == "global" && (logo_url = transaction_security_logo_url || transaction.merchant&.logo_url).present? %>
+                    <%= image_tag Setting.transform_brand_fetch_url(logo_url),
+                        class: "hidden lg:block shrink-0 w-5 h-5 mr-1 rounded-full border border-secondary",
+                        loading: "lazy" %>
+                  <% end %>
                   <div class="truncate flex-shrink">
                     <%= link_to(
                           entry.name,
@@ -104,13 +113,19 @@
 
                     <%# Scheduled (future-dated) indicator %>
                     <% if entry.scheduled? %>
-                      <%= render DS::Pill.new(
-                        label: t("transactions.transaction.scheduled"),
-                        tone: :neutral,
-                        marker: false,
-                        icon: "calendar"
-                      ) %>
-                      <%= render DS::Tooltip.new(text: t("transactions.transaction.scheduled_tooltip"), as: :span) %>
+                      <% if view_ctx == "global" %>
+                        <%# The day over the row already says when; the pill would take the name's room. %>
+                        <span class="sr-only"><%= t("transactions.transaction.scheduled") %></span>
+                        <%= render DS::Tooltip.new(text: t("transactions.transaction.scheduled_tooltip"), icon: "calendar-clock", as: :span) %>
+                      <% else %>
+                        <%= render DS::Pill.new(
+                          label: t("transactions.transaction.scheduled"),
+                          tone: :neutral,
+                          marker: false,
+                          icon: "calendar"
+                        ) %>
+                        <%= render DS::Tooltip.new(text: t("transactions.transaction.scheduled_tooltip"), as: :span) %>
+                      <% end %>
                     <% end %>
 
                     <%# Potential duplicate indicator - different styling for low vs medium confidence %>

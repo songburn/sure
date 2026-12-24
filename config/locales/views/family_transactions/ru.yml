@@ -1,0 +1,41 @@
+---
+ru:
+  transactions:
+    filters_active:
+      few: "Фильтры: выбрано %{count}"
+      many: "Фильтры: выбрано %{count}"
+      one: "Фильтры: выбран %{count}"
+      other: "Фильтры: выбрано %{count}"
+    found:
+      few: "%{count} операции"
+      many: "%{count} операций"
+      one: "%{count} операция"
+      other: "%{count} операций"
+    period:
+      all_time: Всё время
+      apply: Показать
+      choose: Выбрать период
+      custom: Даты
+      from: С
+      monthly: Месяц
+      next: Следующий период
+      next_year: Следующий год
+      open: "Открыть: %{period}"
+      previous: Предыдущий период
+      previous_year: Предыдущий год
+      quarter: "%{quarter} квартал"
+      quarterly: Квартал
+      since: "С %{date}"
+      to: По
+      until: "По %{date}"
+      yearly: Год
+    toolbar:
+      cancel_search: Отмена
+      search: Поиск
+      search_all_dates: Поиск по всем датам
+      select_all: Выбрать все операции на странице
+    upcoming:
+      empty: Впереди пока ничего нет
+      empty_hint: Здесь появятся операции с будущей датой и регулярные операции на ближайшие 10 дней.
+      heading: Ближайшие операции
+      toggle: Предстоящие

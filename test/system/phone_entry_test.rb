@@ -248,6 +248,24 @@ class PhoneEntryTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid='phone-entry']"
   end
 
+  test "the search opens over the toolbar and Cancel gives it back" do
+    find("[data-testid='transactions-search-open']").click
+    assert_field "Search all dates", focused: true
+    assert_no_selector "#toggle-checkboxes-button"
+
+    fill_in "Search all dates", with: "corn"
+    click_on "Cancel"
+    assert_selector "#toggle-checkboxes-button"
+    assert_no_selector "#transactions-found"
+
+    find("[data-testid='transactions-search-open']").click
+    fill_in "Search all dates", with: "corn\n"
+    assert_selector "#total-transactions", text: "1 transaction"
+    click_on "Cancel"
+    assert_selector "#toggle-checkboxes-button"
+    assert_no_field "Search all dates"
+  end
+
   test "the button stays above the keyboard" do
     open_form
     show_keyboard

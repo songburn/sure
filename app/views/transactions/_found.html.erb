@@ -1,0 +1,18 @@
+<%# locals: (totals:, count:) %>
+<%# What the filters found. Transfers are named only when there is nothing else: next to income
+    or spending they are not part of either sum. %>
+<% sums = if totals.income_money.zero? && totals.expense_money.zero?
+     [ [ "inflow", totals.transfer_inflow_money ], [ "outflow", -totals.transfer_outflow_money ] ]
+   else
+     [ [ "income", totals.income_money ], [ "expense", -totals.expense_money ] ]
+   end.reject { |_, money| money.zero? } %>
+<p id="transactions-found" class="px-1 text-sm text-secondary">
+  <span id="total-transactions"><%= t("transactions.found", count: count) %></span>
+  <% if totals.excluded_scheduled_count.positive? %>
+    <span id="scheduled-transactions-count">(<%= t("transactions.summary.scheduled_count", count: totals.excluded_scheduled_count) %>)</span>
+  <% end %>
+  <% sums.each do |name, money| %>
+    <span aria-hidden="true">·</span>
+    <span id="total-<%= name %>" class="<%= class_names("font-medium privacy-sensitive", money.positive? ? "text-success" : "text-primary privacy-open") %>"><%= money.format %></span>
+  <% end %>
+</p>

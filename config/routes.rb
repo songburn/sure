@@ -638,6 +638,7 @@ Rails.application.routes.draw do
       delete :clear_filter
       get :name_suggestions
       get :filters, to: "transactions/filters#show"
+      get :period, to: "transactions/periods#show"
     end
 
     member do

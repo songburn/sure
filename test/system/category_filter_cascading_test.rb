@@ -13,7 +13,7 @@ class CategoryFilterCascadingTest < ApplicationSystemTestCase
     @child_one_transaction = create_transaction("restaurant purchase", 2.days.ago.to_date, 50, category: @child_one)
     @child_two_transaction = create_transaction("grocery run", 1.day.ago.to_date, 30, category: @child_two)
 
-    visit transactions_url
+    visit transactions_url(period: "all_time")
   end
 
   test "checking a parent category checks all its subcategories" do

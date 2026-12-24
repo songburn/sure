@@ -1,11 +1,12 @@
 <%# locals: (transactions:, projected_recurring:, q:, pagy:, toolbar: true) %>
+<%# With its toolbar the list is the transactions page itself; without, a card on another page. %>
 <div id="transactions"
   data-controller="bulk-select checkbox-toggle<%= " drag-and-drop-import" if toolbar %>"
   data-bulk-select-singular-label-value="<%= t(".transaction") %>"
   data-bulk-select-plural-label-value="<%= t(".transactions") %>"
   data-bulk-select-selected-label-value="<%= t("transactions.selection_bar.selected") %>"
   data-bulk-select-edit-label-value="<%= t("transactions.selection_bar.edit") %>"
-  class="flex flex-col bg-container rounded-xl shadow-border-xs px-3 py-4 lg:p-4 relative group">
+  class="<%= class_names("flex flex-col relative group", "bg-container rounded-xl shadow-border-xs px-3 py-4 lg:p-4": !toolbar) %>">
 
   <% if toolbar %>
     <%= form_with url: imports_path, method: :post, class: "hidden", data: { drag_and_drop_import_target: "form", turbo: false } do |f| %>
@@ -31,9 +32,11 @@
     <%= render "transactions/selection_bar" %>
   </div>
 
-  <% if @pagy.count > 0 || (@projected_recurring.any? && @q.blank?) %>
-    <div class="grow overflow-y-auto">
-      <% if @transactions.any? %>
+  <% if toolbar && @upcoming %>
+    <%= render "transactions/upcoming" %>
+  <% elsif @transactions.any? %>
+    <div class="<%= class_names("grow", "overflow-y-auto": !toolbar) %>">
+      <% unless toolbar %>
         <div class="grid-cols-12 bg-container-inset rounded-xl px-5 py-3 text-xs uppercase font-medium text-secondary items-center mb-4 grid">
           <div class="pl-0.5 col-span-5 flex items-center gap-4">
             <%= check_box_tag "selection_entry",
@@ -51,8 +54,8 @@
         </div>
       <% end %>
 
-      <div class="space-y-6">
-        <%= entries_by_date(@transactions.map(&:entry), totals: true) do |entries| %>
+      <div class="<%= toolbar ? "space-y-3 md:space-y-4" : "space-y-6" %>">
+        <%= entries_by_date(@transactions.map(&:entry), totals: true, on_page: toolbar) do |entries| %>
           <% if Current.user.show_split_grouped? %>
             <% group_split_entries(entries, @split_parents).each do |item| %>
               <% if item.is_a?(EntriesHelper::SplitGroup) %>
@@ -69,11 +72,15 @@
         <% end %>
       </div>
     </div>
+  <% elsif toolbar %>
+    <%= render "transactions/empty_period", period: @period, filters: @q %>
   <% else %>
     <%= render "entries/empty" %>
   <% end %>
 
-  <div class="pt-4">
-    <%= render "shared/pagination", pagy: @pagy %>
-  </div>
+  <% if !toolbar || @pagy.count > 0 %>
+    <div class="pt-4">
+      <%= render "shared/pagination", pagy: @pagy %>
+    </div>
+  <% end %>
 </div>

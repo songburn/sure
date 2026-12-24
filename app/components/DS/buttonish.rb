@@ -78,6 +78,13 @@ class DS::Buttonish < DesignSystemComponent
       icon_container_classes: "items-center justify-center w-12 h-12",
       radius_classes: "rounded-xl",
       text_classes: "text-base"
+    },
+    # The one main action floating over a phone screen.
+    xl: {
+      container_classes: "px-6 py-5",
+      icon_container_classes: "items-center justify-center w-18 h-18",
+      radius_classes: "rounded-2xl",
+      text_classes: "text-lg"
     }
   }.freeze
 

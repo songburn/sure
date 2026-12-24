@@ -1,0 +1,68 @@
+<%# locals: (period:, filters:, year:, tab: nil) %>
+<%# The kinds of period on top, the periods of that kind below. %>
+<% tabs_offered = %w[monthly quarterly yearly custom] %>
+<% open_tab = [ tab, period.type.to_s, "monthly" ].find { |id| tabs_offered.include?(id) } %>
+<%= turbo_frame_tag "transactions_period_picker" do %>
+  <div class="p-3 md:w-80 space-y-2">
+    <%= render DS::Tabs.new(active_tab: open_tab) do |tabs| %>
+      <% tabs.with_nav(classes: "mb-3") do |nav| %>
+        <% tabs_offered.each do |id| %>
+          <% nav.with_btn(id: id, label: t("transactions.period.#{id}"), classes: "pointer-coarse:py-2") %>
+        <% end %>
+      <% end %>
+
+      <% tabs.with_panel(tab_id: "monthly") do %>
+        <%= render "transactions/periods/year_nav", period: period, filters: filters, year: year, tab: "monthly" %>
+        <div class="grid grid-cols-3 gap-1">
+          <% (1..12).each do |month| %>
+            <% option = Transaction::ListPeriod.starting(:monthly, Date.new(year, month)) %>
+            <%= render "transactions/periods/option", option: option, period: period, filters: filters,
+                  label: l(option.start_date, format: :month_alone) %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% tabs.with_panel(tab_id: "quarterly") do %>
+        <%= render "transactions/periods/year_nav", period: period, filters: filters, year: year, tab: "quarterly" %>
+        <div class="grid grid-cols-2 gap-1">
+          <% (1..4).each do |quarter| %>
+            <% option = Transaction::ListPeriod.starting(:quarterly, Date.new(year, quarter * 3)) %>
+            <%= render "transactions/periods/option", option: option, period: period, filters: filters,
+                  label: t("transactions.period.quarter", quarter: quarter) %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% tabs.with_panel(tab_id: "yearly") do %>
+        <div class="grid grid-cols-3 gap-1">
+          <% period.years.each do |number| %>
+            <%= render "transactions/periods/option", option: Transaction::ListPeriod.starting(:yearly, Date.new(number)),
+                  period: period, filters: filters, label: number.to_s %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% tabs.with_panel(tab_id: "custom") do %>
+        <%= form_with url: transactions_path, method: :get, class: "space-y-3", data: { turbo_frame: "_top" } do %>
+          <%= transaction_filter_fields(filters) %>
+          <%= hidden_field_tag(:per_page, params[:per_page], id: nil) if params[:per_page].present? %>
+          <div class="grid grid-cols-2 gap-2">
+            <% { start_date: "from", end_date: "to" }.each do |field, name| %>
+              <label class="min-w-0 space-y-1">
+                <span class="block text-xs text-secondary"><%= t("transactions.period.#{name}") %></span>
+                <%= date_field_tag "q[#{field}]", period.public_send(field)&.iso8601, id: nil, autocomplete: "off",
+                      class: "block w-full min-w-0 border border-secondary rounded-lg bg-container px-2 py-2 text-base sm:text-sm text-primary" %>
+              </label>
+            <% end %>
+          </div>
+          <%= render DS::Button.new(text: t("transactions.period.apply"), type: "submit", full_width: true, class: "pointer-coarse:h-11") %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <div class="border-t border-secondary pt-2">
+      <%= render "transactions/periods/option", option: Transaction::ListPeriod.all_time, period: period, filters: filters,
+            label: t("transactions.period.all_time") %>
+    </div>
+  </div>
+<% end %>

@@ -38,7 +38,7 @@
           <% end %>
         </div>
 
-        <div>
+        <div class="flex items-center shrink-0">
           <%= render DS::Button.new(text: t(".cancel"), type: "button", variant: "ghost", data: { action: "DS--popover#close" }) %>
           <%= render DS::Button.new(text: t(".apply"), type: :submit) %>
         </div>

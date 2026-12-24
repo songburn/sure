@@ -23,7 +23,7 @@ module EntriesHelper
     result
   end
 
-  def entries_by_date(entries, totals: false)
+  def entries_by_date(entries, totals: false, on_page: false)
     transfer_groups = entries.group_by do |entry|
       # Only check for transfer if it's a transaction
       next nil unless entry.entryable_type == "Transaction"
@@ -49,7 +49,7 @@ module EntriesHelper
 
       next if content.blank?
 
-      render partial: "entries/entry_group", locals: { date:, entries: grouped_entries, content:, totals: }
+      render partial: "entries/entry_group", locals: { date:, entries: grouped_entries, content:, totals:, on_page: }
     end.compact.join.html_safe
   end
 

@@ -17,7 +17,7 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#transactions-search turbo-frame#transaction-filters[loading=lazy][src=?]",
-                  filters_transactions_path(q: { merchants: [ "Amazon" ] })
+                  filters_transactions_path(q: { merchants: [ "Amazon" ] }, period: "all_time")
     assert_select "input[type=checkbox][name='q[merchants][]']", count: 0
   end
 
@@ -775,8 +775,10 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     get transactions_url(per_page: 10)
+    assert_dom "#transactions-found", count: 0
 
-    assert_dom "#total-transactions", count: 1, text: family.entries.transactions.size.to_s
+    get transactions_url(q: { types: [ "expense" ] })
+    assert_dom "#total-transactions", count: 1, text: "3 transactions"
 
     searchable_transaction = create_transaction(account: account, name: "Unique test name")
 
@@ -784,7 +786,7 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
 
     # Only finds 1 transaction that matches filter
     assert_dom "#" + dom_id(searchable_transaction), count: 1
-    assert_dom "#total-transactions", count: 1, text: "1"
+    assert_dom "#total-transactions", count: 1, text: "1 transaction"
     assert_dom "#scheduled-transactions-count", count: 0
   end
 
@@ -796,13 +798,13 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     create_transaction(account: account)
     scheduled = create_transaction(account: account, date: 1.day.from_now.to_date, name: "Scheduled bill")
 
-    get transactions_url
+    get transactions_url(q: { types: [ "expense" ] })
 
     # The scheduled entry is excluded from totals.count (see Transaction::Search#totals)
     # but still rendered in the list below -- the headline must match the list, not the totals.
     assert_dom "#" + dom_id(scheduled), count: 1
-    assert_dom "#total-transactions", count: 1, text: "2"
-    assert_dom "#scheduled-transactions-count", count: 1, text: "including 1 scheduled"
+    assert_dom "#total-transactions", count: 1, text: "2 transactions"
+    assert_dom "#scheduled-transactions-count", count: 1, text: "(including 1 scheduled)"
   end
 
   test "can update notes on split child transaction" do
@@ -1108,14 +1110,14 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
   assert_operator total_transactions, :>=, 20, "Should have at least 20 transactions for testing"
 
   # Test page 1 - should show limited transactions
-  get transactions_url(page: 1, per_page: 10)
+  get transactions_url(period: "all_time", page: 1, per_page: 10)
   assert_response :success
 
   page_1_count = css_select("turbo-frame[id^='entry_']").count
   assert_equal 10, page_1_count, "Page 1 should respect per_page limit"
 
   # Test page 2 - should show different transactions
-  get transactions_url(page: 2, per_page: 10)
+  get transactions_url(period: "all_time", page: 2, per_page: 10)
   assert_response :success
 
   page_2_count = css_select("turbo-frame[id^='entry_']").count
@@ -1123,7 +1125,7 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
   assert_operator page_2_count, :<=, 10, "Page 2 should not exceed per_page limit"
 
   # Test Pagy overflow handling - should redirect or handle gracefully
-  get transactions_url(page: 9999999, per_page: 10)
+  get transactions_url(period: "all_time", page: 9999999, per_page: 10)
 
   # Either success (if Pagy shows last page) or redirect (if Pagy redirects)
   assert_includes [ 200, 302 ], response.status, "Pagy should handle overflow gracefully"
@@ -1189,11 +1191,11 @@ end
 
     expected_entry_ids = Entry.where(id: entries.map(&:id)).reverse_chronological.pluck(:id).map(&:to_s)
 
-    get transactions_url(page: 1, per_page: 10)
+    get transactions_url(period: "all_time", page: 1, per_page: 10)
     assert_response :success
     page_1_entry_ids = rendered_entry_ids
 
-    get transactions_url(page: 2, per_page: 10)
+    get transactions_url(period: "all_time", page: 2, per_page: 10)
     assert_response :success
     page_2_entry_ids = rendered_entry_ids
 
@@ -1203,25 +1205,8 @@ end
     assert_equal expected_entry_ids, page_1_entry_ids + page_2_entry_ids
   end
 
-  test "calls Transaction::Search totals method with correct search parameters" do
-    family = families(:empty)
-    sign_in users(:empty)
-    account = family.accounts.create! name: "Test", balance: 0, currency: "USD", accountable: Depository.new
-
-    create_transaction(account: account, amount: 100)
-
-    search = Transaction::Search.new(family)
-    totals = OpenStruct.new(
-      count: 1,
-      excluded_scheduled_count: 0,
-      expense_money: Money.new(10000, "USD"),
-      income_money: Money.new(0, "USD"),
-      transfer_inflow_money: Money.new(0, "USD"),
-      transfer_outflow_money: Money.new(0, "USD")
-    )
-
-    Transaction::Search.expects(:new).with(family, filters: {}, accessible_account_ids: [ account.id ]).returns(search)
-    search.expects(:totals).once.returns(totals)
+  test "adds nothing up while no filter is set" do
+    Transaction::Search.any_instance.expects(:totals).never
 
     get transactions_url
     assert_response :success
@@ -1245,6 +1230,8 @@ end
       transfer_outflow_money: Money.new(0, "USD")
     )
 
+    upcoming = Transaction::Search.new(family, accessible_account_ids: [ account.id ])
+    Transaction::Search.stubs(:new).returns(upcoming)
     Transaction::Search.expects(:new).with(family, filters: { "categories" => [ "Food" ], "types" => [ "expense" ] }, accessible_account_ids: [ account.id ]).returns(search)
     search.expects(:totals).once.returns(totals)
 
@@ -1269,13 +1256,15 @@ end
       transfer_outflow_money: Money.new(3000, "USD")
     )
 
+    upcoming = Transaction::Search.new(family, accessible_account_ids: [ account.id ])
+    Transaction::Search.stubs(:new).returns(upcoming)
     Transaction::Search.expects(:new).with(family, filters: { "types" => [ "transfer" ] }, accessible_account_ids: [ account.id ]).returns(search)
     search.expects(:totals).once.returns(totals)
 
     get transactions_url(q: { types: [ "transfer" ] })
     assert_response :success
-    assert_select "#total-income", text: totals.transfer_inflow_money.format
-    assert_select "#total-expense", text: totals.transfer_outflow_money.format
+    assert_select "#total-inflow", text: totals.transfer_inflow_money.format
+    assert_select "#total-outflow", text: (-totals.transfer_outflow_money).format
   end
 
   test "mark_as_recurring creates a manual recurring transaction" do
@@ -1969,7 +1958,7 @@ end
     queries = capture_sql_queries do
       # per_page must fit all transfer legs + fixtures so assertions below
       # actually exercise the transfer render path this preload protects.
-      get transactions_url(per_page: 50)
+      get transactions_url(period: "all_time", per_page: 50)
     end
 
     assert_response :success
@@ -2136,7 +2125,7 @@ end
 
     recurring = recurring_transactions(:netflix_subscription)
 
-    get transactions_url
+    get transactions_url(tab: "upcoming")
     assert_response :success
 
     cache_keys = written_keys.grep(/transactions_projected_recurring/).uniq
@@ -2150,7 +2139,7 @@ end
     cache_keys.each { |key| Rails.cache.write(key, [ stale_record ]) }
     assert_raises(ActiveModel::MissingAttributeError) { Rails.cache.read(cache_keys.first).first.payment_url }
 
-    get transactions_url
+    get transactions_url(tab: "upcoming")
     assert_response :success
     assert_match(/#{Regexp.escape(recurring.merchant.name)}/, response.body,
       "the projected recurring transaction should still render from fresh records")
@@ -2278,13 +2267,13 @@ end
     merchant_name_pattern = /#{Regexp.escape(recurring.merchant.name)}/
 
     sign_in member
-    get transactions_url
+    get transactions_url(tab: "upcoming")
     assert_match merchant_name_pattern, response.body,
       "the member should see the shared account's recurring transaction before revocation"
 
     share.destroy!
 
-    get transactions_url
+    get transactions_url(tab: "upcoming")
     assert_no_match merchant_name_pattern, response.body,
       "revoking account-share access must not leave a stale cached projected-recurring list"
   ensure
@@ -2298,13 +2287,13 @@ end
     recurring = recurring_transactions(:netflix_subscription)
     merchant = recurring.merchant
 
-    get transactions_url
+    get transactions_url(tab: "upcoming")
     assert_match(/#{Regexp.escape(merchant.name)}/, response.body,
       "the recurring transaction should render with the merchant's original name")
 
     merchant.update!(name: "Netflix Renamed")
 
-    get transactions_url
+    get transactions_url(tab: "upcoming")
     assert_match(/Netflix Renamed/, response.body,
       "renaming the merchant must not leave a stale cached projected-recurring list")
   ensure
@@ -2322,13 +2311,13 @@ end
     recurring = recurring_transactions(:netflix_subscription)
     recurring.update!(merchant: provider_merchant, name: nil)
 
-    get transactions_url
+    get transactions_url(tab: "upcoming")
     assert_match(/Provider Merchant Original/, response.body,
       "the recurring transaction should render with the provider merchant's original name")
 
     provider_merchant.update!(name: "Provider Merchant Renamed")
 
-    get transactions_url
+    get transactions_url(tab: "upcoming")
     assert_match(/Provider Merchant Renamed/, response.body,
       "updating the provider merchant must not leave a stale cached projected-recurring list")
   ensure
@@ -2501,7 +2490,7 @@ end
     )
 
     assert_response :redirect
-    assert_includes response.location, "filter_cleared=1"
+    assert_redirected_to transactions_path(period: "all_time")
     assert_no_match(/ai_status/, response.location)
   end
 
@@ -2510,6 +2499,9 @@ end
     family.accounts.create!(name: "KRW Savings", balance: 1_000_000, currency: "KRW", accountable: Depository.new)
 
     get transactions_path
+    assert_select "[data-testid='missing-exchange-rates']", count: 0
+
+    get transactions_path(q: { types: [ "expense" ] })
     assert_response :ok
 
     assert_select "[data-testid='missing-exchange-rates']", text: /No exchange rate from KRW to USD is stored yet, so some totals may leave out amounts in KRW/
@@ -2567,7 +2559,7 @@ end
     )
 
     assert_response :redirect
-    assert_includes response.location, "filter_cleared=1"
+    assert_redirected_to transactions_path(period: "all_time")
     assert_no_match(/attachment_status/, response.location)
   end
 

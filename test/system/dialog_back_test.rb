@@ -16,7 +16,7 @@ class DialogBackTest < ApplicationSystemTestCase
   end
 
   test "going back from an account the transfer drawer linked to shows the list without the drawer" do
-    visit transactions_url
+    visit transactions_url(period: "all_time")
     open_transfer_drawer
     within("dialog[open]") { click_on @account.name }
     assert_selector "main h2", text: @account.name
@@ -27,7 +27,7 @@ class DialogBackTest < ApplicationSystemTestCase
   end
 
   test "a drawer closed before leaving the list stays closed on Back" do
-    visit transactions_url
+    visit transactions_url(period: "all_time")
     open_transfer_drawer
     page.send_keys(:escape)
     assert_no_selector "dialog[open]"
@@ -39,7 +39,7 @@ class DialogBackTest < ApplicationSystemTestCase
   # The modal frame is emptied as its dialog closes, however it closes. Escape
   # closes it natively, without the controller's close.
   test "a modal closed with Escape before leaving the list stays closed on Back" do
-    visit transactions_url
+    visit transactions_url(period: "all_time")
     click_on I18n.t("transactions.index.new_transaction")
     assert_selector "turbo-frame#modal dialog[open]"
     page.send_keys(:escape)

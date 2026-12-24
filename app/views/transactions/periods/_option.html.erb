@@ -1,0 +1,15 @@
+<%# locals: (option:, period:, filters:, label:) %>
+<% selected = option.type == period.type && option.start_date == period.start_date %>
+<% if option.start_date.nil? || option.start_date <= Date.current %>
+  <%= render DS::Link.new(
+        variant: selected ? "secondary" : "ghost",
+        text: label,
+        href: transactions_period_path(option, filters: filters),
+        frame: "_top",
+        full_width: true,
+        class: "pointer-coarse:h-11",
+        aria: { current: ("true" if selected) }
+      ) %>
+<% else %>
+  <span class="inline-flex items-center justify-center w-full px-3 py-2 pointer-coarse:h-11 text-sm font-medium text-subdued"><%= label %></span>
+<% end %>

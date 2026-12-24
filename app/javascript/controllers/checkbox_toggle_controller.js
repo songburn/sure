@@ -34,6 +34,7 @@ export default class extends Controller {
 
     if (this.hasToggleButtonTarget) {
       this.toggleButtonTarget.classList.toggle("bg-surface", shouldShow)
+      this.toggleButtonTarget.setAttribute("aria-pressed", shouldShow.toString())
     }
   }
 }

@@ -26,22 +26,21 @@ class TransactionsTest < ApplicationSystemTestCase
 
     @page_size = 10
 
-    visit transactions_url(per_page: @page_size)
+    visit transactions_url(per_page: @page_size, period: "all_time")
   end
 
   test "can search for a transaction" do
     assert_selector "h1", text: "Transactions"
 
     within "form#transactions-search" do
-      fill_in "Search transactions ...", with: @transaction.name
+      fill_in "Search all dates", with: @transaction.name
       find("#q_search").send_keys(:tab) # Trigger blur to submit form
     end
 
     assert_selector "#" + dom_id(@transaction), count: 1
 
-    within "#transaction-search-filters" do
-      assert_text @transaction.name
-    end
+    assert_field "Search all dates", with: @transaction.name
+    assert_selector "#total-transactions", text: "1 transaction"
   end
 
   test "can open filters and apply one or more" do
@@ -97,10 +96,6 @@ class TransactionsTest < ApplicationSystemTestCase
       click_button "Account"
       check(account.name)
 
-      click_button "Date"
-      fill_in "q_start_date", with: 10.days.ago.to_date
-      fill_in "q_end_date", with: 1.day.ago.to_date
-
       click_button "Type"
       check("Income")
 
@@ -148,7 +143,7 @@ class TransactionsTest < ApplicationSystemTestCase
 
     [ 390, 820, 1024, 1440 ].each do |width|
       page.current_window.resize_to(width, 900)
-      visit transactions_url(per_page: @page_size)
+      visit transactions_url(per_page: @page_size, period: "all_time")
 
       row = find("##{dom_id(entry)} [data-controller='clickable-row']")
       assert_no_selector "##{dom_id(entry)} [data-tag-fit-bounds='0.5'] #{pending}"
@@ -185,7 +180,7 @@ class TransactionsTest < ApplicationSystemTestCase
 
     [ 1100, 1280, 1440 ].each do |width|
       page.current_window.resize_to(width, 900)
-      visit transactions_url(per_page: @page_size)
+      visit transactions_url(per_page: @page_size, period: "all_time")
       assert_selector "[data-app-layout-target='rightSidebar']", visible: true
       row = find("##{dom_id(entry)} [data-controller='clickable-row']")
       column = row.find("[data-tag-fit-bounds='1']").find(:xpath, "..").evaluate_script("this.getBoundingClientRect().toJSON()")
@@ -301,7 +296,7 @@ class TransactionsTest < ApplicationSystemTestCase
     outflow.entryable.update!(kind: "funds_movement", extra: { "plaid" => { "pending" => true }, "potential_posted_match" => { "entry_id" => inflow.id, "confidence" => "low" } })
     [ 820, 1024, 1440 ].each do |width|
       page.current_window.resize_to(width, 900)
-      visit transactions_url(per_page: @page_size)
+      visit transactions_url(per_page: @page_size, period: "all_time")
 
       row = find("##{dom_id(outflow)} [data-controller='clickable-row']")
       row_bounds = row.evaluate_script("this.getBoundingClientRect().toJSON()")

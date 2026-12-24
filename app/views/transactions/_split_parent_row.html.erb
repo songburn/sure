@@ -1,4 +1,4 @@
-<%# locals: (entry:) %>
+<%# locals: (entry:, view_ctx: "global") %>
 <% transaction = entry.entryable %>
 
 <div class="group flex lg:grid lg:grid-cols-12 items-center text-sm font-medium p-3 lg:p-4 opacity-50 text-secondary [html[data-layout-animating]_&:not(:has([aria-expanded=true])):not(:has([role=tooltip]:not(.hidden)))]:[content-visibility:auto] [contain-intrinsic-size:auto_--spacing(18)]"
@@ -10,26 +10,34 @@
 
     <div class="max-w-full">
       <div class="flex items-center gap-3 lg:gap-4">
-        <div class="hidden lg:flex shrink-0">
-          <% if transaction.merchant&.logo_url.present? %>
-            <%= image_tag Setting.transform_brand_fetch_url(transaction.merchant.logo_url),
-                class: "w-9 h-9 rounded-full border border-secondary",
-                loading: "lazy" %>
-          <% else %>
-            <div class="hidden lg:flex">
-              <%= render DS::FilledIcon.new(
-                variant: :text,
-                text: entry.name,
-                size: "lg",
-                rounded: true
-              ) %>
-            </div>
-          <% end %>
-        </div>
+        <%# Beside an account's trades and balances an icon leads the row, as in transactions/_transaction. %>
+        <% if view_ctx != "global" %>
+          <div class="hidden lg:flex shrink-0">
+            <% if transaction.merchant&.logo_url.present? %>
+              <%= image_tag Setting.transform_brand_fetch_url(transaction.merchant.logo_url),
+                  class: "w-9 h-9 rounded-full border border-secondary",
+                  loading: "lazy" %>
+            <% else %>
+              <div class="hidden lg:flex">
+                <%= render DS::FilledIcon.new(
+                  variant: :text,
+                  text: entry.name,
+                  size: "lg",
+                  rounded: true
+                ) %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
 
         <div class="truncate">
           <div class="space-y-0.5">
             <div class="flex items-center gap-1 min-w-0">
+              <% if view_ctx == "global" && transaction.merchant&.logo_url.present? %>
+                <%= image_tag Setting.transform_brand_fetch_url(transaction.merchant.logo_url),
+                    class: "hidden lg:block shrink-0 w-5 h-5 mr-1 rounded-full border border-secondary",
+                    loading: "lazy" %>
+              <% end %>
               <div class="truncate flex-shrink">
                 <%= link_to entry.name,
                     entry_path(entry),

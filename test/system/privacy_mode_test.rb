@@ -32,13 +32,14 @@ class PrivacyModeTest < ApplicationSystemTestCase
     end
   end
 
-  test "operations stay readable while the month's totals are hidden" do
+  test "operations and what was spent stay readable while income is hidden" do
+    create_transaction(account: accounts(:depository), name: "Salary", date: Date.current, amount: -5000)
     turn_on_privacy_mode
-    visit transactions_path
+    visit transactions_path(q: { types: %w[income expense] })
 
     assert_equal "none", dots_of("##{dom_id(@entry)} p.privacy-sensitive")
-    assert_equal '"••••••"', dots_of("#total-income")
-    assert_equal '"••••••"', dots_of("#total-expense")
+    assert_equal "none", dots_of("#total-expense")
+    assert_match(/•+/, dots_of("#total-income"))
   end
 
   test "money coming in is hidden, and so is the total of its day" do
