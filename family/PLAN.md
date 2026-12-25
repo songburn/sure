@@ -482,7 +482,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 
 | File | Why |
 | --- | --- |
-| `app/controllers/application_controller.rb`, `app/controllers/api/v1/base_controller.rb` | `start_session_for_scripts`: a page opened without a session can run its scripts; skipped for the API |
+| `app/controllers/application_controller.rb`, `app/controllers/api/v1/base_controller.rb` | `start_session_for_scripts`: a page opened without a session can run its scripts; skipped for the API. Drop both at the next merge: upstream has its own fix (#6144) |
 | `config/routes.rb` | one line: `resources :quick_entries, only: :create` in `api/v1` (feature 4) |
 | `.github/workflows/family-image.yml` | a new file, but in an upstream folder: GitHub reads workflows only from there |
 | `Dockerfile` | `BUILD_COMMIT_SHA` is set at the end of the last stage, not in `base`: there it changed with every commit and the gems were installed anew each time. On a merge conflict keep it after the last `COPY` |
@@ -679,8 +679,8 @@ Collected 2026-12-22; the owner wants the other features first.
   the session cookie got an empty one, so the browser refused every script, the two guards above too.
   The next page had a session and worked. Seen in Chrome with the cookie removed; that iOS is what drops
   it is likely, not proven. Now a page gets a session before it is drawn (`start_session_for_scripts`).
-  Upstream has the bug since its content security policy (#3246), also on the first visit to the
-  registration and the password reset: worth offering the fix there.
+  Upstream fixed the same on 2026-12-05 in the nonce generator itself (we-promise/sure#6144), after our
+  last merge: at the next one take theirs and drop `start_session_for_scripts`, keep the browser test.
 - The operation window (the sheet that opens from the bottom on a tap) was overloaded. Shortened
   2026-12-23, scope from the owner: name, date, type, amount and category in sight, everything else
   under one «Ещё», «Удалить» at the bottom.
