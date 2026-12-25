@@ -32,17 +32,38 @@ class PageMotionTest < ApplicationSystemTestCase
     assert_equal [ "Reports" ] * 2, sliding_marks
   end
 
-  test "the page dims while the next one is awaited, and that one fades in" do
+  test "the page dims while the next one is awaited, and its tiles appear from top to bottom" do
     hold_requests
     tap_tab "Reports"
     assert_equal [ [ "1", "0.35" ] ], fades
 
     release_requests
     assert_selector "h1", text: "Reports"
-    assert_equal [ [ "0", "1" ] ], fades
+    assert_empty fades
+
+    tiles = appearing
+    assert_operator tiles.size, :>=, 3
+    assert_includes tiles.first["text"], "Reports"
+    assert_equal tiles.map { |tile| tile["top"] }.sort, tiles.map { |tile| tile["top"] }
+    assert_equal tiles.each_index.map { |index| [ index * 80, 480 ].min }, tiles.map { |tile| tile["delay"] }
   end
 
-  test "a page seen before fades in once" do
+  test "the floating button appears where it stays" do
+    start_phone user_agent: IPHONE
+    visit transactions_path
+    slow_down
+    place = -> { find("#main a.fixed").evaluate_script("this.getBoundingClientRect().toJSON()") }
+    before = place.call
+
+    tap_tab "Reports"
+    assert_selector "h1", text: "Reports"
+    tap_tab "Transactions"
+    assert_selector "h1", text: "Transactions"
+    assert_not_empty appearing
+    assert_equal before, place.call
+  end
+
+  test "the tiles of a page seen before appear once" do
     tap_tab "Reports"
     assert_selector "h1", text: "Reports"
     tap_tab "Transactions"
@@ -52,7 +73,7 @@ class PageMotionTest < ApplicationSystemTestCase
       const animate = Element.prototype.animate;
       Element.prototype.animate = function (...args) {
         const animation = animate.apply(this, args);
-        if (this.id === "main") setTimeout(() => window.starts.push([args[0][0].opacity, animation.currentTime]));
+        if (args[0][0].opacity === 0 && args[1].delay === 0) setTimeout(() => window.starts.push(animation.currentTime));
         return animation;
       };
     JS
@@ -60,8 +81,7 @@ class PageMotionTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Reports"
     assert_no_selector "html[data-turbo-preview], html[aria-busy]"
 
-    fresh = page.evaluate_script("window.starts").select { |opacity, at| opacity.zero? && at.to_f < 1 }
-    assert_equal 1, fresh.size
+    assert_equal 1, page.evaluate_script("window.starts").count { |at| at.to_f < 1 }
   end
 
   test "a refresh of the same page moves nothing" do
@@ -70,6 +90,7 @@ class PageMotionTest < ApplicationSystemTestCase
 
     assert_eventually { page.evaluate_script("window.refreshed") }
     assert_empty fades
+    assert_empty appearing
     assert_empty sliding_marks
   end
 
@@ -83,6 +104,7 @@ class PageMotionTest < ApplicationSystemTestCase
     release_requests
     assert_selector "h1", text: "Reports"
     assert_empty fades
+    assert_empty appearing
   ensure
     cdp "Emulation.setEmulatedMedia", features: []
   end
@@ -101,6 +123,17 @@ class PageMotionTest < ApplicationSystemTestCase
         [...document.querySelectorAll("[data-nav-mark]")]
           .filter((mark) => mark.getAnimations().length > 0)
           .map((mark) => mark.closest("[data-nav-item]").textContent.trim())
+      JS
+    end
+
+    def appearing
+      page.evaluate_script(<<~JS)
+        [...document.querySelectorAll("#main *")].flatMap((tile) =>
+          tile.getAnimations()
+            .filter((animation) => animation.effect.getKeyframes?.()[0].opacity === "0")
+            .map((animation) => ({
+              text: tile.textContent, top: tile.getBoundingClientRect().top, delay: animation.effect.getTiming().delay,
+            })))
       JS
     end
 
