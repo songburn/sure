@@ -1,4 +1,5 @@
 import { Turbo } from "@hotwired/turbo-rails";
+import { navPlaces, slideNavFrom } from "utils/page_motion";
 
 // Shows at once that a tap was taken, before the server answers:
 // - the tapped item of the navigation becomes the current one;
@@ -79,6 +80,7 @@ function restoreNav(root) {
 }
 
 document.addEventListener("turbo:visit", ({ detail: { url } }) => {
+  const places = navPlaces();
   restoreNav(document);
 
   const items = [...document.querySelectorAll("[data-nav-item]")];
@@ -95,6 +97,7 @@ document.addEventListener("turbo:visit", ({ detail: { url } }) => {
       item.setAttribute("data-nav-left", "");
     }
   }
+  slideNavFrom(places);
 });
 
 document.addEventListener("turbo:before-render", ({ detail: { newBody } }) => {

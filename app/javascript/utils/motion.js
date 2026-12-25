@@ -2,7 +2,7 @@
 
 const DURATION_MS = 180;
 
-const still = () =>
+export const still = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 async function play(element, frames) {

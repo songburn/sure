@@ -1,11 +1,14 @@
 <%# locals: (name:, path:, icon:, icon_custom:, active:, mobile_only: false, desktop_only: false, preview: false) %>
 
-<%# Everything the current item looks like hangs on aria-current, which tap_feedback.js moves to the tapped item. %>
+<%# Everything the current item looks like hangs on aria-current, which tap_feedback.js moves to the tapped item.
+    The marks slide there (page_motion.js), under the icons of the items they pass: hence the negative z-index,
+    which counts within the whole navigation. %>
 <%= link_to path, class: "space-y-1 group block relative pb-1 focus-ring rounded-lg", aria: { current: ("page" if active) }, data: { nav_item: true } do %>
   <div class="grow flex flex-col lg:flex-row gap-1 items-center">
-    <div class="w-4 h-1 lg:w-1 lg:h-4 rounded-bl-sm rounded-br-sm lg:rounded-tr-sm lg:rounded-br-sm lg:rounded-bl-none group-aria-[current=page]:bg-nav-indicator"></div>
+    <div data-nav-mark="strip" class="w-4 h-1 lg:w-1 lg:h-4 rounded-bl-sm rounded-br-sm lg:rounded-tr-sm lg:rounded-br-sm lg:rounded-bl-none group-aria-[current=page]:bg-nav-indicator"></div>
 
-    <div class="w-8 h-8 flex items-center justify-center mx-auto rounded-lg relative text-secondary group-not-aria-[current=page]:group-hover:bg-surface-hover group-aria-[current=page]:bg-container group-aria-[current=page]:shadow-xs group-aria-[current=page]:text-primary">
+    <div class="w-8 h-8 flex items-center justify-center mx-auto rounded-lg relative text-secondary group-not-aria-[current=page]:group-hover:bg-surface-hover group-aria-[current=page]:text-primary">
+      <span data-nav-mark="tile" class="absolute inset-0 -z-10 rounded-lg group-aria-[current=page]:bg-container group-aria-[current=page]:shadow-xs"></span>
       <%= icon(icon, color: "current", custom: icon_custom) %>
       <% if preview %>
         <span class="absolute -top-0.5 -right-0.5">
