@@ -492,7 +492,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/javascript/application.js`, `config/application.rb`, `app/views/layouts/shared/_htmldoc.html.erb` | six imports, one middleware, the dimming of whatever is pressed, the templates of the connection message and of the opening window (speed) |
 | `app/controllers/transactions_controller.rb`, `app/controllers/recurring_occurrences_controller.rb` | include `InstantSaves` (speed) |
 | `app/views/transactions/_transaction.html.erb`, `transactions/show.html.erb`, `recurring_occurrences/show.html.erb` | data attributes for the instant window, deleting and paying (speed) |
-| `app/views/layouts/shared/_nav_item.html.erb` | the look of the current item hangs on `aria-current`, so that the browser can move it (speed) |
+| `app/views/layouts/shared/_nav_item.html.erb` | the look of the current item hangs on `aria-current`, so that the browser can move it; its two marks (`data-nav-mark`) are layers of their own, which slide (speed) |
 | `app/views/transactions/_transaction.html.erb` | the pressed row (speed) |
 | `app/controllers/transactions_controller.rb`, `app/views/transactions/` (`index`, `_list`, `_empty_period`, `filters/show`, `periods/*`, `searches/*`) | the frame of the list, its parts in place of pages, one database transaction for a new operation (speed) |
 | `app/views/layouts/application.html.erb`, `app/helpers/accounts_helper.rb`, `app/views/accounts/_accountable_group.html.erb`, `app/javascript/controllers/app_layout_controller.js`, `app/controllers/application_controller.rb`, `config/routes.rb` | a phone loads the panel of accounts when it is opened (speed) |
@@ -670,6 +670,11 @@ Collected 2026-12-22; the owner wants the other features first.
        four amounts a point where two are shown. Now only what the chart reads is written
        (`Series#chart_json`); the picture and the tooltips are the same. Fewer points were tried on paper
        and dropped: one a week moves the line of a year by up to 7 pixels, in a lively market by 18.
+  4. movement (`page_motion.js`, tried by the owner on the iPhone 2026-12-25): the mark of the open tab
+     slides to the tapped one; the page dims while the next one is awaited, and the tiles of that one
+     appear one after another from top to bottom. It holds no page back, goes on over the bodies Turbo
+     swaps, and stays still for those who asked for less motion. Tiles are found by their look, so a new
+     page needs nothing for it. A thing that floats over the page (class `fixed`) appears apart.
 - A light screen on a dark phone, otherwise as always, that answers to nothing until the app is closed
   (owner, 2026-12-25). The live version drawn with its styles but without its scripts looks exactly so:
   only a script set the theme. First guess: the theme is asked of the system before the scripts start,
