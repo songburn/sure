@@ -259,7 +259,7 @@ function paintIcon(host, place, category) {
     'template[data-phone-entry-launcher-target="template"]',
   ).content;
   const badge = findOption(form, category)?.querySelector(
-    "[data-category-select-badge] [style]",
+    "[data-category-select-badge] span[style]",
   );
   if (badge) paintCategoryIcon(place, badge);
 }

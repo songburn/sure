@@ -178,8 +178,6 @@ export default class extends Controller {
         selected ? "true" : "false",
       );
 
-      candidate.classList.toggle("bg-container-inset", selected);
-
       const checkIcon = candidate.querySelector(".check-icon");
       if (checkIcon) checkIcon.classList.toggle("invisible", !selected);
     });

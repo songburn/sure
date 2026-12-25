@@ -38,7 +38,7 @@ document.addEventListener("turbo:submit-start", ({ target: form }) => {
   if (!isChoice(form)) return;
 
   const row = cellsOf(form);
-  const badge = form.querySelector("[style]");
+  const badge = form.querySelector("span[style]");
   if (!row || !badge) return;
 
   if (!before.has(row.id)) {

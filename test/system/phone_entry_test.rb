@@ -112,6 +112,8 @@ class PhoneEntryTest < ApplicationSystemTestCase
 
       assert_no_selector "h3", text: "Category"
       assert_selector "button[aria-pressed='true']", text: "Rare"
+      assert_equal @rare.theme_color, tint_of("Rare")
+      assert_equal 1, all("button[aria-pressed='true'] svg").size
       click_on first_tile, exact: true
       assert_no_button "Rare"
       assert_selector "button[aria-pressed='true']", text: first_tile
@@ -424,6 +426,8 @@ class PhoneEntryTest < ApplicationSystemTestCase
       assert_current_path path, ignore_query: true
       assert_no_selector "html[aria-busy]"
     end
+
+    def tint_of(label) = find_button(label).evaluate_script("this.style.getPropertyValue('--tint-ink')")
 
     def option_names = all("[data-category-select-target='option']").map { |option| option["data-category-name"] }
 

@@ -76,6 +76,21 @@ class Category::DropdownsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-list-filter-target='recentSection']", false
   end
 
+  test "a row is filled with the colour of its category, and only the chosen one is deeper and checked" do
+    chosen = categories(:food_and_drink)
+
+    get category_dropdown_url(category_id: chosen.id, transaction_id: @transaction.id)
+
+    assert_select "##{dom_id(chosen, 'category_option')}[aria-selected='true'][style*='#{chosen.theme_color}']" do |(row)|
+      assert_includes row[:class].split, "bg-(--tint-chosen)"
+      assert_select "form svg.ml-auto", count: 1
+    end
+    assert_select "##{dom_id(categories(:income), 'category_option')}[aria-selected='false']" do |(row)|
+      assert_includes row[:class].split, "bg-(--tint)"
+      assert_select "form svg.ml-auto", count: 0
+    end
+  end
+
   test "omits the recent section entirely when nothing has been used yet" do
     get category_dropdown_url(transaction_id: @transaction.id)
 

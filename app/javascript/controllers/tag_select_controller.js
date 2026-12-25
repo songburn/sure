@@ -211,7 +211,6 @@ export default class extends Controller {
   updateOption(option) {
     const isSelected = this.selectedIds.has(option.dataset.tagId);
     option.setAttribute("aria-selected", isSelected ? "true" : "false");
-    option.classList.toggle("bg-container-inset", isSelected);
 
     const icon = option.querySelector(".check-icon");
     if (icon) icon.classList.toggle("hidden", !isSelected);

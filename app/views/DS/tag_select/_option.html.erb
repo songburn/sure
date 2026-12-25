@@ -1,5 +1,6 @@
 <button type="button"
-        class="filterable-item text-primary text-sm cursor-pointer flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-container-inset-hover <%= "bg-container-inset" if selected %>"
+        class="filterable-item text-primary text-sm cursor-pointer flex items-center gap-2 px-3 py-2 <%= view_helpers.tint_classes %> <%= TintHelper::BARE_BADGE %>"
+        style="<%= view_helpers.tint_style(tag.color) %>"
         role="option"
         aria-selected="<%= selected %>"
         tabindex="-1"
@@ -9,9 +10,6 @@
         data-tag-name="<%= tag.name %>"
         data-tag-color="<%= tag.color %>"
         data-filter-name="<%= tag.name %>">
-  <span class="check-icon w-5 shrink-0 <%= "hidden" unless selected %>">
-    <%= view_helpers.icon("check") %>
-  </span>
   <span data-tag-select-badge>
     <%= render DS::Pill.new(
           label: tag.name,
@@ -19,5 +17,8 @@
           size: :md,
           custom_color: tag.color
         ) %>
+  </span>
+  <span class="check-icon ml-auto shrink-0 <%= "hidden" unless selected %>">
+    <%= view_helpers.icon("check", color: "current") %>
   </span>
 </button>

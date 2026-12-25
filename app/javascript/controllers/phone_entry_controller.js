@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
+import { paintCategoryIcon } from "utils/category_icon";
 
 const KEYBOARD_MIN_HEIGHT = 150;
 // Below this the form does not fit with a row of suggested names, unless the tiles shrink.
@@ -221,24 +222,17 @@ export default class extends Controller {
   #dressTile(tile, option) {
     if (!option) return;
 
-    const [circle, label] = tile.children;
-    const source = option.querySelector("[data-category-select-badge] svg");
+    const [icon, label] = tile.children;
+    const badge = option.querySelector(
+      "[data-category-select-badge] span[style]",
+    );
     tile.dataset.categoryId = option.dataset.categoryId;
     tile.setAttribute("aria-pressed", true);
     label.textContent = option.dataset.categoryName;
-    if (!source) return;
+    if (!badge) return;
 
-    const { color } = getComputedStyle(source);
-    const icon = source.cloneNode(true);
-    icon.setAttribute(
-      "class",
-      circle.querySelector("svg").getAttribute("class"),
-    );
-    circle.replaceChildren(icon);
-    circle.style.color = color;
-    circle.style.backgroundColor =
-      circle.style.borderColor = `color-mix(in oklab, ${color} 10%, transparent)`;
-    tile.style.setProperty("--tw-ring-color", color);
+    paintCategoryIcon(icon, badge);
+    tile.style.cssText = option.style.cssText;
   }
 
   get #categoryId() {

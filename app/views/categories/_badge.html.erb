@@ -5,9 +5,10 @@
     user-chosen hex (custom_color is the sanctioned escape hatch for hues that
     are data, not design). truncate + this min-w-0 wrapper keep long names
     ellipsizing inside tight columns (e.g. the transaction row's category
-    cell) instead of overflowing them. icon_shift is for category_icon.js,
-    which shows the icon of a picked badge by itself. %>
-<%= tag.div class: "min-w-0", data: { icon_shift: IconBalance.translate(category.lucide_icon) } do %>
+    cell) instead of overflowing them. --icon-shift is for where the
+    icon stands without the pill: rows of TintHelper and category_icon.js. %>
+<% shift = IconBalance.translate(category.lucide_icon) %>
+<%= tag.div class: "min-w-0", style: ("--icon-shift: #{shift}" if shift) do %>
   <%= render DS::Pill.new(
         label: category.display_name,
         custom_color: category.theme_color,

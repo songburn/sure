@@ -10,24 +10,24 @@
         data-side="<%= side %>"
         data-category-display-label="<%= category.name %>"
         data-action="click->category-select#selectCategory"
-        class="flex items-center gap-2 w-full px-3 py-1.5 text-sm rounded-lg hover:bg-container-inset-hover <%= "bg-container-inset" if selected %>">
-
-  <span class="check-icon w-4 <%= "invisible" unless selected %>">
-    <%= view_helpers.icon("check") %>
-  </span>
+        style="<%= view_helpers.tint_style(category.theme_color) %>"
+        class="flex items-center gap-2 w-full px-3 py-1.5 text-sm <%= view_helpers.tint_classes %> <%= TintHelper::BARE_BADGE %>">
 
   <% if category.parent_id.present? %>
-    <span class="ml-2 shrink-0"
+    <span class="shrink-0"
           data-testid="category-select-subcategory-indicator"
           style="color: <%= category.theme_color %>">
       <%= view_helpers.icon("corner-down-right", size: "sm", color: "current") %>
     </span>
   <% end %>
 
-  <span data-category-select-badge>
+  <span class="min-w-0" data-category-select-badge>
     <%= view_helpers.render partial: "categories/badge",
                             formats: [ :html ],
                             locals: { category: category } %>
+  </span>
 
+  <span class="check-icon ml-auto shrink-0 <%= "invisible" unless selected %>">
+    <%= view_helpers.icon("check", color: "current") %>
   </span>
 </button>

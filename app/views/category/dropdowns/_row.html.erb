@@ -4,9 +4,9 @@
 <%= content_tag :div,
       id: dom_id(category, local_assigns.fetch(:id_prefix, "category_option")),
       role: "option",
-      aria_selected: is_selected.to_s,
-      class: ["filterable-item flex justify-between items-center border-none rounded-lg px-2 py-1 group w-full hover:bg-container-inset-hover",
-              { "bg-container-inset": is_selected }],
+      aria: { selected: is_selected },
+      style: tint_style(category.theme_color),
+      class: class_names("filterable-item flex justify-between items-center gap-1 pl-3 pr-1 py-1 group w-full", tint_classes(chosen: is_selected), TintHelper::BARE_BADGE),
       data: { filter_name: category.display_name } do %>
   <%= button_to transaction_category_path(
         @transaction.entry,
@@ -18,17 +18,14 @@
       ),
       method: :patch,
       data: { turbo_frame: "category_dropdown" },
+      form_class: "grow min-w-0",
       class: "flex w-full items-center gap-1.5 cursor-pointer" do %>
-
-    <span class="flex items-center justify-center w-5 h-5 shrink-0">
-      <% if is_selected %><%= icon("check") %><% end %>
-    </span>
-
     <% if category.parent_id.present? %>
-      <%= icon("corner-down-right", size: "sm") %>
+      <%= icon("corner-down-right", size: "sm", color: "current", class: "text-(--tint-ink)") %>
     <% end %>
 
     <%= render partial: "categories/badge", locals: { category: category } %>
+    <% if is_selected %><%= icon("check", color: "current", class: "ml-auto") %><% end %>
   <% end %>
 
   <% unless Current.user&.guest? %>

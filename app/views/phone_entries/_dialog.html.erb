@@ -78,7 +78,7 @@
         <section class="flex flex-col gap-3 in-data-keyboard:contents">
           <% tiles.each do |side, frequent| %>
             <%# The highest is a row or two of squares: a quarter of the width less the margins and gaps. %>
-            <div class="<%= class_names("grid grid-cols-4 gap-1 grow in-data-keyboard:auto-rows-fr", frequent.size > 3 ? "max-h-[calc(50vw-18px)]" : "max-h-[calc(25vw-11px)]", "hidden" => side != nature) %>" data-phone-entry-target="tiles" data-nature="<%= side %>">
+            <div class="<%= class_names("grid grid-cols-4 gap-2 grow in-data-keyboard:auto-rows-fr", frequent.size > 3 ? "max-h-[calc(50vw-20px)]" : "max-h-[calc(25vw-14px)]", "hidden" => side != nature) %>" data-phone-entry-target="tiles" data-nature="<%= side %>">
               <% frequent.each do |category| %>
                 <%= render "phone_entries/tile", label: category.display_name, icon_name: category.lucide_icon, color: category.theme_color,
                       data: { phone_entry_target: "tile", category_id: category.id, action: "phone-entry#pickCategory" } %>

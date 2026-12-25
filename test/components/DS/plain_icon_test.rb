@@ -21,6 +21,13 @@ class DS::PlainIconTest < ViewComponent::TestCase
     assert_nil page.find("svg")[:style]
   end
 
+  test "takes no more room than the icon without the box" do
+    render_inline(DS::PlainIcon.new(icon: "wifi", boxed: false))
+
+    assert_selector "span > svg"
+    assert_no_selector ".w-8, .h-8"
+  end
+
   test "keeps its room without an icon" do
     render_inline(DS::PlainIcon.new(icon: nil))
 
