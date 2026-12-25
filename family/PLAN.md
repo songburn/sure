@@ -706,7 +706,7 @@ Collected 2026-12-22; the owner wants the other features first.
       it away; «Без категории» is in «Все».
     - Transfers, and everything on a computer, keep the usual window.
     - Not carried over: suggestions of past names, and the screen of currencies
-      (`currency-screen`) once that branch is merged.
+      (`currency-screen`).
 
 ## Open questions
 
