@@ -5,8 +5,9 @@
     user-chosen hex (custom_color is the sanctioned escape hatch for hues that
     are data, not design). truncate + this min-w-0 wrapper keep long names
     ellipsizing inside tight columns (e.g. the transaction row's category
-    cell) instead of overflowing them. %>
-<div class="min-w-0">
+    cell) instead of overflowing them. icon_shift is for category_icon.js,
+    which shows the icon of a picked badge by itself. %>
+<%= tag.div class: "min-w-0", data: { icon_shift: IconBalance.translate(category.lucide_icon) } do %>
   <%= render DS::Pill.new(
         label: category.display_name,
         custom_color: category.theme_color,
@@ -17,4 +18,4 @@
         truncate: true,
         label_testid: "category-name",
         title: category.display_name) %>
-</div>
+<% end %>

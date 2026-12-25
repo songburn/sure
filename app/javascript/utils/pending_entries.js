@@ -1,3 +1,4 @@
+import { paintCategoryIcon } from "utils/category_icon";
 import { forgetUnsaved, reportUnsaved } from "utils/connection_errors";
 import { isStale, refreshPage, send } from "utils/instant_saves";
 import { closeWindow, unfold } from "utils/motion";
@@ -251,7 +252,7 @@ function buildRow(host, entry) {
   return row;
 }
 
-function paintIcon(host, circle, category) {
+function paintIcon(host, place, category) {
   if (!category) return;
 
   const form = host.querySelector(
@@ -260,16 +261,7 @@ function paintIcon(host, circle, category) {
   const badge = findOption(form, category)?.querySelector(
     "[data-category-select-badge] [style]",
   );
-  const icon = badge?.querySelector("svg");
-  if (!icon) return;
-
-  const { color } = badge.style;
-  const copy = icon.cloneNode(true);
-  copy.setAttribute("class", circle.querySelector("svg").getAttribute("class"));
-  circle.replaceChildren(copy);
-  circle.style.color = color;
-  circle.style.backgroundColor =
-    circle.style.borderColor = `color-mix(in oklab, ${color} 10%, transparent)`;
+  if (badge) paintCategoryIcon(place, badge);
 }
 
 // As Money#format does, by the settings it gave for the currencies of the accounts.

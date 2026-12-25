@@ -1,3 +1,4 @@
+import { paintCategoryIcon } from "utils/category_icon";
 import { SIGN_IN_PATH } from "utils/connection_errors";
 
 // Shows a category picked in the list's menu at once. Turbo still sends the choice, and its answer
@@ -62,21 +63,13 @@ document.addEventListener("turbo:submit-start", ({ target: form }) => {
   )?.close();
 });
 
-// A cell holds the round icon of a phone, the badge of a computer, or both.
+// A cell holds the bare icon of a phone, the badge of a computer, or both.
 function paint(cell, badge) {
   for (const shown of cell.querySelectorAll("span[style]")) {
-    const icon = shown.querySelector("svg");
-    const picked = badge.querySelector("svg");
     if (shown.querySelector('[data-testid="category-name"]')) {
       shown.replaceWith(badge.cloneNode(true));
     } else {
-      const { color } = badge.style;
-      shown.style.color = color;
-      shown.style.backgroundColor =
-        shown.style.borderColor = `color-mix(in oklab, ${color} 10%, transparent)`;
-      const copy = picked?.cloneNode(true);
-      if (copy && icon) copy.setAttribute("class", icon.getAttribute("class"));
-      shown.replaceChildren(...(copy ? [copy] : []));
+      paintCategoryIcon(shown, badge);
     }
   }
 }

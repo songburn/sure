@@ -126,6 +126,18 @@ class Transactions::TransactionRowCacheTest < ActionView::TestCase
     assert_not_equal base, row_key
   end
 
+  test "the logo stands by the name it belongs to on a phone, not over the icon of the category" do
+    @transaction.update!(merchant: @entry.account.family.merchants.create!(name: "Corner shop"))
+    @transaction.merchant.update_columns(logo_url: "https://example.com/logo.png")
+
+    row = Nokogiri::HTML5.fragment(render_row)
+    assert_empty row.css("img.absolute")
+
+    logo = row.at_css("img.w-3\\.5")
+    assert_equal "https://example.com/logo.png", logo["src"]
+    assert_equal "Corner shop", logo.next_element.text
+  end
+
   test "the key carries a digest of the row's templates and components" do
     TransactionsHelper::TRANSACTION_ROW_SOURCES.each do |pattern|
       assert Dir[Rails.root.join(pattern).to_s].any?, "#{pattern} matches no file"

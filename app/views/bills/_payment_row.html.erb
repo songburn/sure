@@ -8,8 +8,8 @@
       id: (dom_id(occurrence, :payment) if occurrence),
       class: "group/payment flex items-center gap-3 p-3 @2xl:gap-4 @2xl:p-4 text-sm hover:bg-container-hover first:rounded-t-lg last:rounded-b-lg focus-ring",
       data: { turbo_frame: "drawer", turbo_prefetch: false, testid: "payment-row" } do %>
-  <span class="shrink-0 @2xl:hidden">
-    <%= render DS::FilledIcon.new(icon: category.lucide_icon.presence || "receipt", hex_color: category.theme_color, size: "lg", rounded: true) %>
+  <span class="shrink-0 -mr-1 @2xl:hidden">
+    <%= render DS::PlainIcon.new(icon: category.lucide_icon.presence || "receipt", hex_color: category.theme_color) %>
   </span>
 
   <span class="min-w-0 flex-1">

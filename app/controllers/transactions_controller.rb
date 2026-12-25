@@ -903,7 +903,7 @@ class TransactionsController < ApplicationController
       return [] if ids.empty?
 
       Current.family.recurring_transactions.accessible_by(Current.user)
-                    .where(id: ids).includes(merchant: { logo_attachment: :blob }).to_a
+                    .where(id: ids).includes(:category, merchant: { logo_attachment: :blob }).to_a
     end
 
     # Opening the page itself brings back the person's filters, on the current month.

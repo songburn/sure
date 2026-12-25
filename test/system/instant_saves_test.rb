@@ -35,6 +35,7 @@ class InstantSavesTest < ApplicationSystemTestCase
     within(pending_entry) do
       assert_text "Bus"
       assert_text "-$1,234.50"
+      assert_equal IconBalance.translate("bus"), find("[data-pending-icon] svg").evaluate_script("this.style.translate")
     end
     assert_equal "saving", pending_entry["data-state"]
     assert_equal "entry-group-#{Date.current}", pending_entry.evaluate_script("this.closest('[id^=entry-group]').id")
@@ -194,11 +195,13 @@ class InstantSavesTest < ApplicationSystemTestCase
     assert_selector "#category_name_mobile_#{@entry.transaction.id}", text: "Bus"
     assert_no_selector "[data-ds--popover-target='content']:not(.hidden)"
     assert_equal @cafe, @entry.transaction.reload.category
+    drawn = icon_look
     page.execute_script("window.answer()")
     assert_eventually { @entry.transaction.reload.category == @bus }
 
     visit transactions_path
     icon = category_icon
+    assert_equal icon_look, drawn, "the icon has to look the same before and after the server answers"
     open_categories
     offline
     pick "Cafe"
@@ -446,6 +449,13 @@ class InstantSavesTest < ApplicationSystemTestCase
     def category_cell = find("#category_menu_mobile_transaction_#{@entry.transaction.id}")
 
     def category_icon = category_cell.find("button")["innerHTML"]
+
+    # What the icon shows and where: its lines, its size, its colour and its shift.
+    def icon_look
+      category_cell.find("svg").evaluate_script(<<~JS)
+        [this.innerHTML, this.getBoundingClientRect().width, getComputedStyle(this).color, getComputedStyle(this).translate]
+      JS
+    end
 
     def open_categories
       category_cell.find("button").click

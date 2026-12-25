@@ -4,27 +4,34 @@
   <div class="pr-4 lg:pr-10 flex items-center gap-3 lg:gap-4 col-span-8 min-w-0">
     <div class="max-w-full">
       <%= content_tag :div, class: ["flex items-center gap-3 lg:gap-4"] do %>
-        <% if recurring_transaction.merchant.present? %>
-          <% if recurring_transaction.merchant.logo_url.present? %>
-            <%= image_tag Setting.transform_brand_fetch_url(recurring_transaction.merchant.logo_url),
-                class: "w-9 h-9 rounded-full",
-                loading: "lazy" %>
+        <span class="-mr-1 lg:hidden">
+          <% category = bills_series_category(recurring_transaction) %>
+          <%= render DS::PlainIcon.new(icon: category.lucide_icon.presence || "receipt", hex_color: category.theme_color) %>
+        </span>
+
+        <div class="hidden lg:block shrink-0">
+          <% if recurring_transaction.merchant.present? %>
+            <% if recurring_transaction.merchant.logo_url.present? %>
+              <%= image_tag Setting.transform_brand_fetch_url(recurring_transaction.merchant.logo_url),
+                  class: "w-9 h-9 rounded-full",
+                  loading: "lazy" %>
+            <% else %>
+              <%= render DS::FilledIcon.new(
+                variant: :text,
+                text: recurring_transaction.merchant.name,
+                size: "lg",
+                rounded: true
+              ) %>
+            <% end %>
           <% else %>
             <%= render DS::FilledIcon.new(
               variant: :text,
-              text: recurring_transaction.merchant.name,
+              text: recurring_transaction.name,
               size: "lg",
               rounded: true
             ) %>
           <% end %>
-        <% else %>
-          <%= render DS::FilledIcon.new(
-            variant: :text,
-            text: recurring_transaction.name,
-            size: "lg",
-            rounded: true
-          ) %>
-        <% end %>
+        </div>
 
         <div class="truncate">
           <div class="space-y-0.5">
