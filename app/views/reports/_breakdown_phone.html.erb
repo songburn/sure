@@ -7,9 +7,7 @@
   line = lambda do |item, chevron: false|
     share = total.zero? ? 0 : (item[:total].to_f / total * 100)
     capture do
-      concat(tag.span(icon(item[:category_icon].presence || "shapes", color: "current", size: "sm"),
-        class: "h-7 w-7 shrink-0 rounded-full flex justify-center items-center",
-        style: "background-color: color-mix(in oklab, #{item[:category_color]} 10%, transparent); color: #{item[:category_color]};"))
+      concat render(DS::PlainIcon.new(icon: item[:category_icon].presence || "shapes", hex_color: item[:category_color], boxed: false, class_name: "h-7"))
       concat(tag.span(class: "min-w-0 flex-1") do
         concat(tag.span(class: "flex items-center gap-1") do
           concat tag.span(item[:category_name], class: "truncate font-medium text-primary")

@@ -3,21 +3,8 @@
   is_sub = item[:level] == :subcategory
   content = capture do
     concat tag.div(icon("corner-down-right"), class: "text-subdued") if is_sub
-    if item[:category_icon]
-      concat tag.div(
-        icon(item[:category_icon], color: "current", size: "sm"),
-        class: "h-7 w-7 flex-shrink-0 rounded-full flex justify-center items-center #{"group-hover/category-row:scale-105 transition-all duration-300" if href}",
-        style: "background-color: color-mix(in oklab, #{item[:category_color]} 10%, transparent); border-color: color-mix(in oklab, #{item[:category_color]} 10%, transparent); color: #{item[:category_color]};"
-      )
-    else
-      concat render(DS::FilledIcon.new(
-        variant: :text,
-        hex_color: item[:category_color],
-        text: item[:category_name],
-        size: "md",
-        rounded: true
-      ))
-    end
+    concat render(DS::PlainIcon.new(icon: item[:category_icon].presence || "shapes", hex_color: item[:category_color], boxed: false,
+      class_name: class_names("h-7", "group-hover/category-row:scale-105 transition-all duration-300" => href)))
     concat tag.span(item[:category_name], class: "font-medium text-primary #{"hover:underline" if href}")
     concat tag.span("(#{t("reports.transactions_breakdown.table.entries", count: item[:count])})", class: "text-xs text-subdued whitespace-nowrap")
   end

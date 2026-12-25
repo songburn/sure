@@ -45,7 +45,7 @@
     <% table.with_column(t("reports.transactions_breakdown.table.category")) do |item| %>
       <%= render "reports/category_name", item: item %>
       <% if item[:change] %>
-        <div class="pl-9"><%= render "reports/category_change", change: item[:change] %></div>
+        <div class="pl-8"><%= render "reports/category_change", change: item[:change] %></div>
       <% end %>
     <% end %>
     <% table.with_column(amount_header, numeric: true) do |item| %>
