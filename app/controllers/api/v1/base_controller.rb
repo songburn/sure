@@ -18,6 +18,9 @@ class Api::V1::BaseController < ApplicationController
   # Skip CSRF protection for API endpoints
   skip_before_action :verify_authenticity_token
 
+  # An API client has no page to run scripts on
+  skip_before_action :start_session_for_scripts
+
   # Skip onboarding requirements for API endpoints
   skip_before_action :require_onboarding_and_upgrade
 

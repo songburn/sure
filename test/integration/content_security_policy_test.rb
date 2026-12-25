@@ -29,6 +29,30 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     assert_select "script:not([src])[nonce=?]", nonce, count: inline_scripts.size
   end
 
+  test "a page opened without a session cookie can run its scripts" do
+    sign_in users(:family_admin)
+
+    [ transactions_path, reports_path, settings_profile_path ].each do |path|
+      cookies.delete("_sure_session")
+      nonce = assert_scripts_allowed(path)
+      assert_equal nonce, assert_scripts_allowed(path), "the next page keeps the nonce, Turbo shows it under the first policy"
+    end
+  end
+
+  test "a page open to anyone can run its scripts on the first visit" do
+    [ new_registration_path, new_password_reset_path ].each do |path|
+      reset!
+      assert_scripts_allowed(path)
+    end
+  end
+
+  test "the API starts no session" do
+    get "/api/v1/accounts"
+
+    assert_response :unauthorized
+    assert_nil response.cookies["_sure_session"]
+  end
+
   test "the cached account sidebar still runs its script in a new session" do
     store = ActiveSupport::Cache::MemoryStore.new
     original = [ ActionController::Base.perform_caching, ActionController::Base.cache_store ]
@@ -166,6 +190,16 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def assert_scripts_allowed(path)
+      get path
+      assert_response :success
+
+      nonce = csp_directive("script-src").filter_map { |source| source[/\A'nonce-([0-9a-f]+)'\z/, 1] }.first
+      assert nonce, "#{path} allows no inline script"
+      assert_equal [ nonce ], css_select("script:not([src]):not([type='application/json'])").map { |script| script["nonce"] }.uniq
+      nonce
+    end
+
     def csp_directive(name)
       response.headers["Content-Security-Policy"][/#{name} ([^;]+)/, 1].to_s.split
     end

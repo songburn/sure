@@ -14,6 +14,8 @@ class ApplicationController < ActionController::Base
     Current.user
   end
 
+  # Not for the redrawn page of a refused form: a form is accepted only with a session.
+  before_action :start_session_for_scripts, if: -> { request.get? && request.format == :html }
   before_action :detect_os
   before_action :set_default_chat
   before_action :set_active_storage_url_options
@@ -21,6 +23,13 @@ class ApplicationController < ActionController::Base
   helper_method :demo_config, :demo_host_match?, :show_demo_warning?, :current_sidekiq_health
 
   private
+    # The page's scripts run by a nonce, the id of the session (content_security_policy.rb), and before
+    # anything is stored there is no id: the browser would refuse them all. A signed-in person comes
+    # without a session too, for instance when iOS drops the cookie of the home-screen app.
+    def start_session_for_scripts
+      session[:started] = true unless session.id
+    end
+
     def require_admin!
       return if Current.user&.admin?
 
