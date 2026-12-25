@@ -494,6 +494,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/transactions/_transaction.html.erb`, `transactions/show.html.erb`, `recurring_occurrences/show.html.erb` | data attributes for the instant window, deleting and paying (speed) |
 | `app/views/layouts/shared/_nav_item.html.erb` | the look of the current item hangs on `aria-current`, so that the browser can move it; its two marks (`data-nav-mark`) are layers of their own, which slide (speed) |
 | `app/views/transactions/_transaction.html.erb` | the pressed row (speed) |
+| `app/views/entries/_protection_indicator.html.erb`, `app/views/transactions/` (`_transaction`, `show`), `app/views/trades/` (`_trade`, `show`) | protection from sync: only on connected accounts, under «Ещё», no lock in the rows (complaints) |
 | `app/controllers/transactions_controller.rb`, `app/views/transactions/` (`index`, `_list`, `_empty_period`, `filters/show`, `periods/*`, `searches/*`) | the frame of the list, its parts in place of pages, one database transaction for a new operation (speed) |
 | `app/views/layouts/application.html.erb`, `app/helpers/accounts_helper.rb`, `app/views/accounts/_accountable_group.html.erb`, `app/javascript/controllers/app_layout_controller.js`, `app/controllers/application_controller.rb`, `config/routes.rb` | a phone loads the panel of accounts when it is opened (speed) |
 | `app/javascript/controllers/{sync_toast,bulk_select,checkbox_toggle}_controller.js` | a sync refreshes the list alone, rows loaded later can be selected (speed) |
@@ -697,6 +698,9 @@ Collected 2026-12-22; the owner wants the other features first.
     «Разовая» did nearly the same (Reports still list it among the biggest expenses), so it shows
     only where it is already on.
   - The account, which cannot be changed there, shows only when there are several active ones.
+  - 2026-12-25, asked for by the owner: «Защищено от синхронизации» came up after any edit by hand,
+    also where nothing syncs. It now shows only on accounts with a bank connection, under «Ещё»
+    (under «Настройки» for a trade), and the rows of the lists lost their lock.
   - 2026-12-25, asked for by the owner: on a phone the window is laid out as the form of a new
     operation (`phone_entries/_recorded`): the type, a large amount, the name, the tiles of
     categories with «Все», the day. The tiles and the days are the same partials in both.

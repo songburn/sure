@@ -9,7 +9,6 @@
   <% end %>
   <% trade = @entry.trade %>
   <% dialog.with_body do %>
-    <%= render "entries/protection_indicator", entry: @entry, unlock_path: unlock_trade_path(trade) %>
     <% if trade.security&.provider_status == :provider_unavailable %>
       <div class="px-3 py-2">
         <%= render DS::Alert.new(
@@ -117,6 +116,7 @@
             <%= f.toggle :excluded, { data: { auto_submit_form_target: "auto" } } %>
           </div>
         <% end %>
+        <%= render "entries/protection_indicator", entry: @entry, unlock_path: unlock_trade_path(trade) %>
         <!-- Delete Trade Form -->
         <div class="flex items-center justify-between gap-2 p-3">
           <div class="text-sm space-y-1">

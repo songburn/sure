@@ -1578,6 +1578,40 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_not entry.protected_from_sync?
   end
 
+  test "protection from sync waits under More on an account with a bank connection" do
+    entry = create_transaction(account: accounts(:connected), amount: 50)
+    entry.update!(user_modified: true, locked_attributes: { "date" => Time.current.iso8601 })
+
+    get transaction_url(entry)
+
+    assert_select "details ##{dom_id(entry, :protection)}", text: /Protected from sync/ do
+      assert_select "form[action=?]", unlock_transaction_path(entry.transaction)
+    end
+  end
+
+  test "protection from sync is not mentioned on a manual account" do
+    entry = create_transaction(account: accounts(:depository), amount: 50)
+    entry.update!(user_modified: true)
+
+    get transaction_url(entry)
+    assert_select "##{dom_id(entry, :protection)}"
+    assert_no_match "Protected from sync", response.body
+
+    patch transaction_url(entry), params: { entry: { name: "Renamed" } }, as: :turbo_stream
+    assert_response :success
+    assert_no_match "Protected from sync", response.body
+  end
+
+  test "the list does not mark rows protected from sync" do
+    entry = create_transaction(account: accounts(:connected), amount: 50)
+    entry.update!(user_modified: true)
+
+    get transactions_url
+
+    assert_select "##{dom_id(entry)}"
+    assert_no_match "Protected from sync", response.body
+  end
+
   test "new renders category and merchant selectors in German" do
     get new_transaction_url(locale: "de")
 

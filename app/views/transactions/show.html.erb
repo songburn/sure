@@ -51,8 +51,6 @@
         </div>
       <% end %>
     <% end %>
-    <% protection = render("entries/protection_indicator", entry: @entry, unlock_path: unlock_transaction_path(@entry.transaction)) %>
-    <%= protection unless on_phone %>
     <% transaction = @entry.transaction %>
     <% tagged = transaction.tags.any? && !transaction.transfer? %>
     <% noted = @entry.notes.present? %>
@@ -155,8 +153,6 @@
         <%= render "transactions/files", transaction: transaction, can_upload: can_annotate_entry?, can_delete: can_edit_entry? %>
       <% end %>
     </div>
-    <%# Appears with the first change, so on a phone it stands where it moves none of the fields. %>
-    <%= protection if on_phone %>
 
     <%# Split children list for split parent %>
     <% if @entry.split_parent? %>
@@ -413,6 +409,7 @@
               <% end %>
             <% end %>
           <% end %>
+          <%= render "entries/protection_indicator", entry: @entry, unlock_path: unlock_transaction_path(transaction) %>
         <% end %>
       </div>
     <% end %>

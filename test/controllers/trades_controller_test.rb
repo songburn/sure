@@ -475,6 +475,17 @@ class TradesControllerTest < ActionDispatch::IntegrationTest
     assert_not @entry.protected_from_sync?
   end
 
+  test "protection from sync shows only on an account with a bank connection" do
+    @entry.update!(user_modified: true)
+
+    get trade_url(@entry)
+    assert_no_match "Protected from sync", response.body
+
+    Account.any_instance.stubs(:linked?).returns(true)
+    get trade_url(@entry)
+    assert_select "details ##{dom_id(@entry, :protection)}", text: /Protected from sync/
+  end
+
   test "unlock clears import_locked flag" do
     @entry.update!(import_locked: true)
 
@@ -509,8 +520,9 @@ class TradesControllerTest < ActionDispatch::IntegrationTest
     assert @entry.trade.locked_attributes.key?("price")
   end
 
-  test "turbo stream update includes lock icon for protected entry" do
+  test "the first edit fills in the protection of a connected account" do
     assert_not @entry.user_modified?
+    Account.any_instance.stubs(:linked?).returns(true)
 
     patch trade_url(@entry), params: {
       entry: {
@@ -526,10 +538,9 @@ class TradesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match(/turbo-stream/, response.content_type)
-    # The turbo stream should contain the lock icon link with protection tooltip
-    assert_match(/title="Protected from sync"/, response.body)
-    # And should contain the lock SVG (the path for lock icon)
-    assert_match(/M7 11V7a5 5 0 0 1 10 0v4/, response.body)
+    assert_select "turbo-stream[target=?]", dom_id(@entry, :protection) do
+      assert_select "form[action=?]", unlock_trade_path(@entry.trade)
+    end
   end
 
   test "quick edit badge update locks activity label" do
@@ -554,8 +565,6 @@ class TradesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match(/turbo-stream/, response.content_type)
-    # The turbo stream should contain the lock icon
-    assert_match(/title="Protected from sync"/, response.body)
 
     @entry.reload
     assert @entry.user_modified?, "Entry should be marked as user_modified"
