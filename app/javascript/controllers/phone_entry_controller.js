@@ -7,11 +7,11 @@ const ROOMY_HEIGHT = 450;
 const NAMES_DELAY = 200;
 const TILES_IN_ROW = 4;
 
-// The form of a new operation on a phone; sits on its <dialog>. The category
-// select on the screen of all categories holds the choice, the tiles press its options.
+// The window of an operation on a phone, a new one or a recorded one; sits on its <dialog>. The
+// category select on the screen of all categories holds the choice, the tiles press its options.
 //
-// The window of a recorded operation is laid out the same way, but has nothing to submit: there
-// each field saves itself, the type and the category from here.
+// A recorded operation has the same fields, but nothing to submit: there each field saves itself,
+// the type and the category from here.
 export default class extends Controller {
   static targets = [
     "allCategories",
@@ -137,6 +137,15 @@ export default class extends Controller {
         (list.clientHeight - option.offsetHeight) / 2;
   }
 
+  // Searched through halfway down, the list would keep its place and hide the first matches.
+  showFirstMatches({ target }) {
+    if (!target.matches('[data-category-select-target="search"]')) return;
+
+    this.allCategoriesTarget.querySelector(
+      '[data-category-select-target="list"]',
+    ).scrollTop = 0;
+  }
+
   hideAllCategories() {
     const screen = this.allCategoriesTarget;
     if (!screen.hasAttribute("data-open")) return;
@@ -183,6 +192,8 @@ export default class extends Controller {
 
   pickName({ params: { name, category } }) {
     this.nameTarget.value = name;
+    // A recorded operation saves its name on this.
+    this.nameTarget.dispatchEvent(new Event("change", { bubbles: true }));
     this.namesTarget.replaceChildren();
     if (!category || this.#categoryId !== "") return;
 
@@ -195,7 +206,7 @@ export default class extends Controller {
   finishName(event) {
     event.preventDefault();
     clearTimeout(this.namesTimer);
-    if (this.hasNamesTarget) this.namesTarget.replaceChildren();
+    this.namesTarget.replaceChildren();
     this.nameTarget.blur();
   }
 
@@ -258,6 +269,8 @@ export default class extends Controller {
     if (!badge) return;
 
     paintCategoryIcon(icon, badge);
+    // Not the badge's own colour, which would be lost on the fill of a chosen tile.
+    icon.style.color = "var(--tint-ink)";
     tile.style.cssText = option.style.cssText;
   }
 
@@ -274,12 +287,14 @@ export default class extends Controller {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
-  // iOS lays the keyboard over the page without resizing it.
+  // iOS lays the keyboard over the page without resizing it. The page is measured by its root:
+  // innerHeight shrinks there along with the visual viewport.
   #fit = () => {
     if (!this.viewport) return;
 
     const { height, offsetTop } = this.viewport;
-    const keyboard = window.innerHeight - height > KEYBOARD_MIN_HEIGHT;
+    const { clientHeight } = document.documentElement;
+    const keyboard = clientHeight - height > KEYBOARD_MIN_HEIGHT;
     this.element.toggleAttribute("data-keyboard", keyboard);
     this.element.toggleAttribute(
       "data-tight",

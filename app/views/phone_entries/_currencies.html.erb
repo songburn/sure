@@ -6,8 +6,8 @@
       back: "currency-screen#close",
       data: { currency_screen_target: "screen" }
     } do %>
-  <div class="grow min-h-0 flex flex-col px-4 py-2" data-controller="list-filter">
-    <div class="grow min-h-0 overflow-y-auto" data-list-filter-target="list" data-currency-screen-target="list">
+  <div class="grow min-h-0 flex flex-col justify-end px-4 py-2" data-controller="list-filter">
+    <div class="min-h-0 overflow-y-auto" data-list-filter-target="list" data-currency-screen-target="list">
       <p class="hidden px-3 py-2 text-sm text-secondary" role="status" data-list-filter-target="emptyMessage"><%= t("phone_entries.currency.none_found") %></p>
     </div>
     <div class="shrink-0 mt-2 border border-secondary rounded-lg focus-ring-within">

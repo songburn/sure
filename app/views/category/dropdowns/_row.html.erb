@@ -1,13 +1,15 @@
 <%# locals: (category:, id_prefix: "category_option", nested: false) %>
 <%# nested: a subcategory listed under its parent. Elsewhere its arrow stays in the row. %>
 <% is_selected = category.id === @selected_category&.id %>
+<%# Grey, the dots of the menu would be lost on the fill; pointed at, they have a light plate of their own. %>
+<% menu_on_fill = "[&_[aria-haspopup=menu]:not(:hover,[aria-expanded=true])_svg]:text-inverse" if is_selected %>
 
 <%= content_tag :div,
       id: dom_id(category, local_assigns.fetch(:id_prefix, "category_option")),
       role: "option",
       aria: { selected: is_selected },
       style: tint_style(category.theme_color),
-      class: class_names("filterable-item flex justify-between items-center gap-1 pl-3 pr-1 py-1 group", tint_classes(chosen: is_selected), TintHelper::BARE_BADGE, TintHelper::NESTED => nested),
+      class: class_names("filterable-item flex justify-between items-center gap-1 pl-3 pr-1 py-1 group", tint_classes(chosen: is_selected), menu_on_fill, TintHelper::BARE_BADGE, TintHelper::NESTED => nested),
       data: { filter_name: category.display_name } do %>
   <%= button_to transaction_category_path(
         @transaction.entry,

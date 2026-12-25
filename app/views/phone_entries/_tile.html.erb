@@ -8,5 +8,5 @@
              "in-data-tight:group-has-[[data-phone-entry-target=names]_button]/entry:[&_svg]:size-5",
       style: tint_style(color), aria: { pressed: false }, data: data do %>
   <%= render DS::PlainIcon.new(icon: icon_name.presence || "shapes", hex_color: "var(--tint-ink)", boxed: false) %>
-  <span class="w-full truncate text-xs text-center text-primary"><%= label %></span>
+  <span class="w-full truncate text-xs text-center"><%= label %></span>
 <% end %>

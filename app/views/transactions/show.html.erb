@@ -1,5 +1,5 @@
 <% on_phone = phone_window?(@entry) %>
-<%= render DS::Dialog.new(frame: "drawer", **(on_phone ? phone_window_options : { responsive: true })) do |dialog| %>
+<%= render DS::Dialog.new(frame: "drawer", **(on_phone ? phone_window_options(phone_entry_recorded_value: true) : { responsive: true })) do |dialog| %>
   <% unless on_phone %>
     <% dialog.with_header(custom_header: true) do %>
       <div class="flex items-start justify-between gap-4">
@@ -55,7 +55,7 @@
     <% tagged = transaction.tags.any? && !transaction.transfer? %>
     <% noted = @entry.notes.present? %>
     <% attached = transaction.attachments.any? %>
-    <div class="<%= on_phone ? "flex flex-col gap-3 pb-3" : "space-y-2 pb-4" %>">
+    <div class="<%= on_phone ? "in-data-keyboard:grow flex flex-col gap-3 in-data-keyboard:gap-2 pb-3 in-data-keyboard:pb-0" : "space-y-2 pb-4" %>">
       <% if on_phone %>
         <%= render "phone_entries/recorded", entry: @entry, dialog: dialog %>
       <% else %>
@@ -241,9 +241,6 @@
     <% dialog.with_section(title: t("transactions.window.more")) do %>
       <div class="space-y-2">
         <% unless transaction.transfer? %>
-          <% unless tagged %>
-            <%= render "transactions/tags", entry: @entry, can_annotate: can_annotate_entry? %>
-          <% end %>
           <%= styled_form_with model: @entry,
                 url: transaction_path(@entry),
                 class: "space-y-2",
@@ -271,6 +268,9 @@
                   { label: t(".account_label") },
                   { disabled: true } %>
             <% end %>
+          <% end %>
+          <% unless tagged %>
+            <%= render "transactions/tags", entry: @entry, can_annotate: can_annotate_entry? %>
           <% end %>
         <% end %>
         <% unless noted %>

@@ -8,6 +8,87 @@ export default class extends ExchangeRateFormController {
     "currency",
     "idempotencyKey"
   ];
+  // Recorded: the fields save themselves, and the operation may have a rate already.
+  static values = { recorded: Boolean };
+
+  connect() {
+    if (this.recordedValue) {
+      const rate = Number(this.exchangeRateFieldTarget.value);
+      if (rate) {
+        this.exchangeRateFieldTarget.value = this.formatExchangeRate(rate);
+      }
+      this.#settleRate();
+      this.storedRate = this.settled.rate;
+    }
+    super.connect();
+  }
+
+  // The rate recorded stays until the currency or the day changes.
+  showExchangeRateField(rate) {
+    if (!this.recordedValue) return super.showExchangeRateField(rate);
+
+    const opened = this.#isSettled;
+    super.showExchangeRateField((opened && Number(this.settled.rate)) || rate);
+    this.#settleRate();
+    if (!opened) this.#storeRate();
+  }
+
+  // The rate of another day not known, the one before is still the best there is.
+  showManualExchangeRateField() {
+    if (!this.recordedValue) return super.showManualExchangeRateField();
+
+    const { currency, rate } = this.settled;
+    if (rate && currency === this.currencyTarget.value) {
+      super.showExchangeRateField(Number(rate));
+    } else {
+      super.showManualExchangeRateField();
+    }
+    this.#settleRate();
+    this.#storeRate();
+  }
+
+  // No rate is needed, or it could not be asked for. That of another currency must not stay either way.
+  hideExchangeRateField() {
+    super.hideExchangeRateField();
+    if (!this.recordedValue) return;
+    if (this.settled.currency === this.currencyTarget.value) return;
+
+    this.#settleRate();
+    this.#storeRate();
+  }
+
+  // Typed in, or worked out from the amounts.
+  saveRate() {
+    if (!this.recordedValue || !this.sourceCurrency) return;
+
+    const { value } = this.exchangeRateFieldTarget;
+    if (value === "" || value === this.settled.rate) return;
+
+    this.#settleRate();
+    this.#storeRate();
+  }
+
+  #storeRate() {
+    if (this.settled.rate === this.storedRate) return;
+
+    this.storedRate = this.settled.rate;
+    this.exchangeRateFieldTarget.form.requestSubmit();
+  }
+
+  #settleRate() {
+    this.settled = {
+      currency: this.currencyTarget.value,
+      date: this.dateTarget.value,
+      rate: this.exchangeRateFieldTarget.value,
+    };
+  }
+
+  get #isSettled() {
+    return (
+      this.settled.currency === this.currencyTarget.value &&
+      this.settled.date === this.dateTarget.value
+    );
+  }
 
   // Two independent restoration paths can hand a user this exact page - and
   // its hidden idempotency field - back without a server round trip: Turbo's

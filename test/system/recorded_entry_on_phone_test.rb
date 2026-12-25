@@ -90,6 +90,63 @@ class RecordedEntryOnPhoneTest < ApplicationSystemTestCase
     assert_equal @cafe, category
   end
 
+  test "the currency is chosen on the same screen as in a new operation, and saved" do
+    open_entry
+    within WINDOW do
+      click_on "USD"
+      assert_selector "h3", text: "Currency"
+      fill_in "Search currencies", with: "zlot"
+      click_on "PLN"
+      assert_no_selector "h3", text: "Currency"
+      assert_button "PLN"
+      assert_selector "[data-money-field-target='symbol']", text: "zł"
+    end
+    assert_eventually { @entry.reload.currency == "PLN" }
+    assert_equal 5, @entry.amount
+  end
+
+  test "a rate goes with the currency and the day it was given for" do
+    ExchangeRate.create!(from_currency: "PLN", to_currency: "USD", date: Date.current, rate: 0.27)
+    open_entry
+    pick_currency "PLN"
+    assert_field "Exchange rate", with: "0.27"
+    assert_eventually { rate == 0.27 }
+
+    find_field("Exchange rate").set("0.3").send_keys(:tab)
+    assert_eventually { rate == 0.3 }
+    visit transactions_path
+    open_entry
+    assert_field "Exchange rate", with: "0.30"
+    settle
+    assert_equal 0.3, rate
+
+    pick_currency "USD"
+    assert_no_field "Exchange rate"
+    assert_eventually { rate.nil? && @entry.reload.currency == "USD" }
+  end
+
+  test "a rate of the market is only shown until something changes" do
+    ExchangeRate.create!(from_currency: "PLN", to_currency: "USD", date: Date.current, rate: 0.27)
+    @entry.update!(currency: "PLN")
+    open_entry
+    assert_field "Exchange rate", with: "0.27"
+    settle
+    assert_nil rate
+  end
+
+  test "a past name is offered and saved, and leaves the category alone" do
+    add "Corner bakery", 4, @bus
+    open_entry
+    within WINDOW do
+      find("#phone_entry_name").set("baker")
+      click_on "Corner bakery"
+      assert_field "phone_entry_name", with: "Corner bakery"
+    end
+    assert_eventually { @entry.reload.name == "Corner bakery" }
+    settle
+    assert_equal [ "Corner bakery", @cafe ], [ @entry.reload.name, category ]
+  end
+
   test "Done saves the field that is still being typed in" do
     open_entry
     find("#phone_entry_name").set("Bakery")
@@ -137,6 +194,19 @@ class RecordedEntryOnPhoneTest < ApplicationSystemTestCase
     assert_equal before, places("#entry_amount", "#phone_entry_name")
   end
 
+  test "with the keyboard open the day is above the buttons, and More waits, as in a new operation" do
+    open_entry
+    within(WINDOW) { assert_selector "summary", text: "MORE" }
+    show_keyboard 415
+    within WINDOW do
+      assert_no_selector "summary", text: "MORE"
+      day = find_button("Yesterday").evaluate_script("this.getBoundingClientRect().bottom")
+      done = find_button("Done").evaluate_script("this.getBoundingClientRect()")
+      assert_operator day, :<=, done["top"]
+      assert_operator done["bottom"], :<=, 415
+    end
+  end
+
   private
     def add(name, amount, category)
       @account.entries.create!(name: name, date: Date.current, amount: amount, currency: "USD", entryable: Transaction.new(category: category))
@@ -154,6 +224,17 @@ class RecordedEntryOnPhoneTest < ApplicationSystemTestCase
         assert_no_selector "h3", text: "Category"
       end
     end
+
+    def pick_currency(code)
+      within WINDOW do
+        find("[data-currency-screen-target='button']").click
+        fill_in "Search currencies", with: code.downcase
+        find("[data-currency-screen-target='list'] button[data-value='#{code}']").click
+        assert_no_selector "h3", text: "Currency"
+      end
+    end
+
+    def rate = Transaction.find(@entry.entryable_id).exchange_rate
 
     def category = Transaction.find(@entry.entryable_id).category
 

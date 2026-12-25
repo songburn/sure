@@ -1,18 +1,50 @@
 module PhoneEntriesHelper
-  # The panel of a recorded operation's window: the whole screen, like the form of a new one.
-  WINDOW_CLASSES = "relative overflow-clip max-lg:mx-0 in-data-keyboard:pb-0 in-data-keyboard:[&>div]:py-2".freeze
+  # The panel of the window, for a new operation and a recorded one: the whole screen above the keyboard.
+  # While that is open, what is under a closed heading («More») waits for it to close.
+  WINDOW_CLASSES = "relative overflow-clip max-lg:mx-0 [&>div>div]:flex [&>div>div]:flex-col in-data-keyboard:pb-0 " \
+                   "in-data-keyboard:[&>div]:py-2 in-data-keyboard:[&>div>div>div>details:not([open])]:hidden".freeze
+  # The column of the fields; the tiles of categories take the height that is left in it.
+  FIELDS_CLASSES = "group/entry grow flex flex-col gap-3 in-data-keyboard:gap-2".freeze
 
   # Whether a recorded operation opens in the phone's own window. A transfer has other fields.
   def phone_window?(entry)
     phone? && !entry.transaction.transfer?
   end
 
-  def phone_window_options
+  # What the dialog of either window is made with.
+  def phone_window_options(**data)
     {
       variant: :drawer,
       content_class: WINDOW_CLASSES,
-      data: { controller: "phone-entry", phone_entry_recorded_value: true, phone_entry_locale_value: I18n.locale }
+      data: {
+        controller: "phone-entry currency-screen",
+        action: "currency-screen:closed->phone-entry#askAmount",
+        phone_entry_names_url_value: phone_entry_names_path,
+        phone_entry_locale_value: I18n.locale,
+        currency_screen_locale_value: I18n.locale,
+        **data
+      }
     }
+  end
+
+  # The type a new operation starts with.
+  def phone_entry_nature
+    params.dig(:entry, :nature) || params[:nature] || "outflow"
+  end
+
+  # Whether the type, the amount and the day are not the user's to change.
+  def phone_entry_locked?(entry)
+    entry.linked? || entry.split_child? || entry.split_parent? || !can_edit_entry?
+  end
+
+  # A group of fields saved together: a part of the given form or, in a recorded operation, a form of
+  # its own that saves itself. Its box is left out, so the fields lie the same in both.
+  def phone_entry_part(entry, form, &fields)
+    return capture(form, &fields) if form
+
+    styled_form_with(model: entry, url: transaction_path(entry), class: "contents", data: { controller: "auto-submit-form" }) do |own|
+      safe_join([ (hidden_field_tag(:grouped, "true", id: nil) if params[:grouped] == "true"), capture(own, &fields) ])
+    end
   end
 
   # Changes with what the deferred part of the form is made of, so a phone asks for it again only then.

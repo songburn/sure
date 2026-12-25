@@ -1,6 +1,8 @@
 <%# locals: (title:, back:, data:, class_name: nil) %>
 <%# A screen that slides over the form of a new operation. Shown while it has `data-open`, and inert
-    otherwise. Back, the action given, is the button, a swipe to the right or Escape. %>
+    otherwise. Back, the action given, is the button, a swipe to the right or Escape.
+    A list in it stands right over the search at the bottom, however few rows are left: that is where
+    the eyes are while typing. %>
 <%= tag.div class: class_names(
       "absolute inset-0 z-10 flex flex-col bg-container rounded-t-xl pb-[env(safe-area-inset-bottom)] in-data-keyboard:pb-0",
       "invisible translate-x-full data-open:visible data-open:translate-x-0",

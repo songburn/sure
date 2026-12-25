@@ -3,91 +3,26 @@
     stays at the bottom of it and the fields scroll between. While the keyboard is open, the tiles of
     categories take the height that is left, up to a square, and «More» waits for it to close.
     Deferred, it knows only the categories of its tiles and the account; the rest is put in later. %>
-<% nature = params.dig(:entry, :nature) || params[:nature] || "outflow" %>
-<% fresh = entry.date.nil? %>
-<% tiles = phone_entry_tiles %>
 <%= render DS::Dialog.new(
-      variant: :drawer,
       frame: :modal,
-      content_class: "relative overflow-clip max-lg:mx-0 in-data-keyboard:pb-0 in-data-keyboard:[&>div]:py-2 [&>div>div]:flex [&>div>div]:flex-col",
-      data: {
-        controller: "phone-entry currency-screen",
-        action: "currency-screen:closed->phone-entry#askAmount",
-        phone_entry_fresh_value: fresh,
-        phone_entry_names_url_value: phone_entry_names_path,
-        phone_entry_locale_value: I18n.locale,
-        currency_screen_locale_value: I18n.locale,
+      **phone_window_options(
+        phone_entry_fresh_value: entry.date.nil?,
         phone_entry_deferred: deferred || nil,
         turbo_temporary: true
-      }
+      )
     ) do |dialog| %>
   <% dialog.with_body do %>
     <h2 id="<%= dialog.title_id %>" class="sr-only"><%= t("transactions.new.new_transaction") %></h2>
 
-    <%= styled_form_with model: entry, url: transactions_path, id: "phone_entry_form", class: "group/entry grow flex flex-col gap-3 in-data-keyboard:gap-2", data: {
+    <%= styled_form_with model: entry, url: transactions_path, id: "phone_entry_form", class: PhoneEntriesHelper::FIELDS_CLASSES, data: {
           controller: "transaction-form",
           action: "phone-entry:opened@window->transaction-form#refreshIdempotencyKey",
           transaction_form_exchange_rate_url_value: exchange_rate_path,
           transaction_form_account_currencies_value: @account_currencies.to_json
         } do |f| %>
-      <section class="flex items-center gap-2 [&_.segmented-control_svg]:hidden" data-controller="transaction-type-tabs" data-action="transaction-type-tabs:changed->phone-entry#showNature category-select:selected@window->transaction-type-tabs#followCategory">
-        <div class="grow min-w-0">
-          <%= render "shared/transaction_type_tabs", active_tab: nature == "inflow" ? "income" : "expense", account_id: params[:account_id] %>
-        </div>
-        <%= dialog.close_button %>
-        <%= f.hidden_field :nature, value: nature, data: { transaction_type_tabs_target: "natureField", phone_entry_target: "nature" } %>
-        <%= f.hidden_field :entryable_type, value: "Transaction" %>
-        <%= hidden_field_tag "entry[idempotency_key]", new_transaction_idempotency_key, id: nil, data: { transaction_form_target: "idempotencyKey" } %>
-      </section>
-
-      <% if entry.errors.any? %>
-        <%= render "shared/form_errors", model: entry %>
-      <% end %>
-
-      <%= f.money_field :amount,
-            label: t("transactions.form.amount"),
-            label_class: "sr-only",
-            required: true,
-            autofocus: true,
-            placeholder: "0",
-            value: entry.amount&.abs,
-            input_class: "text-4xl font-semibold",
-            amount_data: { transaction_form_target: "amount", phone_entry_target: "amount", action: "input->transaction-form#onAmountChange" },
-            currency_data: { transaction_form_target: "currency", currency_screen_target: "select", action: "change->transaction-form#onCurrencyChange change->currency-screen#showChosen" },
-            currency_button: { aria: { haspopup: "dialog" }, data: { currency_screen_target: "button", action: "currency-screen#open" } } %>
-
-      <div>
-        <div class="form-field">
-          <%= text_field_tag "entry[name]", (entry.name unless @unnamed),
-                id: "phone_entry_name",
-                class: "form-field__input",
-                placeholder: t("phone_entries.name"),
-                autocomplete: "off",
-                # Together these take away the row of words above the iPhone's keyboard.
-                autocorrect: "off",
-                spellcheck: false,
-                writingsuggestions: "false",
-                enterkeyhint: "done",
-                aria: { label: t("phone_entries.name") },
-                data: { phone_entry_target: "name", action: "input->phone-entry#suggestNames keydown.enter->phone-entry#finishName" } %>
-        </div>
-        <%# A set height, so that the row opens and closes in step with the tiles below. %>
-        <%= turbo_frame_tag "phone_entry_names",
-              class: "block h-0 has-[button]:h-9 overflow-hidden motion-safe:transition-[height] motion-safe:duration-200",
-              data: { phone_entry_target: "names" } %>
-      </div>
-
-      <%= f.fields_for :entryable do |ef| %>
-        <section class="flex flex-col gap-3 in-data-keyboard:contents">
-          <%= render "phone_entries/tiles", tiles: tiles, nature: nature %>
-          <%= render "phone_entries/categories", form: ef, nature: nature, categories: deferred ? phone_entry_tile_categories(tiles) : @categories, deferred: deferred %>
-        </section>
-      <% end %>
-
-      <%= render "phone_entries/days", date: entry.date || Date.current,
-            data: { transaction_form_target: "date", action: "change->transaction-form#checkCurrencyDifference change->phone-entry#showDay" } %>
-
-      <%= render "phone_entries/exchange_rate", form: f %>
+      <%= f.hidden_field :entryable_type, value: "Transaction" %>
+      <%= hidden_field_tag "entry[idempotency_key]", new_transaction_idempotency_key, id: nil, data: { transaction_form_target: "idempotencyKey" } %>
+      <%= render "phone_entries/fields", entry: entry, dialog: dialog, form: f, categories: @categories, deferred: deferred %>
 
       <% account_id = entry.account_id || Current.user.default_account_for_transactions&.id || (@manual_accounts.first.id if @manual_accounts.one?) %>
       <div class="in-data-keyboard:not-has-[>details[open]]:hidden">

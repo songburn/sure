@@ -5,7 +5,7 @@
 <%= render layout: "phone_entries/screen", locals: {
       title: t("transactions.form.category"),
       back: "phone-entry#hideAllCategories",
-      data: { phone_entry_target: "allCategories", action: "change->phone-entry#categoryChosen keydown.enter->phone-entry#finishSearch:capture" },
+      data: { phone_entry_target: "allCategories", action: "change->phone-entry#categoryChosen input->phone-entry#showFirstMatches keydown.enter->phone-entry#finishSearch:capture" },
       class_name: class_names(
         "[&_[data-controller=category-select]]:grow [&_[data-controller=category-select]]:min-h-0 [&_[data-controller=category-select]]:flex [&_[data-controller=category-select]]:flex-col",
         "[&_[data-controller=category-select]>.form-field]:hidden",
@@ -14,7 +14,7 @@
         "[&_[data-category-select-target=menu]]:px-4 [&_[data-category-select-target=menu]]:py-2 [&_[data-category-select-target=menu]]:shadow-none",
         "[&_[data-category-select-target=menu]>:first-child]:mt-2 [&_[data-category-select-target=menu]>:first-child]:shrink-0 [&_[data-category-select-target=menu]>:first-child]:border",
         "[&_[data-category-select-target=menu]>:first-child]:border-secondary [&_[data-category-select-target=menu]>:first-child]:rounded-lg",
-        "[&_[data-category-select-target=list]]:grow [&_[data-category-select-target=list]]:max-h-none [&_[data-category-select-target=list]]:mt-0",
+        "[&_[data-category-select-target=list]]:min-h-0 [&_[data-category-select-target=list]]:max-h-none [&_[data-category-select-target=list]]:mt-0",
         "[&_[data-category-select-target=parentPicker]]:grow [&_[data-category-select-target=parentPicker]]:min-h-0 [&_[data-category-select-target=parentRows]]:max-h-none",
         "[&_[role=option]]:shrink-0 [&_[role=option]]:py-2.5"
       )

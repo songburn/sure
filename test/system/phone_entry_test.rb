@@ -1,7 +1,9 @@
 require "application_system_test_case"
+require "support/phone_browser"
 
 class PhoneEntryTest < ApplicationSystemTestCase
-  IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1".freeze
+  include PhoneBrowser
+
   # What a 390 by 844 iPhone leaves: less the status bar, the keyboard and the row of arrows over it.
   ABOVE_KEYBOARD = 415
 
@@ -114,6 +116,7 @@ class PhoneEntryTest < ApplicationSystemTestCase
       assert_selector "button[aria-pressed='true']", text: "Rare"
       assert_equal @rare.theme_color, tint_of("Rare")
       assert_equal 1, all("button[aria-pressed='true'] svg").size
+      assert_operator contrast_of_icon("Rare"), :>, 4.5
       click_on first_tile, exact: true
       assert_no_button "Rare"
       assert_selector "button[aria-pressed='true']", text: first_tile
@@ -130,6 +133,8 @@ class PhoneEntryTest < ApplicationSystemTestCase
     page.send_keys "100"
     within_form do
       click_on "All"
+      # The categories off the tiles come after the page.
+      assert_selector "[role='option']", text: "Rare"
       assert_equal %w[Rare Pay], option_names & %w[Rare Pay]
       assert_operator option_names.index("Cafe"), :<, option_names.index("Pay")
       fill_in "Search categories", with: "pay"
@@ -195,6 +200,29 @@ class PhoneEntryTest < ApplicationSystemTestCase
       assert_operator bottom_of(find("input[type='search']")), :<=, ABOVE_KEYBOARD
       click_on "Back"
       assert_selector "button[aria-pressed='true']", text: "Cafe"
+    end
+  end
+
+  test "what is found stands right over the search, from the first match on" do
+    ("A".."Z").each { |letter| @user.family.categories.create!(name: "Rare #{letter}", color: "#0891b2", lucide_icon: "shapes") }
+    visit transactions_path
+    open_form
+    within_form do
+      click_on "All"
+      assert_selector "[role='option']", text: "Rare Z"
+      page.execute_script("const list = document.querySelector('dialog[open] [data-category-select-target=list]'); list.scrollTop = list.scrollHeight")
+      fill_in "Search categories", with: "r"
+      assert_equal 0, page.evaluate_script("document.querySelector('dialog[open] [data-category-select-target=list]').scrollTop")
+
+      fill_in "Search categories", with: "caf"
+      assert_operator gap_over("Search categories", find("[role='option']", text: "Cafe")), :<, 150
+      fill_in "Search categories", with: "cafe"
+      assert_operator gap_over("Search categories", find("[role='option']", text: "Cafe")), :<, 40
+      click_on "Back"
+
+      click_on "USD"
+      fill_in "Search currencies", with: "zlot"
+      assert_operator gap_over("Search currencies", find_button("PLN")), :<, 40
     end
   end
 
@@ -479,7 +507,25 @@ class PhoneEntryTest < ApplicationSystemTestCase
       assert_no_selector "html[aria-busy]"
     end
 
+    def gap_over(search, row) = find_field(search).evaluate_script("this.getBoundingClientRect().top") - bottom_of(row)
+
     def tint_of(label) = find_button(label).evaluate_script("this.style.getPropertyValue('--tint-ink')")
+
+    # Of the icon against the fill of its tile, as drawn: the icon may be told a colour by a script.
+    def contrast_of_icon(label)
+      colours = find_button(label).evaluate_script(<<~JS)
+        [getComputedStyle(this).backgroundColor, getComputedStyle(this.querySelector("svg")).color].map((colour) => {
+          const context = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
+          context.fillStyle = colour;
+          context.fillRect(0, 0, 1, 1);
+          return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        })
+      JS
+      ThemeColor.send(:luminance, colours.first).then do |fill|
+        darker, lighter = [ fill, ThemeColor.send(:luminance, colours.last) ].sort
+        (lighter + 0.05) / (darker + 0.05)
+      end
+    end
 
     def option_names = all("[data-category-select-target='option']").map { |option| option["data-category-name"] }
 
@@ -489,14 +535,7 @@ class PhoneEntryTest < ApplicationSystemTestCase
       find("[data-phone-entry-target='tile']", text: "Cafe").evaluate_script("this.offsetWidth / this.offsetHeight").round(1)
     end
 
-    # iOS lays the keyboard over the page: only the visual viewport shrinks.
-    def show_keyboard(height = ABOVE_KEYBOARD)
-      page.execute_script(<<~JS)
-        Object.defineProperty(window.visualViewport, "height", { value: #{height}, configurable: true });
-        window.visualViewport.dispatchEvent(new Event("resize"));
-      JS
-      assert_selector "dialog[data-keyboard]"
-    end
+    def show_keyboard(height = ABOVE_KEYBOARD) = super
 
     def bottom_of(element) = element.evaluate_script("this.getBoundingClientRect().bottom")
 

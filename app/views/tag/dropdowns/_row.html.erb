@@ -4,7 +4,7 @@
       id: "#{dom_id(entry, :tag_option)}_#{tag.id}",
       role: "option",
       aria: { selected: selected.to_s },
-      style: tint_style(tag.color),
+      style: tint_style(ThemeColor.css(tag.color)),
       class: class_names("filterable-item flex items-center px-3 py-1 w-full", tint_classes(chosen: selected), TintHelper::BARE_BADGE),
       data: { filter_name: tag.name } do %>
   <%= button_to tags_transaction_path(entry),

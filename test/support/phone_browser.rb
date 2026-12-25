@@ -26,6 +26,16 @@ module PhoneBrowser
 
     def online = cdp("Network.emulateNetworkConditions", offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1)
 
+    # iOS lays the keyboard over the page: the visual viewport shrinks, and innerHeight along with it.
+    def show_keyboard(height)
+      page.execute_script(<<~JS)
+        Object.defineProperty(window.visualViewport, "height", { value: #{height}, configurable: true });
+        Object.defineProperty(window, "innerHeight", { value: #{height}, configurable: true });
+        window.visualViewport.dispatchEvent(new Event("resize"));
+      JS
+      assert_selector "dialog[data-keyboard]"
+    end
+
     def hold_requests
       page.execute_script(<<~JS)
         window.held = [];
