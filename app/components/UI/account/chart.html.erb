@@ -132,7 +132,7 @@
           data-time-series-chart-selectable-value="true"
           data-time-series-chart-linked-range-params-value="<%= ACTIVITY_RANGE_PARAMS.to_json %>"
           data-time-series-chart-reset-params-value="<%= ACTIVITY_RESET_PARAMS.to_json %>"
-          data-time-series-chart-data-value="<%= series.to_json %>"></div>
+          data-time-series-chart-data-value="<%= series.chart_json %>"></div>
         <% else %>
           <div class="w-full h-full flex items-center justify-center">
             <p class="text-secondary text-sm"><%= t("UI.account.chart.no_data_available") %></p>

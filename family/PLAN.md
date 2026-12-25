@@ -496,7 +496,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/controllers/transactions_controller.rb`, `app/views/transactions/` (`index`, `_list`, `_empty_period`, `filters/show`, `periods/*`, `searches/*`) | the frame of the list, its parts in place of pages, one database transaction for a new operation (speed) |
 | `app/views/layouts/application.html.erb`, `app/helpers/accounts_helper.rb`, `app/views/accounts/_accountable_group.html.erb`, `app/javascript/controllers/app_layout_controller.js`, `app/controllers/application_controller.rb`, `config/routes.rb` | a phone loads the panel of accounts when it is opened (speed) |
 | `app/javascript/controllers/{sync_toast,bulk_select,checkbox_toggle}_controller.js` | a sync refreshes the list alone, rows loaded later can be selected (speed) |
-| `app/models/series.rb`, `test/models/series_test.rb` | `chart_json`, the points without what the chart does not read (speed) |
+| `app/models/series.rb`, `test/models/series_test.rb`, `app/components/UI/account/chart.html.erb` | `chart_json`, the points without what the chart does not read (speed) |
 | `app/views/layouts/shared/_head.html.erb` | one line: the check of a failed start (complaints) |
 | `app/views/layouts/_dark_mode_check.html.erb`, `app/javascript/controllers/theme_controller.js` | the system theme is asked of the system (complaints) |
 | `test/controllers/{transactions,accounts}_controller_test.rb`, `test/system/transactions_test.rb` | parts of the list in place of pages; filters go without a page load (speed) |
@@ -663,8 +663,8 @@ Collected 2026-12-22; the owner wants the other features first.
        (`list_depth.js`), so the list does not jump. On a computer too;
      - on a phone a sync or a save refreshes the list alone;
      - a new operation is written in one database transaction.
-     - the portfolio has one chart, and writing out its points was the dearest part of the page: four
-       amounts a point where two are shown. Now only what the chart reads is written
+     - the chart of the portfolio, and that of an account: writing out the points was the dearest part,
+       four amounts a point where two are shown. Now only what the chart reads is written
        (`Series#chart_json`); the picture and the tooltips are the same. Fewer points were tried on paper
        and dropped: one a week moves the line of a year by up to 7 pixels, in a lively market by 18.
 - A light screen on a dark phone, otherwise as always, that answers to nothing until the app is closed
