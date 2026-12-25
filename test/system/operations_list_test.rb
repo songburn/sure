@@ -34,7 +34,8 @@ class OperationsListTest < ApplicationSystemTestCase
     scroll_to_end 700
     assert_eventually { days.size == 35 }
     assert_operator distance_to_end, :>, 844
-    until page.has_no_css?("#transactions-more", wait: 0)
+    # Asked in one step: the end of the list may be replaced between finding it and looking at it.
+    until page.evaluate_script("!document.getElementById('transactions-more')")
       scroll_to_end
       sleep 0.1
     end
