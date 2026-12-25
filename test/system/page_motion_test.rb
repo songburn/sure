@@ -52,7 +52,7 @@ class PageMotionTest < ApplicationSystemTestCase
     start_phone user_agent: IPHONE
     visit transactions_path
     slow_down
-    place = -> { find("#main a.fixed").evaluate_script("this.getBoundingClientRect().toJSON()") }
+    place = -> { find("#main a.fixed", visible: :all).evaluate_script("this.getBoundingClientRect().toJSON()") }
     before = place.call
 
     tap_tab "Reports"
