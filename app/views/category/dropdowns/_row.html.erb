@@ -1,4 +1,5 @@
-<%# locals: (category:, id_prefix: "category_option") %>
+<%# locals: (category:, id_prefix: "category_option", nested: false) %>
+<%# nested: a subcategory listed under its parent. Elsewhere its arrow stays in the row. %>
 <% is_selected = category.id === @selected_category&.id %>
 
 <%= content_tag :div,
@@ -6,7 +7,7 @@
       role: "option",
       aria: { selected: is_selected },
       style: tint_style(category.theme_color),
-      class: class_names("filterable-item flex justify-between items-center gap-1 pl-3 pr-1 py-1 group w-full", tint_classes(chosen: is_selected), TintHelper::BARE_BADGE),
+      class: class_names("filterable-item flex justify-between items-center gap-1 pl-3 pr-1 py-1 group", tint_classes(chosen: is_selected), TintHelper::BARE_BADGE, TintHelper::NESTED => nested),
       data: { filter_name: category.display_name } do %>
   <%= button_to transaction_category_path(
         @transaction.entry,
@@ -21,7 +22,7 @@
       form_class: "grow min-w-0",
       class: "flex w-full items-center gap-1.5 cursor-pointer" do %>
     <% if category.parent_id.present? %>
-      <%= icon("corner-down-right", size: "sm", color: "current", class: "text-(--tint-ink)") %>
+      <span class="<%= nested ? TintHelper::NESTED_ARROW : "text-(--tint-ink)" %>"><%= icon("corner-down-right", size: "sm", color: "current") %></span>
     <% end %>
 
     <%= render partial: "categories/badge", locals: { category: category } %>

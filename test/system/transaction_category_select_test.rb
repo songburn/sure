@@ -176,6 +176,18 @@ class TransactionCategorySelectTest < ApplicationSystemTestCase
     end
   end
 
+  test "a subcategory starts to the right of its parent and ends where it does" do
+    visit new_transaction_url
+    find("[data-controller='category-select'] button").click
+
+    parent, nested = [ categories(:food_and_drink), categories(:subcategory) ].map do |category|
+      find("[data-category-select-target='option'][data-category-id='#{category.id}']").evaluate_script("(({ left, right }) => ({ left, right }))(this.getBoundingClientRect())")
+    end
+
+    assert_operator nested["left"], :>, parent["left"]
+    assert_equal parent["right"], nested["right"]
+  end
+
   test "a new subcategory is listed under its parent straight away" do
     parent = categories(:food_and_drink)
     visit new_transaction_url

@@ -63,7 +63,7 @@
           <p class="hidden px-2 pb-1 text-xs text-destructive" role="alert" data-category-quick-create-target="error"></p>
         <% end %>
         <% if @recent_categories.any? %>
-          <div data-list-filter-target="recentSection">
+          <div data-list-filter-target="recentSection" class="flex flex-col gap-0.5">
             <p class="pl-2 pb-1 text-xs font-medium text-secondary uppercase tracking-wide"><%= t(".recent") %></p>
             <% @recent_categories.each do |category| %>
               <%= render "category/dropdowns/row", category: category, id_prefix: "recent_category_option" %>
@@ -79,7 +79,7 @@
                 <p class="pl-2 pt-3 pb-1 text-xs font-medium text-secondary uppercase tracking-wide"><%= category_side_title(side) %></p>
               <% end %>
               <% groups.flat_map { |group| [ group.category, *group.subcategories ] }.each do |category| %>
-                <%= render "category/dropdowns/row", category: category %>
+                <%= render "category/dropdowns/row", category: category, nested: category.parent_id.present? %>
               <% end %>
             </div>
           <% end %>

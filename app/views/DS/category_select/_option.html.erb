@@ -11,12 +11,11 @@
         data-category-display-label="<%= category.name %>"
         data-action="click->category-select#selectCategory"
         style="<%= view_helpers.tint_style(category.theme_color) %>"
-        class="flex items-center gap-2 w-full px-3 py-1.5 text-sm <%= view_helpers.tint_classes %> <%= TintHelper::BARE_BADGE %>">
+        class="<%= class_names("flex items-center gap-2 px-3 py-1.5 text-sm", view_helpers.tint_classes, TintHelper::BARE_BADGE, TintHelper::NESTED => category.parent_id.present?) %>">
 
   <% if category.parent_id.present? %>
-    <span class="shrink-0"
-          data-testid="category-select-subcategory-indicator"
-          style="color: <%= category.theme_color %>">
+    <span class="<%= TintHelper::NESTED_ARROW %>"
+          data-testid="category-select-subcategory-indicator">
       <%= view_helpers.icon("corner-down-right", size: "sm", color: "current") %>
     </span>
   <% end %>

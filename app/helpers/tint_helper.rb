@@ -10,6 +10,10 @@ module TintHelper
                "[&_span[title]]:gap-2.5! [&_span[title]]:text-primary! [&_span[title]_svg]:size-5 " \
                "[&_span[title]_svg]:text-(--tint-ink) [&_span[title]_svg]:[translate:var(--icon-shift)]".freeze
 
+  # A subcategory starts to the right of its parent, with its arrow before the shape.
+  NESTED = "relative ml-6".freeze
+  NESTED_ARROW = "absolute -left-5 top-1/2 -translate-y-1/2 text-(--tint-ink)".freeze
+
   # The shares of the colour in the fill.
   TINTS = { "--tint": 10, "--tint-hover": 16, "--tint-chosen": 26 }.freeze
 

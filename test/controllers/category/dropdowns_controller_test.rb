@@ -91,6 +91,17 @@ class Category::DropdownsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a subcategory starts to the right of its parent, though not among the recent" do
+    nested = categories(:subcategory)
+    nested.update!(last_used_at: 1.day.ago)
+
+    get category_dropdown_url(transaction_id: @transaction.id)
+
+    assert_select "##{dom_id(nested, 'category_option')}.ml-6"
+    assert_select "##{dom_id(nested, 'recent_category_option')}:not(.ml-6)"
+    assert_select "##{dom_id(nested.parent, 'category_option')}:not(.ml-6)"
+  end
+
   test "omits the recent section entirely when nothing has been used yet" do
     get category_dropdown_url(transaction_id: @transaction.id)
 
