@@ -1,0 +1,36 @@
+<%# The window of phone_entries/_recorded before the server has sent it, see transactions/_opening:
+    the same places, so that nothing moves when the fields come. %>
+<%= render DS::Dialog.new(
+      variant: :drawer,
+      disable_frame: true,
+      content_class: "#{PhoneEntriesHelper::WINDOW_CLASSES} motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:starting:translate-y-full",
+      data: { opening: true, turbo_temporary: true }
+    ) do |dialog| %>
+  <% dialog.with_body do %>
+    <div class="flex flex-col gap-3" aria-busy="true">
+      <div class="flex items-center gap-2">
+        <div class="grow min-w-0"><%= render "phone_entries/types", nature: "outflow" %></div>
+        <%= dialog.close_button %>
+      </div>
+      <div class="form-field">
+        <p class="flex items-center gap-1">
+          <span class="text-subdued text-sm" data-opening-symbol></span>
+          <span class="grow min-w-0 truncate text-4xl font-semibold text-primary" data-opening-amount></span>
+          <span class="text-sm text-primary" data-opening-currency></span>
+        </p>
+      </div>
+      <div class="form-field">
+        <p class="form-field__input" id="<%= dialog.title_id %>" data-opening-name></p>
+      </div>
+      <div class="grid grid-cols-4 gap-2">
+        <% 8.times do %>
+          <div class="aspect-square rounded-lg bg-container-inset motion-safe:animate-pulse"></div>
+        <% end %>
+      </div>
+      <div class="h-9 rounded-full bg-container-inset motion-safe:animate-pulse"></div>
+      <div class="h-11 rounded-xl bg-container-inset motion-safe:animate-pulse"></div>
+    </div>
+  <% end %>
+  <% dialog.with_action(text: t("transactions.show.delete"), variant: "outline-destructive", size: :lg, class: "shrink-0", disabled: true) %>
+  <% dialog.with_action(text: t("phone_entries.recorded.done"), size: :lg, full_width: true, data: { action: "DS--dialog#close" }) %>
+<% end %>

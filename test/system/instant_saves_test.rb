@@ -361,7 +361,8 @@ class InstantSavesTest < ApplicationSystemTestCase
     click_on @entry.name
 
     within("dialog[open][data-opening]") do
-      assert_text "-$5.00"
+      assert_selector ".segmented-control__segment--active", text: "Expense"
+      assert_selector "[data-opening-amount]", exact_text: "5.00"
       assert_text @entry.name
       assert_no_field "entry[name]"
     end

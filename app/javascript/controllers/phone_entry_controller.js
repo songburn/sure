@@ -9,6 +9,9 @@ const TILES_IN_ROW = 4;
 
 // The form of a new operation on a phone; sits on its <dialog>. The category
 // select on the screen of all categories holds the choice, the tiles press its options.
+//
+// The window of a recorded operation is laid out the same way, but has nothing to submit: there
+// each field saves itself, the type and the category from here.
 export default class extends Controller {
   static targets = [
     "allCategories",
@@ -23,7 +26,12 @@ export default class extends Controller {
     "tile",
     "tiles",
   ];
-  static values = { fresh: Boolean, locale: String, namesUrl: String };
+  static values = {
+    fresh: Boolean,
+    locale: String,
+    namesUrl: String,
+    recorded: Boolean,
+  };
 
   connect() {
     // The page may have been open since yesterday, so "today" is asked of the phone.
@@ -56,11 +64,16 @@ export default class extends Controller {
       );
     }
     this.showCategory();
+    if (this.recordedValue) this.natureTarget.form.requestSubmit();
   }
 
+  // A second tap takes the choice back, but not in a recorded operation: a stray one would be saved.
   pickCategory({ currentTarget }) {
     const { categoryId } = currentTarget.dataset;
-    this.#chooseCategory(categoryId === this.#categoryId ? "" : categoryId);
+    const chosen = categoryId === this.#categoryId;
+    if (chosen && this.recordedValue) return;
+
+    this.#chooseCategory(chosen ? "" : categoryId);
   }
 
   // Marks the chosen tile. A category without one gets the spare tile beside "All".
@@ -93,6 +106,7 @@ export default class extends Controller {
 
     this.showCategory();
     this.hideAllCategories();
+    if (this.recordedValue) target.form.requestSubmit();
   }
 
   showAllCategories() {
@@ -143,11 +157,13 @@ export default class extends Controller {
     }
 
     const other = value !== "" && !near;
+    const thisYear = value.startsWith(`${new Date().getFullYear()}-`);
     this.otherDayTarget.setAttribute("aria-pressed", other);
     this.otherDayTarget.querySelector("span").textContent = other
       ? new Date(`${value}T12:00`).toLocaleDateString(this.localeValue, {
           day: "numeric",
           month: "short",
+          ...(!thisYear && { year: "numeric" }),
         })
       : this.otherDayTarget.dataset.label;
   }
@@ -174,8 +190,13 @@ export default class extends Controller {
   finishName(event) {
     event.preventDefault();
     clearTimeout(this.namesTimer);
-    this.namesTarget.replaceChildren();
+    if (this.hasNamesTarget) this.namesTarget.replaceChildren();
     this.nameTarget.blur();
+  }
+
+  // A tap on a button leaves the field focused on an iPhone, and a field saves itself once left.
+  leave() {
+    document.activeElement?.blur();
   }
 
   // The same in the search, where the select would create a category called by the letters typed.

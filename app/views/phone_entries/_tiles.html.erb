@@ -1,0 +1,16 @@
+<%# locals: (tiles:, nature:) %>
+<%# The categories a tap away, a grid for each type of the operation; see PhoneEntriesHelper#phone_entry_tiles. %>
+<% tiles.each do |side, frequent| %>
+  <%# The highest is a row or two of squares: a quarter of the width less the margins and gaps. %>
+  <div class="<%= class_names("grid grid-cols-4 gap-2 grow in-data-keyboard:auto-rows-fr", frequent.size > 3 ? "max-h-[calc(50vw-20px)]" : "max-h-[calc(25vw-14px)]", "hidden" => side != nature) %>" data-phone-entry-target="tiles" data-nature="<%= side %>">
+    <% frequent.each do |category| %>
+      <%= render "phone_entries/tile", label: category.display_name, icon_name: category.lucide_icon, color: category.theme_color,
+            data: { phone_entry_target: "tile", category_id: category.id, action: "phone-entry#pickCategory" } %>
+    <% end %>
+    <%# A category chosen on the screen of all of them; in a full row it takes the last one's place. %>
+    <%= render "phone_entries/tile", label: "", icon_name: nil, color: ThemeColor.css(Category::UNCATEGORIZED_COLOR), hidden: true,
+          data: { phone_entry_target: "spareTile", action: "phone-entry#pickCategory" } %>
+    <%= render "phone_entries/tile", label: t("phone_entries.all_categories"), icon_name: "layout-grid", color: ThemeColor.css(Category::UNCATEGORIZED_COLOR),
+          data: { action: "phone-entry#showAllCategories" } %>
+  </div>
+<% end %>

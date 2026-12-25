@@ -1,4 +1,20 @@
 module PhoneEntriesHelper
+  # The panel of a recorded operation's window: the whole screen, like the form of a new one.
+  WINDOW_CLASSES = "relative overflow-clip max-lg:mx-0 in-data-keyboard:pb-0 in-data-keyboard:[&>div]:py-2".freeze
+
+  # Whether a recorded operation opens in the phone's own window. A transfer has other fields.
+  def phone_window?(entry)
+    phone? && !entry.transaction.transfer?
+  end
+
+  def phone_window_options
+    {
+      variant: :drawer,
+      content_class: WINDOW_CLASSES,
+      data: { controller: "phone-entry", phone_entry_recorded_value: true, phone_entry_locale_value: I18n.locale }
+    }
+  end
+
   # Changes with what the deferred part of the form is made of, so a phone asks for it again only then.
   def phone_entry_rest_version
     lists = [ Current.family.categories, Current.family.tags, Current.family.merchants, accessible_accounts ]

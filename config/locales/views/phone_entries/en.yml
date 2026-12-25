@@ -12,6 +12,8 @@ en:
       discard_body: It has not been saved yet and will be lost.
       discard_title: Discard the operation?
       unsaved: Not saved
+    recorded:
+      done: Done
     submit: Add
     today: Today
     unnamed:

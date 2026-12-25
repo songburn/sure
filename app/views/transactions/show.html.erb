@@ -1,9 +1,12 @@
-<%= render DS::Dialog.new(frame: "drawer", responsive: true) do |dialog| %>
-  <% dialog.with_header(custom_header: true) do %>
-    <div class="flex items-start justify-between gap-4">
-      <%= render "transactions/header", entry: @entry %>
-      <%= dialog.close_button %>
-    </div>
+<% on_phone = phone_window?(@entry) %>
+<%= render DS::Dialog.new(frame: "drawer", **(on_phone ? phone_window_options : { responsive: true })) do |dialog| %>
+  <% unless on_phone %>
+    <% dialog.with_header(custom_header: true) do %>
+      <div class="flex items-start justify-between gap-4">
+        <%= render "transactions/header", entry: @entry %>
+        <%= dialog.close_button %>
+      </div>
+    <% end %>
   <% end %>
   <% dialog.with_body do %>
     <%# Potential duplicate alert %>
@@ -48,94 +51,99 @@
         </div>
       <% end %>
     <% end %>
-    <%= render "entries/protection_indicator", entry: @entry, unlock_path: unlock_transaction_path(@entry.transaction) %>
+    <% protection = render("entries/protection_indicator", entry: @entry, unlock_path: unlock_transaction_path(@entry.transaction)) %>
+    <%= protection unless on_phone %>
     <% transaction = @entry.transaction %>
     <% tagged = transaction.tags.any? && !transaction.transfer? %>
     <% noted = @entry.notes.present? %>
     <% attached = transaction.attachments.any? %>
-    <div class="space-y-2 pb-4">
-      <% split_locked = @entry.split_child? || @entry.split_parent? %>
-      <% edit_locked = !can_edit_entry? %>
-      <% annotate_locked = !can_annotate_entry? %>
-      <%# Name, category, merchant and tags each get their own form: rules
-          (immediate ones included) can change them while the drawer is open,
-          and a shared form would send their stale values back on the next
-          save of a neighbouring field, overwriting and locking the rule's
-          result. %>
-      <%= styled_form_with model: @entry,
-            url: transaction_path(@entry),
-            data: { controller: "auto-submit-form" } do |f| %>
-        <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
-        <%# "change", not "blur": leaving the field untouched must not send its stale value. %>
-        <%= f.text_field :name,
-              label: t(".name_label"),
-              disabled: @entry.split_child? || edit_locked,
-              "data-auto-submit-form-target": "auto",
-              "data-autosubmit-trigger-event": "change" %>
-      <% end %>
-      <%= styled_form_with model: @entry,
-            url: transaction_path(@entry),
-            class: "space-y-2",
-            data: { controller: "auto-submit-form" } do |f| %>
-        <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
-        <%= f.date_field :date,
-              label: t(".date_label"),
-              disabled: @entry.linked? || split_locked || edit_locked,
-              "data-auto-submit-form-target": "auto" %>
-        <% unless @entry.transaction.transfer? %>
-          <div class="flex items-center gap-2" data-controller="transaction-type-tabs">
-            <%= f.select :nature,
-                  [[t("shared.transaction_tabs.expense"), "outflow"], [t("shared.transaction_tabs.income"), "inflow"]],
-                  { container_class: "w-1/3 min-w-32 shrink-0", label: t(".nature"), selected: @entry.amount.negative? ? "inflow" : "outflow" },
-                  { data: { "auto-submit-form-target": "auto", transaction_type_tabs_target: "natureField", action: "transaction-type-tabs#announce" }, disabled: @entry.linked? || split_locked || edit_locked } %>
-            <%= f.money_field :amount, label: t(".amount"),
-                  container_class: "w-2/3 min-w-0",
-                  input_class: class_names("privacy-sensitive privacy-sensitive-interactive", privacy_open_for(@entry)),
-                  auto_submit: true,
-                  min: 0,
-                  value: @entry.amount.abs,
-                  disabled: @entry.linked? || split_locked || edit_locked,
-                  disable_currency: @entry.linked? || split_locked || edit_locked %>
-          </div>
-        <% end %>
-      <% end %>
-      <% if @entry.transaction.category_editable? || @entry.transaction.category_set_on_transfer_outflow? %>
+    <div class="<%= on_phone ? "flex flex-col gap-3 pb-3" : "space-y-2 pb-4" %>">
+      <% if on_phone %>
+        <%= render "phone_entries/recorded", entry: @entry, dialog: dialog %>
+      <% else %>
+        <% split_locked = @entry.split_child? || @entry.split_parent? %>
+        <% edit_locked = !can_edit_entry? %>
+        <% annotate_locked = !can_annotate_entry? %>
+        <%# Name, category, merchant and tags each get their own form: rules
+            (immediate ones included) can change them while the drawer is open,
+            and a shared form would send their stale values back on the next
+            save of a neighbouring field, overwriting and locking the rule's
+            result. %>
         <%= styled_form_with model: @entry,
               url: transaction_path(@entry),
               data: { controller: "auto-submit-form" } do |f| %>
           <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
-          <% if @entry.transaction.category_editable? %>
-            <%= f.fields_for :entryable do |ef| %>
-              <%= render DS::CategorySelect.new(
-                    form: ef,
-                    categories: Current.family.categories.alphabetically_by_hierarchy,
-                    selected_id: ef.object.category_id,
-                    disabled: annotate_locked,
+          <%# "change", not "blur": leaving the field untouched must not send its stale value. %>
+          <%= f.text_field :name,
+                label: t(".name_label"),
+                disabled: @entry.split_child? || edit_locked,
+                "data-auto-submit-form-target": "auto",
+                "data-autosubmit-trigger-event": "change" %>
+        <% end %>
+        <%= styled_form_with model: @entry,
+              url: transaction_path(@entry),
+              class: "space-y-2",
+              data: { controller: "auto-submit-form" } do |f| %>
+          <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
+          <%= f.date_field :date,
+                label: t(".date_label"),
+                disabled: @entry.linked? || split_locked || edit_locked,
+                "data-auto-submit-form-target": "auto" %>
+          <% unless @entry.transaction.transfer? %>
+            <div class="flex items-center gap-2" data-controller="transaction-type-tabs">
+              <%= f.select :nature,
+                    [[t("shared.transaction_tabs.expense"), "outflow"], [t("shared.transaction_tabs.income"), "inflow"]],
+                    { container_class: "w-1/3 min-w-32 shrink-0", label: t(".nature"), selected: @entry.amount.negative? ? "inflow" : "outflow" },
+                    { data: { "auto-submit-form-target": "auto", transaction_type_tabs_target: "natureField", action: "transaction-type-tabs#announce" }, disabled: @entry.linked? || split_locked || edit_locked } %>
+              <%= f.money_field :amount, label: t(".amount"),
+                    container_class: "w-2/3 min-w-0",
+                    input_class: class_names("privacy-sensitive privacy-sensitive-interactive", privacy_open_for(@entry)),
                     auto_submit: true,
-                    blank_label: t(".uncategorized"),
-                    locked: Current.family.categories_locked?,
-                    nature: Category::Sides.of_entry(@entry)
-                  ) %>
-            <% end %>
-          <% elsif @entry.transaction.category_set_on_transfer_outflow? %>
-            <% outflow_category = transfer_outflow_category(@entry.transaction) %>
-            <div class="space-y-1">
-              <div class="opacity-60 cursor-not-allowed">
-                <%= f.fields_for :entryable do |ef| %>
-                  <%= render DS::CategorySelect.new(
-                        form: ef,
-                        categories: [],
-                        selected_category: outflow_category || transfer_category,
-                        disabled: true
-                      ) %>
-                <% end %>
-              </div>
-              <p class="text-xs text-secondary"><%= outflow_category ? t(".category_set_on_outflow") : t(".category_set_on_hidden_outflow") %></p>
+                    min: 0,
+                    value: @entry.amount.abs,
+                    disabled: @entry.linked? || split_locked || edit_locked,
+                    disable_currency: @entry.linked? || split_locked || edit_locked %>
             </div>
           <% end %>
         <% end %>
+        <% if @entry.transaction.category_editable? || @entry.transaction.category_set_on_transfer_outflow? %>
+          <%= styled_form_with model: @entry,
+                url: transaction_path(@entry),
+                data: { controller: "auto-submit-form" } do |f| %>
+            <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
+            <% if @entry.transaction.category_editable? %>
+              <%= f.fields_for :entryable do |ef| %>
+                <%= render DS::CategorySelect.new(
+                      form: ef,
+                      categories: Current.family.categories.alphabetically_by_hierarchy,
+                      selected_id: ef.object.category_id,
+                      disabled: annotate_locked,
+                      auto_submit: true,
+                      blank_label: t(".uncategorized"),
+                      locked: Current.family.categories_locked?,
+                      nature: Category::Sides.of_entry(@entry)
+                    ) %>
+              <% end %>
+            <% elsif @entry.transaction.category_set_on_transfer_outflow? %>
+              <% outflow_category = transfer_outflow_category(@entry.transaction) %>
+              <div class="space-y-1">
+                <div class="opacity-60 cursor-not-allowed">
+                  <%= f.fields_for :entryable do |ef| %>
+                    <%= render DS::CategorySelect.new(
+                          form: ef,
+                          categories: [],
+                          selected_category: outflow_category || transfer_category,
+                          disabled: true
+                        ) %>
+                  <% end %>
+                </div>
+                <p class="text-xs text-secondary"><%= outflow_category ? t(".category_set_on_outflow") : t(".category_set_on_hidden_outflow") %></p>
+              </div>
+            <% end %>
+          <% end %>
+        <% end %>
+        <%= render "transactions/category_provenance", entry: @entry %>
       <% end %>
-      <%= render "transactions/category_provenance", entry: @entry %>
       <%# Rarely used fields wait under "More" until they hold something. %>
       <% if tagged %>
         <%= render "transactions/tags", entry: @entry, can_annotate: can_annotate_entry? %>
@@ -147,6 +155,8 @@
         <%= render "transactions/files", transaction: transaction, can_upload: can_annotate_entry?, can_delete: can_edit_entry? %>
       <% end %>
     </div>
+    <%# Appears with the first change, so on a phone it stands where it moves none of the fields. %>
+    <%= protection if on_phone %>
 
     <%# Split children list for split parent %>
     <% if @entry.split_parent? %>
@@ -449,18 +459,22 @@
       <% end %>
     <% end %>
   <% end %>
-  <% if can_edit_entry? && !@entry.split_child? %>
+  <% deletion = {
+       text: t(".delete"),
+       variant: "outline-destructive",
+       href: entry_path(@entry),
+       method: :delete,
+       confirm: CustomConfirm.for_resource_deletion("transaction"),
+       frame: "_top",
+       data: { instant_save: "deleted", instant_row: dom_id(@entry) }
+     } if can_edit_entry? && !@entry.split_child? %>
+  <% if on_phone %>
+    <% dialog.with_action(size: :lg, class: "shrink-0", **deletion) if deletion %>
+    <% dialog.with_action(text: t("phone_entries.recorded.done"), size: :lg, full_width: true, data: { action: "phone-entry#leave DS--dialog#close" }) %>
+  <% elsif deletion %>
     <%# Outside the body, so it closes the window after the sections. %>
     <div class="flex justify-end px-4">
-      <%= render DS::Button.new(
-            text: t(".delete"),
-            variant: "outline-destructive",
-            href: entry_path(@entry),
-            method: :delete,
-            confirm: CustomConfirm.for_resource_deletion("transaction"),
-            frame: "_top",
-            data: { instant_save: "deleted", instant_row: dom_id(@entry) }
-          ) %>
+      <%= render DS::Button.new(**deletion) %>
     </div>
   <% end %>
 <% end %>

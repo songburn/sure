@@ -97,7 +97,7 @@
                             turbo_frame: "drawer",
                             turbo_prefetch: false,
                             clickable_row_target: "link",
-                            **(transaction.transfer? ? {} : { opening_date: l(entry.date, format: :long), opening_currency: entry.currency })
+                            **(transaction.transfer? ? {} : { opening_date: l(entry.date, format: :long), opening_currency: entry.currency, **phone_opening_data(entry) })
                           },
                           class: "hover:underline"
                         ) %>

@@ -1,0 +1,23 @@
+<%# locals: (entry:) %>
+<%# What the header of the usual window says besides the amount and the date, which are fields here.
+    Takes the header's place in the answer to a save, so no field may stand in it. %>
+<div id="<%= dom_id(entry, :header) %>" class="flex flex-wrap items-center gap-2 not-has-[*]:hidden">
+  <% if entry.linked? %>
+    <%= render DS::Pill.new(
+          label: t("transactions.transaction.linked_with_provider", provider: entry.account.provider_name&.titleize),
+          tone: :neutral,
+          marker: false,
+          icon: "refresh-ccw"
+        ) %>
+  <% end %>
+  <% if entry.transaction.pending? %>
+    <%= render DS::Pill.new(
+          label: t("transactions.transaction.pending"),
+          tone: :neutral,
+          marker: false,
+          icon: "clock",
+          title: t("transactions.transaction.pending_tooltip")
+        ) %>
+  <% end %>
+  <%= render "transactions/reconcile_badge", entry: entry %>
+</div>

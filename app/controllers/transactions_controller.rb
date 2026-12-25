@@ -167,7 +167,7 @@ class TransactionsController < ApplicationController
           render turbo_stream: [
             turbo_stream.replace(
               dom_id(@entry, :header),
-              partial: "transactions/header",
+              partial: helpers.phone_window?(@entry) ? "phone_entries/marks" : "transactions/header",
               locals: { entry: @entry }
             ),
             turbo_stream.replace(

@@ -12,6 +12,8 @@ ru:
       discard_body: Она ещё не сохранена и пропадёт.
       discard_title: Удалить операцию?
       unsaved: Не сохранено
+    recorded:
+      done: Готово
     submit: Добавить
     today: Сегодня
     unnamed:

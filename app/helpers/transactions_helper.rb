@@ -106,6 +106,16 @@ module TransactionsHelper
     RECONCILE_STATUS_PRESENTATION.fetch(status, RECONCILE_STATUS_PRESENTATION["unreconciled"])[:text_class]
   end
 
+  # What the phone's window of an operation shows during the tap, as its fields will write it.
+  def phone_opening_data(entry)
+    currency = Money::Currency.new(entry.currency)
+    {
+      opening_amount: "%.#{currency.default_precision}f" % entry.amount.abs,
+      opening_symbol: currency.symbol,
+      opening_nature: entry.amount.negative? ? "inflow" : "outflow"
+    }
+  end
+
   # Files whose content shapes a cached transaction row; see
   # transaction_row_cache_key.
   TRANSACTION_ROW_SOURCES = %w[

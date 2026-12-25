@@ -1,0 +1,12 @@
+<%# locals: (nature:) %>
+<%# The type of a recorded operation. Without «Transfer»: that one is a form of its own, for new ones. %>
+<%= render DS::SegmentedControl.new(full_width: true, aria_label: t("shared.transaction_tabs.aria", default: "Transaction type")) do |types| %>
+  <% { "outflow" => "expense", "inflow" => "income" }.each do |side, name| %>
+    <% types.with_segment(
+         t("shared.transaction_tabs.#{name}"),
+         active: side == nature,
+         "aria-pressed": nil,
+         "aria-current": ("true" if side == nature),
+         data: { action: "transaction-type-tabs#selectTab", nature: side, transaction_type_tabs_target: "tab" }) %>
+  <% end %>
+<% end %>

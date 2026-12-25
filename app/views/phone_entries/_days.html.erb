@@ -1,0 +1,33 @@
+<%# locals: (date:, data:) %>
+<%# The day of the operation: the last two are a tap away. The data goes to the field that holds the date. %>
+<section class="flex gap-2">
+  <% { today: 0, yesterday: 1 }.each do |day, ago| %>
+    <%= render DS::Button.new(
+          text: t("phone_entries.#{day}"),
+          variant: :outline,
+          class: "rounded-full aria-pressed:bg-inverse aria-pressed:text-inverse",
+          aria: { pressed: false },
+          data: { phone_entry_target: "day", action: "phone-entry#pickDay", phone_entry_ago_param: ago }
+        ) %>
+  <% end %>
+  <%# The browser's own date field lies over the button, invisible: a tap opens its calendar. %>
+  <div class="relative">
+    <%= render DS::Button.new(
+          text: t("phone_entries.other_day"),
+          icon: "calendar",
+          variant: :outline,
+          class: "rounded-full aria-pressed:bg-inverse aria-pressed:text-inverse",
+          tabindex: -1,
+          aria: { pressed: false, hidden: true },
+          data: { phone_entry_target: "otherDay", label: t("phone_entries.other_day") }
+        ) %>
+    <%= date_field_tag "entry[date]", date,
+          id: "phone_entry_date",
+          class: "absolute inset-0 w-full h-full opacity-0",
+          required: true,
+          autocomplete: "off",
+          min: Entry.min_supported_date,
+          aria: { label: t("transactions.form.date") },
+          data: { phone_entry_target: "date", **data } %>
+  </div>
+</section>

@@ -76,55 +76,13 @@
 
       <%= f.fields_for :entryable do |ef| %>
         <section class="flex flex-col gap-3 in-data-keyboard:contents">
-          <% tiles.each do |side, frequent| %>
-            <%# The highest is a row or two of squares: a quarter of the width less the margins and gaps. %>
-            <div class="<%= class_names("grid grid-cols-4 gap-2 grow in-data-keyboard:auto-rows-fr", frequent.size > 3 ? "max-h-[calc(50vw-20px)]" : "max-h-[calc(25vw-14px)]", "hidden" => side != nature) %>" data-phone-entry-target="tiles" data-nature="<%= side %>">
-              <% frequent.each do |category| %>
-                <%= render "phone_entries/tile", label: category.display_name, icon_name: category.lucide_icon, color: category.theme_color,
-                      data: { phone_entry_target: "tile", category_id: category.id, action: "phone-entry#pickCategory" } %>
-              <% end %>
-              <%# A category chosen on the screen of all of them; in a full row it takes the last one's place. %>
-              <%= render "phone_entries/tile", label: "", icon_name: nil, color: ThemeColor.css(Category::UNCATEGORIZED_COLOR), hidden: true,
-                    data: { phone_entry_target: "spareTile", action: "phone-entry#pickCategory" } %>
-              <%= render "phone_entries/tile", label: t("phone_entries.all_categories"), icon_name: "layout-grid", color: ThemeColor.css(Category::UNCATEGORIZED_COLOR),
-                    data: { action: "phone-entry#showAllCategories" } %>
-            </div>
-          <% end %>
+          <%= render "phone_entries/tiles", tiles: tiles, nature: nature %>
           <%= render "phone_entries/categories", form: ef, nature: nature, categories: deferred ? phone_entry_tile_categories(tiles) : @categories, deferred: deferred %>
         </section>
       <% end %>
 
-      <section class="flex gap-2">
-        <% { today: 0, yesterday: 1 }.each do |day, ago| %>
-          <%= render DS::Button.new(
-                text: t("phone_entries.#{day}"),
-                variant: :outline,
-                class: "rounded-full aria-pressed:bg-inverse aria-pressed:text-inverse",
-                aria: { pressed: false },
-                data: { phone_entry_target: "day", action: "phone-entry#pickDay", phone_entry_ago_param: ago }
-              ) %>
-        <% end %>
-        <%# The browser's own date field lies over the button, invisible: a tap opens its calendar. %>
-        <div class="relative">
-          <%= render DS::Button.new(
-                text: t("phone_entries.other_day"),
-                icon: "calendar",
-                variant: :outline,
-                class: "rounded-full aria-pressed:bg-inverse aria-pressed:text-inverse",
-                tabindex: -1,
-                aria: { pressed: false, hidden: true },
-                data: { phone_entry_target: "otherDay", label: t("phone_entries.other_day") }
-              ) %>
-          <%= date_field_tag "entry[date]", entry.date || Date.current,
-                id: "phone_entry_date",
-                class: "absolute inset-0 w-full h-full opacity-0",
-                required: true,
-                autocomplete: "off",
-                min: Entry.min_supported_date,
-                aria: { label: t("transactions.form.date") },
-                data: { phone_entry_target: "date", transaction_form_target: "date", action: "change->transaction-form#checkCurrencyDifference change->phone-entry#showDay" } %>
-        </div>
-      </section>
+      <%= render "phone_entries/days", date: entry.date || Date.current,
+            data: { transaction_form_target: "date", action: "change->transaction-form#checkCurrencyDifference change->phone-entry#showDay" } %>
 
       <%= render "phone_entries/exchange_rate", form: f %>
 

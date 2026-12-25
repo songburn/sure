@@ -523,7 +523,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/models/recurring_transaction/{declared_bill,identifier,price_change_detector}.rb` | a new bill takes a type and the two switches; detection leaves automatically recorded bills alone (feature 5) |
 | `app/controllers/recurring_transactions_controller.rb`, `app/views/recurring_transactions/_form.html.erb`, `app/helpers/bills_helper.rb` | the switches and the type in the form, a note in the list, the month a new bill opens (feature 5) |
 | `app/views/transactions/_mark_recurring.html.erb`, `config/locales/views/transactions/ru.yml` | one button instead of two, shorter texts for it and for «Не учитывать в отчётах» (feature 5, complaints) |
-| `app/views/transactions/show.html.erb`, `app/views/transactions/_notes.html.erb` | the short operation window; on a merge conflict keep ours and port what upstream added (complaints) |
+| `app/views/transactions/show.html.erb`, `app/views/transactions/_notes.html.erb` | the short operation window, on a phone with the fields of `phone_entries/_recorded`; on a merge conflict keep ours and port what upstream added (complaints) |
+| `app/controllers/transactions_controller.rb`, `app/helpers/transactions_helper.rb`, `app/views/transactions/_transaction.html.erb` | one line each: what the phone's window has in place of the header, and the amount it opens with (complaints) |
 | `test/system/transaction_drawer_rule_changes_test.rb`, `test/system/convert_to_trade_test.rb` | they open the sections that moved (complaints) |
 | `app/controllers/bills_controller.rb`, `app/views/bills/paycheck.html.erb` | the month and all regular payments instead of the four views; the header of the income plan (feature 5) |
 | `test/controllers/bills_controller_test.rb`, `test/system/{bills_mobile,bill_drawer,bill_menu_position,find_my_bills,declare_and_pay_bill,recurring_transaction_frequency,privacy_mode}_test.rb`, `test/controllers/recurring_transactions_controller_test.rb` | follow the new page; tests of the removed parts are deleted, ours are in `bills_list_test.rb` and `test/models/bills` (feature 5) |
@@ -691,6 +692,16 @@ Collected 2026-12-22; the owner wants the other features first.
     «Разовая» did nearly the same (Reports still list it among the biggest expenses), so it shows
     only where it is already on.
   - The account, which cannot be changed there, shows only when there are several active ones.
+  - 2026-12-25, asked for by the owner: on a phone the window is laid out as the form of a new
+    operation (`phone_entries/_recorded`): the type, a large amount, the name, the tiles of
+    categories with «Все», the day. The tiles and the days are the same partials in both.
+    - It still saves every field by itself, so «Готово» in the place of «Добавить» only closes it,
+      beside «Удалить».
+    - The type never follows the category, and a second tap on the chosen category does not take
+      it away; «Без категории» is in «Все».
+    - Transfers, and everything on a computer, keep the usual window.
+    - Not carried over: suggestions of past names, and the screen of currencies
+      (`currency-screen`) once that branch is merged.
 
 ## Open questions
 
