@@ -503,6 +503,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/controllers/{transactions,accounts}_controller_test.rb`, `test/system/transactions_test.rb` | parts of the list in place of pages; filters go without a page load (speed) |
 | `app/controllers/pages_controller.rb` | `/` leads to «Операции»; the code that builds the dashboard, its views and the settings behind it stay in place unused, so that merges don't conflict (feature 8) |
 | `app/views/rules/_category_rule_cta.html.erb`, `test/controllers/transaction_categories_controller_test.rb` | the offered rule takes the shop's short name (feature 3) |
+| `app/views/rules/_form.html.erb`, `app/views/rule/conditions/_condition_group.html.erb` | one class each: the rows wrap, or the window of a rule is wider than a phone (complaints) |
 | `app/views/layouts/application.html.erb` | budgets, goals and Home left out of the menus; sticky top bar on phones (features 1, 8) |
 | `app/helpers/application_helper.rb` | the portfolio is in the bottom bar too (feature 8) |
 | `app/views/layouts/shared/_breadcrumbs.html.erb` | one line: no «Home» in front (feature 8) |
