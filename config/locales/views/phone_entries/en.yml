@@ -2,6 +2,10 @@
 en:
   phone_entries:
     all_categories: All
+    currency:
+      none_found: No such currency
+      search: Search currencies
+      title: Currency
     loading: Loading…
     loading_categories: Loading the other categories…
     more: More

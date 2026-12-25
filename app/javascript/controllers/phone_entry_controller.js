@@ -56,6 +56,11 @@ export default class extends Controller {
     clearTimeout(this.namesTimer);
   }
 
+  // Back from another screen with no amount yet: it is what comes next.
+  askAmount() {
+    if (this.amountTarget.value === "") this.amountTarget.focus();
+  }
+
   showNature() {
     for (const tiles of this.tilesTargets) {
       tiles.classList.toggle(

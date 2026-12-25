@@ -118,6 +118,29 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_equal [ "SGD", "USD", "EUR" ], currency_picker_options_for_family(family, extra: "EUR")
   end
 
+  test "#currency_picker_options_for_family puts the frequent currencies first and leaves none out" do
+    family = families(:dylan_family)
+    family.update!(currency: "PLN")
+    options = currency_picker_options_for_family(family)
+
+    assert_equal "PLN", options.first
+    assert_equal %w[EUR GBP USD], options.first(4).drop(1).sort
+    assert_equal Money::Currency.as_options.map(&:iso_code).sort, options.sort
+  end
+
+  test "#currency_picker_groups_for_family sets the frequent apart and names what browsers cannot" do
+    family = families(:dylan_family)
+    family.update!(currency: "SGD", enabled_currencies: [ "USD", "BTC", "CZK" ])
+    groups = currency_picker_groups_for_family(family)
+
+    assert_equal %w[Frequent Other], groups.keys
+    assert_equal [ %w[SGD SGD], %w[USD USD] ], groups["Frequent"]
+    assert_equal [ [ "BTC", "BTC", { data: { name: "Bitcoin" } } ], %w[CZK CZK] ], groups["Other"].sort_by(&:first)
+
+    family.update!(enabled_currencies: [ "USD" ])
+    assert_equal %w[Frequent], currency_picker_groups_for_family(family).keys
+  end
+
   # `markdown` renders AI chat messages, and a user message is content the
   # user typed. Redcarpet passes raw HTML through untouched, so without a
   # filter this is stored XSS against anyone else in the family.

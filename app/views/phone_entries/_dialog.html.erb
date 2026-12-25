@@ -11,10 +11,12 @@
       frame: :modal,
       content_class: "relative overflow-clip max-lg:mx-0 in-data-keyboard:pb-0 in-data-keyboard:[&>div]:py-2 [&>div>div]:flex [&>div>div]:flex-col",
       data: {
-        controller: "phone-entry",
+        controller: "phone-entry currency-screen",
+        action: "currency-screen:closed->phone-entry#askAmount",
         phone_entry_fresh_value: fresh,
         phone_entry_names_url_value: phone_entry_names_path,
         phone_entry_locale_value: I18n.locale,
+        currency_screen_locale_value: I18n.locale,
         phone_entry_deferred: deferred || nil,
         turbo_temporary: true
       }
@@ -51,7 +53,8 @@
             value: entry.amount&.abs,
             input_class: "text-4xl font-semibold",
             amount_data: { transaction_form_target: "amount", phone_entry_target: "amount", action: "input->transaction-form#onAmountChange" },
-            currency_data: { transaction_form_target: "currency", action: "change->transaction-form#onCurrencyChange" } %>
+            currency_data: { transaction_form_target: "currency", currency_screen_target: "select", action: "change->transaction-form#onCurrencyChange change->currency-screen#showChosen" },
+            currency_button: { aria: { haspopup: "dialog" }, data: { currency_screen_target: "button", action: "currency-screen#open" } } %>
 
       <div>
         <div class="form-field">
@@ -123,6 +126,7 @@
         <% end %>
       </div>
     <% end %>
+    <%= render "phone_entries/currencies" %>
   <% end %>
   <% dialog.with_action(text: t("phone_entries.submit"), type: "submit", form: "phone_entry_form", size: :lg, full_width: true, data: { turbo_submits_with: t("phone_entries.submit") }) %>
 <% end %>

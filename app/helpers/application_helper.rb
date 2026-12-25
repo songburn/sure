@@ -214,7 +214,23 @@ module ApplicationHelper
   def currency_picker_options_for_family(family = Current.family, extra: [])
     return Money::Currency.as_options.map(&:iso_code) unless family
 
-    family.enabled_currency_codes(extra:)
+    codes = family.enabled_currency_codes(extra:)
+    (frequent_currency_codes(family) & codes) | codes
+  end
+
+  # The same in groups for a select: the frequent ones, then the others, if there are any.
+  # Browsers know the names of ISO currencies; the rest carry theirs.
+  def currency_picker_groups_for_family(family = Current.family, extra: [])
+    codes = currency_picker_options_for_family(family, extra:)
+    frequent, others = codes.partition { |code| family && code.in?(frequent_currency_codes(family)) }
+    groups = { t("shared.money_field.frequent_currencies") => frequent, t("shared.money_field.other_currencies") => others }
+
+    groups.compact_blank.transform_values do |group|
+      group.map do |code|
+        currency = Money::Currency.new(code)
+        currency.iso_numeric.present? ? [ code, code ] : [ code, code, { data: { name: currency.name } } ]
+      end
+    end
   end
 
   def currency_label(currency_or_code)
@@ -330,6 +346,13 @@ module ApplicationHelper
   end
 
   private
+    # A page may hold a money field per account, all of them the same family's.
+    def frequent_currency_codes(family)
+      @frequent_currency_codes ||= {}
+      @frequent_currency_codes[family.id] ||=
+        Family::FrequentCurrencies.new(family, user: (Current.user if family == Current.family)).codes
+    end
+
     def safe_lucide_icon(key, **opts)
       lucide_icon(key, **opts)
     rescue StandardError => e

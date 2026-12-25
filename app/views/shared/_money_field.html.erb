@@ -135,11 +135,19 @@
              # Preserve any existing action and append money-field handler
              existing_action = currency_data.delete("action")
              currency_data["action"] = ["change->money-field#handleCurrencyChange", existing_action].compact.join(" ") %>
+          <%# A button that opens a choice of the caller's own; the select keeps the value. %>
+          <% if options[:currency_button] %>
+            <%= tag.button currency.iso_code,
+                  type: "button",
+                  class: "w-fit pr-5 disabled:text-subdued form-field__input",
+                  disabled: options[:disable_currency],
+                  **options[:currency_button] %>
+          <% end %>
           <%= form.select currency_method,
-                        currency_picker_options_for_family(extra: currency.iso_code),
+                        grouped_options_for_select(currency_picker_groups_for_family(extra: currency.iso_code), currency.iso_code),
                         { inline: true, selected: currency.iso_code },
                         {
-                          class: "w-fit pr-5 disabled:text-subdued form-field__input",
+                          class: class_names("w-fit pr-5 disabled:text-subdued form-field__input", "hidden" => options[:currency_button]),
                           disabled: options[:disable_currency],
                           data: currency_data
                         } %>

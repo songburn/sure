@@ -1,0 +1,20 @@
+<%# locals: (title:, back:, data:, class_name: nil) %>
+<%# A screen that slides over the form of a new operation. Shown while it has `data-open`, and inert
+    otherwise. Back, the action given, is the button, a swipe to the right or Escape. %>
+<%= tag.div class: class_names(
+      "absolute inset-0 z-10 flex flex-col bg-container rounded-t-xl pb-[env(safe-area-inset-bottom)] in-data-keyboard:pb-0",
+      "invisible translate-x-full data-open:visible data-open:translate-x-0",
+      "motion-safe:transition-[translate,visibility] motion-safe:duration-200 touch-pan-y",
+      class_name
+    ),
+    role: "group",
+    inert: true,
+    aria: { label: title },
+    data: { controller: "swipe-back", **data, action: [ data[:action], "keydown.esc->#{back}", "swipe-back:back->#{back}" ].compact.join(" ") } do %>
+  <%= render DS::ScreenHeader.new(
+        title: title,
+        class: "mt-3 mb-1 in-data-keyboard:mt-1 in-data-keyboard:mb-0",
+        data: { action: back }
+      ) %>
+  <%= yield %>
+<% end %>

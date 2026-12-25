@@ -198,6 +198,58 @@ class PhoneEntryTest < ApplicationSystemTestCase
     end
   end
 
+  test "the currency is chosen on a screen of its own, the family's first, and searched by name" do
+    @account.entries.create!(name: "Prague", date: 2.days.ago, amount: 5, currency: "CZK", entryable: Transaction.new)
+    visit transactions_path
+    open_form
+    within_form do
+      click_on "USD"
+      assert_selector "h3", text: "Currency"
+      assert_equal "USD", currency_codes.first
+      assert_includes currency_codes.first(5), "CZK"
+      assert_equal currency_codes.uniq, currency_codes
+      assert_equal @user.family.enabled_currency_codes.sort, currency_codes.sort
+
+      { "zlot" => "PLN", "pln" => "PLN", "tether" => "USDT" }.each do |letters, code|
+        fill_in "Search currencies", with: letters
+        assert_equal [ code ], currency_codes
+      end
+      fill_in "Search currencies", with: "nothing"
+      assert_text "No such currency"
+
+      fill_in "Search currencies", with: "zlot"
+      find_field("Search currencies").send_keys(:enter)
+      click_on "PLN"
+      assert_no_selector "h3", text: "Currency"
+      assert_button "PLN"
+      assert_selector "[data-money-field-target='symbol']", text: "zł"
+    end
+
+    # With no amount yet, it is what gets typed next.
+    page.send_keys "12"
+    within_form do
+      find_button("PLN").click
+      assert_equal "USD", currency_codes.first
+      assert_selector "button[aria-pressed='true']", text: "PLN"
+      click_on "Back"
+      fill_in "Exchange rate", with: "0.25"
+    end
+    save
+    assert_equal [ 12, "PLN" ], [ newest.amount, newest.currency ]
+  end
+
+  test "currencies are named in the language of the app" do
+    @user.update!(locale: "ru")
+    visit transactions_path
+    open_form
+    within_form do
+      click_on "USD"
+      fill_in "Поиск валюты", with: "злот"
+      assert_equal [ "PLN" ], currency_codes
+      assert_button "Польский злотый"
+    end
+  end
+
   test "a swipe to the right leads back, a short one or a scroll does not" do
     open_form
     within_form { click_on "All" }
@@ -430,6 +482,8 @@ class PhoneEntryTest < ApplicationSystemTestCase
     def tint_of(label) = find_button(label).evaluate_script("this.style.getPropertyValue('--tint-ink')")
 
     def option_names = all("[data-category-select-target='option']").map { |option| option["data-category-name"] }
+
+    def currency_codes = all("[data-currency-screen-target='list'] button").map { |row| row["data-value"] }
 
     def tile_proportion
       find("[data-phone-entry-target='tile']", text: "Cafe").evaluate_script("this.offsetWidth / this.offsetHeight").round(1)

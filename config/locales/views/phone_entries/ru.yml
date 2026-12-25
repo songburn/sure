@@ -2,6 +2,10 @@
 ru:
   phone_entries:
     all_categories: Все
+    currency:
+      none_found: Такой валюты нет
+      search: Поиск валюты
+      title: Валюта
     loading: Загружается…
     loading_categories: Остальные категории загружаются…
     more: Ещё

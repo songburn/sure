@@ -31,7 +31,9 @@ ru:
       plural: Семьи
       singular: Семья
     money_field:
+      frequent_currencies: Частые
       label: Сумма
+      other_currencies: Остальные
     preview: Просмотр
     require_admin: Только администраторы могут выполнить это действие
     sync_toast:

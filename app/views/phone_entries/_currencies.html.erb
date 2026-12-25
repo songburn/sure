@@ -1,0 +1,36 @@
+<%# All currencies, a screen of its own over the form: an iPhone's own list of a select cannot be
+    searched. The list is made of the select's options once it is asked for (currency_screen_controller),
+    so the page does not carry it. %>
+<%= render layout: "phone_entries/screen", locals: {
+      title: t("phone_entries.currency.title"),
+      back: "currency-screen#close",
+      data: { currency_screen_target: "screen" }
+    } do %>
+  <div class="grow min-h-0 flex flex-col px-4 py-2" data-controller="list-filter">
+    <div class="grow min-h-0 overflow-y-auto" data-list-filter-target="list" data-currency-screen-target="list">
+      <p class="hidden px-3 py-2 text-sm text-secondary" role="status" data-list-filter-target="emptyMessage"><%= t("phone_entries.currency.none_found") %></p>
+    </div>
+    <div class="shrink-0 mt-2 border border-secondary rounded-lg focus-ring-within">
+      <%= render DS::SearchInput.new(
+            variant: :embedded,
+            placeholder: t("phone_entries.currency.search"),
+            enterkeyhint: "done",
+            autocorrect: "off",
+            spellcheck: false,
+            data: { list_filter_target: "input", currency_screen_target: "search", action: "input->list-filter#filter input->currency-screen#scrollToTop keydown.enter->currency-screen#finishSearch:prevent" }
+          ) %>
+    </div>
+  </div>
+  <template data-currency-screen-target="section">
+    <section data-list-filter-target="section">
+      <h4 class="px-3 pt-3 pb-1 text-xs font-medium text-secondary"></h4>
+    </section>
+  </template>
+  <template data-currency-screen-target="row">
+    <button type="button" class="filterable-item group flex w-full items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm text-primary focus-ring aria-pressed:bg-container-inset" data-action="currency-screen#choose">
+      <span class="w-12 shrink-0 font-medium"></span>
+      <span class="grow min-w-0 truncate"></span>
+      <span class="hidden group-aria-pressed:block"><%= icon("check") %></span>
+    </button>
+  </template>
+<% end %>

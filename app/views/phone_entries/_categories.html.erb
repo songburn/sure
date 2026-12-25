@@ -1,32 +1,24 @@
 <%# locals: (form:, nature:, categories:, deferred: false) %>
 <%# All categories, a screen of its own over the form: the list, and the search under the thumb. The
     picker is the usual DS::CategorySelect with its menu always open and spread over the screen, so
-    it still searches, nests and creates categories; its own button stays hidden. Back is the button
-    or a swipe to the right. %>
-<%= tag.div class: class_names(
-      "absolute inset-0 z-10 flex flex-col bg-container rounded-t-xl pb-[env(safe-area-inset-bottom)] in-data-keyboard:pb-0",
-      "invisible translate-x-full data-open:visible data-open:translate-x-0",
-      "motion-safe:transition-[translate,visibility] motion-safe:duration-200 touch-pan-y",
-      "[&_[data-controller=category-select]]:grow [&_[data-controller=category-select]]:min-h-0 [&_[data-controller=category-select]]:flex [&_[data-controller=category-select]]:flex-col",
-      "[&_[data-controller=category-select]>.form-field]:hidden",
-      "[&_[data-category-select-target=menu]]:flex! [&_[data-category-select-target=menu]]:static [&_[data-category-select-target=menu]]:flex-col-reverse",
-      "[&_[data-category-select-target=menu]]:grow [&_[data-category-select-target=menu]]:min-h-0 [&_[data-category-select-target=menu]]:mt-0",
-      "[&_[data-category-select-target=menu]]:px-4 [&_[data-category-select-target=menu]]:py-2 [&_[data-category-select-target=menu]]:shadow-none",
-      "[&_[data-category-select-target=menu]>:first-child]:mt-2 [&_[data-category-select-target=menu]>:first-child]:shrink-0 [&_[data-category-select-target=menu]>:first-child]:border",
-      "[&_[data-category-select-target=menu]>:first-child]:border-secondary [&_[data-category-select-target=menu]>:first-child]:rounded-lg",
-      "[&_[data-category-select-target=list]]:grow [&_[data-category-select-target=list]]:max-h-none [&_[data-category-select-target=list]]:mt-0",
-      "[&_[data-category-select-target=parentPicker]]:grow [&_[data-category-select-target=parentPicker]]:min-h-0 [&_[data-category-select-target=parentRows]]:max-h-none",
-      "[&_[role=option]]:shrink-0 [&_[role=option]]:py-2.5"
-    ),
-    role: "group",
-    inert: true,
-    aria: { label: t("transactions.form.category") },
-    data: { controller: "swipe-back", phone_entry_target: "allCategories", action: "change->phone-entry#categoryChosen keydown.esc->phone-entry#hideAllCategories keydown.enter->phone-entry#finishSearch:capture swipe-back:back->phone-entry#hideAllCategories" } do %>
-  <%= render DS::ScreenHeader.new(
-        title: t("transactions.form.category"),
-        class: "mt-3 mb-1 in-data-keyboard:mt-1 in-data-keyboard:mb-0",
-        data: { action: "phone-entry#hideAllCategories" }
-      ) %>
+    it still searches, nests and creates categories; its own button stays hidden. %>
+<%= render layout: "phone_entries/screen", locals: {
+      title: t("transactions.form.category"),
+      back: "phone-entry#hideAllCategories",
+      data: { phone_entry_target: "allCategories", action: "change->phone-entry#categoryChosen keydown.enter->phone-entry#finishSearch:capture" },
+      class_name: class_names(
+        "[&_[data-controller=category-select]]:grow [&_[data-controller=category-select]]:min-h-0 [&_[data-controller=category-select]]:flex [&_[data-controller=category-select]]:flex-col",
+        "[&_[data-controller=category-select]>.form-field]:hidden",
+        "[&_[data-category-select-target=menu]]:flex! [&_[data-category-select-target=menu]]:static [&_[data-category-select-target=menu]]:flex-col-reverse",
+        "[&_[data-category-select-target=menu]]:grow [&_[data-category-select-target=menu]]:min-h-0 [&_[data-category-select-target=menu]]:mt-0",
+        "[&_[data-category-select-target=menu]]:px-4 [&_[data-category-select-target=menu]]:py-2 [&_[data-category-select-target=menu]]:shadow-none",
+        "[&_[data-category-select-target=menu]>:first-child]:mt-2 [&_[data-category-select-target=menu]>:first-child]:shrink-0 [&_[data-category-select-target=menu]>:first-child]:border",
+        "[&_[data-category-select-target=menu]>:first-child]:border-secondary [&_[data-category-select-target=menu]>:first-child]:rounded-lg",
+        "[&_[data-category-select-target=list]]:grow [&_[data-category-select-target=list]]:max-h-none [&_[data-category-select-target=list]]:mt-0",
+        "[&_[data-category-select-target=parentPicker]]:grow [&_[data-category-select-target=parentPicker]]:min-h-0 [&_[data-category-select-target=parentRows]]:max-h-none",
+        "[&_[role=option]]:shrink-0 [&_[role=option]]:py-2.5"
+      )
+    } do %>
   <% if deferred %>
     <p class="px-4 py-2 text-sm text-secondary" role="status" data-phone-entry-target="loading"><%= t("phone_entries.loading_categories") %></p>
   <% end %>
