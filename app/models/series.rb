@@ -86,7 +86,36 @@ class Series
     }
   end
 
+  # What time_series_chart_controller reads of each point. Writing amounts out is most of the work
+  # of #as_json, which does it four times a point where the chart shows two.
+  def chart_json
+    { trend: { color: trend&.color }, values: values.map { |value| chart_point(value) } }.to_json
+  end
+
   private
+    def chart_point(point)
+      trend = display_trend(point.trend)
+      change = trend.value
+
+      {
+        date: point.date,
+        date_formatted: point.date_formatted,
+        value: plain_amount(trend.current),
+        trend: {
+          current: { amount: plain_amount(trend.current), formatted: trend.current.to_s },
+          previous: trend.previous.is_a?(Money) ? { amount: trend.previous.amount } : trend.previous,
+          value: { amount: plain_amount(change), formatted: change.to_s },
+          percent: trend.percent,
+          percent_formatted: trend.percent_formatted,
+          color: trend.color
+        }
+      }
+    end
+
+    def plain_amount(amount)
+      amount.is_a?(Money) ? amount.amount : amount
+    end
+
     # A chart is drawn from these amounts, not from the formatted strings, so a
     # sub-unit residue would plot as a visible move between two points that both
     # print as the same value, and a change between them would read as non-zero.

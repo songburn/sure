@@ -54,6 +54,28 @@ class SeriesTest < ActiveSupport::TestCase
     assert series.trend.percent.finite?
   end
 
+  test "the chart gets the same amounts, texts and colors as #as_json, without what it does not read" do
+    [ [ 100, 90.555 ], [ 0, 50 ], [ 80, 80.004 ] ].each do |previous, current|
+      series = build_series(previous: previous, current: current, currency: "USD")
+      whole, chart = JSON.parse(series.to_json), JSON.parse(series.chart_json)
+
+      assert_equal whole["trend"]["color"], chart["trend"]["color"]
+      whole["values"].zip(chart["values"]) do |all, read|
+        assert_equal all.values_at("date", "date_formatted"), read.values_at("date", "date_formatted")
+        assert_equal all["value"]["amount"], read["value"]
+        assert_equal all["trend"].values_at("percent", "percent_formatted", "color"), read["trend"].values_at("percent", "percent_formatted", "color")
+        assert_equal all["trend"]["previous"]["amount"], read["trend"]["previous"]["amount"]
+        %w[current value].each { |key| assert_equal all["trend"][key].slice("amount", "formatted"), read["trend"][key] }
+      end
+    end
+  end
+
+  test "the chart gets nothing but the points of an empty series" do
+    series = Series.new(start_date: Date.current, end_date: Date.current, interval: "1 day", values: [])
+
+    assert_equal({ "trend" => { "color" => nil }, "values" => [] }, JSON.parse(series.chart_json))
+  end
+
   private
     def build_series(previous:, current:, currency:)
       Series.new(
