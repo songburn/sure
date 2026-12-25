@@ -184,10 +184,7 @@ document.addEventListener("turbo:render", () => {
     appearing =
       still() || drawnByBrowser ? null : { startedAt: performance.now() };
     if (appearing) playAppearing();
-  } else if (
-    appearing &&
-    elapsed(appearing) < MAX_WAIT_MS + APPEAR.duration
-  ) {
+  } else if (appearing && elapsed(appearing) < MAX_WAIT_MS + APPEAR.duration) {
     playAppearing();
   }
 });
