@@ -14,7 +14,9 @@ module PrivacyHelper
   # A translation with an `amount` in it: privacy mode hides that alone, the words around it stay.
   def t_with_private_amount(key, amount, sign: "")
     before, after = t(key, amount: "#{sign}|").split("|", 2)
-    safe_join([ before, tag.span(amount, class: "privacy-sensitive"), after ])
+    # The first dot would touch the sign.
+    gap = "[html.privacy-mode_&]:ml-0.5" if sign.present?
+    safe_join([ before, tag.span(amount, class: [ "privacy-sensitive", gap ]), after ])
   end
 
   private

@@ -114,6 +114,34 @@ class PrivacyModeTest < ApplicationSystemTestCase
     assert_equal "none", page.evaluate_script("getComputedStyle(arguments[0], '::after').content", change)
   end
 
+  # An amount coloured by an element inside the hidden one would leave the dots without its colour.
+  test "the dots have the colour of the amount they stand for, on every page" do
+    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
+    family = @user.family
+    create_transaction(account: accounts(:depository), name: "Salary", date: Date.current - 40, amount: -5000, category: categories(:income))
+    budget = Budget.find_or_bootstrap(family, start_date: Date.current, user: @user)
+    budget.update!(budgeted_spending: 10, expected_income: 10)
+    turn_on_privacy_mode
+
+    pages = [
+      root_path, transactions_path, transaction_path(@entry), portfolio_path, goals_path, goal_path(goals(:vacation_italy)),
+      reports_path(period_type: :monthly), reports_path(period_type: :last_6_months), budget_path(budget),
+      bills_path, bills_path(view: "all"), bills_path(view: "paycheck"), holding_path(holdings(:one)),
+      *%i[depository investment loan credit_card].map { |name| account_path(accounts(name)) }
+    ]
+    colours = Set.new
+    wrong = pages.flat_map do |path|
+      visit path
+      assert_selector "html.privacy-mode"
+      dots_on_page.filter_map do |dots, amount, html|
+        colours << dots
+        "#{path}: #{html}" if dots != amount
+      end
+    end
+    assert_empty wrong.uniq
+    assert_operator colours.size, :>, 2, "neither gains nor losses were on these pages"
+  end
+
   # Looks for the amounts themselves, so a page that forgets to hide one fails.
   test "no page shows what came in" do
     @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
@@ -161,6 +189,22 @@ class PrivacyModeTest < ApplicationSystemTestCase
   end
 
   private
+
+    # The colour of the dots and that of the first amount they hide.
+    def dots_on_page
+      wait_until { page.evaluate_script("!document.querySelector('turbo-frame[busy]')") }
+      page.evaluate_script(<<~JS)
+        [ ...document.querySelectorAll(".privacy-sensitive") ].flatMap((element) => {
+          if (!getComputedStyle(element).fontFamily.includes("Privacy Blank")) return [];
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode() && !/\\d/.test(walker.currentNode.data)) {}
+          const amount = walker.currentNode;
+          if (amount === element || !/\\d/.test(amount.data ?? "")) return [];
+          const dots = getComputedStyle(element, "::after").webkitTextFillColor;
+          return [ [ dots, getComputedStyle(amount.parentElement).color, element.outerHTML.slice(0, 250) ] ];
+        })
+      JS
+    end
 
     def incoming_amounts_on_page
       page.evaluate_async_script(<<~JS)

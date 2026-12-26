@@ -31,8 +31,13 @@ html.privacy-mode .privacy-sensitive:not(.privacy-open, .privacy-open *, .privac
     font-weight: 400;
     /* Bigger than the text around, without making its line taller. */
     line-height: 0;
+    /* And with their middle on that of a plus or a minus: bigger dots alone stand higher. */
+    position: relative;
+    top: 0.076em;
     letter-spacing: 0.1em;
-    -webkit-text-fill-color: var(--utility-text-secondary);
+    /* The colour of the amount itself: a gain stays green, a loss red. An amount coloured by an
+     * element of its own has to carry .privacy-sensitive on that very element. */
+    -webkit-text-fill-color: currentcolor;
   }
 
   &:is(.text-xl, .text-2xl, .text-3xl)::after {

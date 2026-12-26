@@ -27,8 +27,8 @@
       <% table.with_column(t("reports.trends.expenses"), numeric: true, class: "privacy-sensitive") do |trend| %>
         <%= Money.new(trend[:expenses], Current.family.currency).format %>
       <% end %>
-      <% table.with_column(t("reports.trends.net"), numeric: true, class: "privacy-sensitive") do |trend| %>
-        <%= tag.span Money.new(trend[:net], Current.family.currency).format, class: trend[:net] >= 0 ? "text-success" : "text-destructive" %>
+      <% table.with_column(t("reports.trends.net"), numeric: true) do |trend| %>
+        <%= tag.span Money.new(trend[:net], Current.family.currency).format, class: [ "privacy-sensitive", trend[:net] >= 0 ? "text-success" : "text-destructive" ] %>
       <% end %>
       <% table.with_column(t("reports.trends.savings_rate"), numeric: true) do |trend| %>
         <% savings_rate = trend[:income] > 0 ? ((trend[:net].to_f / trend[:income].to_f) * 100).round(1) : 0 %>
