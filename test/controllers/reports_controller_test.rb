@@ -389,6 +389,22 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a body from before an update of the app is never served" do
+    with_memory_cache do
+      with_env_overrides("BUILD_COMMIT_SHA" => "before") do
+        get reports_path(period_type: :ytd)
+        ReportsController.any_instance.expects(:render_report_body).never
+        get reports_path(period_type: :ytd)
+        assert_response :ok
+      end
+
+      ReportsController.any_instance.unstub(:render_report_body)
+      with_env_overrides("BUILD_COMMIT_SHA" => "after") do
+        assert ReportsController.warm_body_cache(user: @user, query: { period_type: :ytd }), "the old body still counts as current"
+      end
+    end
+  end
+
   test "a built body is kept for as many days as the page cache setting says" do
     with_env_overrides PAGE_CACHE_DAYS: nil do
       Setting.stubs(:page_cache_days).returns(30)

@@ -4,8 +4,8 @@ class ReportsController < ApplicationController
   SIGN_AGNOSTIC_EXPENSE_KINDS = %w[loan_payment investment_contribution].freeze
 
   # Bump when the body's markup changes, so a deploy never serves the old one.
-  # The suffix is the fork's own count, so upstream's next number never meets our markup.
-  REPORT_BODY_CACHE_VERSION = "6-family-10"
+  # In the fork the build is part of the key too (report_body_cache_key), so nothing has to be bumped.
+  REPORT_BODY_CACHE_VERSION = 6
   # Every parameter the body is built from, as a background rebuild repeats
   # it and as part of the cache key: the period, the tag and entry filters,
   # the breakdown's sort and the trend chart's selection.
@@ -292,7 +292,7 @@ class ReportsController < ApplicationController
     # report can't show an account the member has just lost.
     def report_body_cache_key
       [
-        "reports_body", REPORT_BODY_CACHE_VERSION, Current.family.id, Current.user.id, report_member_version,
+        "reports_body", REPORT_BODY_CACHE_VERSION, ENV["BUILD_COMMIT_SHA"].presence || Sure.version.to_s, Current.family.id, Current.user.id, report_member_version,
         report_family_settings_version, I18n.locale,
         report_access_digest, Digest::SHA256.hexdigest(report_query.to_query),
         report_period_start_key

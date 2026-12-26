@@ -593,7 +593,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/reports/index.html.erb` | the link to trips beside the print button (feature 7) |
 | `app/views/portfolios/_holdings.html.erb` | on phones a list instead of the table (feature 6) |
 | `app/views/reports/{index,_summary_dashboard,_breakdown_table,_transactions_breakdown,_trends_insights,_period_picker}.html.erb` | the short header and summary, phone lists, Russian months in the picker; the table of months moved out into `_months_table` (feature 8) |
-| `app/controllers/reports_controller.rb` | the period compared with, month names, the sections from Home, refunds, our own body cache version, months of a category in the breakdown (feature 8) |
+| `app/controllers/reports_controller.rb` | the period compared with, month names, the sections from Home, refunds, the build in the key of the cached body (on 2026-12-26 a forgotten version number kept showing the old page after an update), months of a category in the breakdown (feature 8) |
 | `app/javascript/controllers/row_expander_controller.js` | an open detail row can stand in for other rows (feature 8) |
 | `app/models/income_statement.rb`, `app/models/income_statement/{daily_expense_totals,spending_comparison}.rb` | income by day and category; the length of «normal» is a parameter (feature 8) |
 | `app/javascript/controllers/{spending,sankey,bar}_chart_controller.js` | amounts written in the language of the app, whole in the cash flow, without the currency on the axis (feature 8) |
