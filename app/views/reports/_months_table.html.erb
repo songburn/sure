@@ -71,6 +71,9 @@
     <% if trends_data.any? { |month| month[:vehicle_trades] } %>
       <p class="mt-2 px-3 text-xs text-secondary"><%= t("reports.vehicles.in_savings") %></p>
     <% end %>
+    <% if trends_data.any? { |month| month[:investment_transfers] } %>
+      <p class="mt-2 px-3 text-xs text-secondary"><%= t("reports.compact.investments_in_net") %></p>
+    <% end %>
   <% else %>
     <div class="text-center py-8 text-subdued">
       <%= t("reports.trends.no_data") %>

@@ -26,12 +26,18 @@ ru:
         ytd: Год
       categories: По категориям
       change: Изменение
+      from_normal:
+        baseline: "Обычное — среднее за такой же срок, %{from} – %{to}."
+        less: "На %{percent}% меньше, чем обычно за такой срок."
+        less_so_far: "На %{percent}% меньше, чем обычно к этому дню."
+        more: "На %{percent}% больше, чем обычно за такой срок."
+        more_so_far: "На %{percent}% больше, чем обычно к этому дню."
       gain: Прибыль
       income_expenses: Доходы и расходы
       investments: Инвестиции
+      investments_in_net: Итог учитывает и вложения в инвестиции.
       more: Подробнее
       no_subcategory: Без подкатегории
-      normal: Обычно за такой срок
       normal_so_far: Обычно к этому дню
       now: Сейчас
       of_expenses: "%{percent}% расходов"

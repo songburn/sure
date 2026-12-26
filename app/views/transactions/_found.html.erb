@@ -1,6 +1,7 @@
 <%# locals: (totals:, count:) %>
 <%# What the filters found. Transfers are named only when there is nothing else: next to income
-    or spending they are not part of either sum. %>
+    or spending they are not part of either sum. In the privacy mode only spending stays readable:
+    among the transfers there may be some whose amounts are hidden in the list. %>
 <% sums = if totals.income_money.zero? && totals.expense_money.zero?
      [ [ "inflow", totals.transfer_inflow_money ], [ "outflow", -totals.transfer_outflow_money ] ]
    else
@@ -13,6 +14,6 @@
   <% end %>
   <% sums.each do |name, money| %>
     <span aria-hidden="true">·</span>
-    <span id="total-<%= name %>" class="<%= class_names("font-medium privacy-sensitive", money.positive? ? "text-success" : "text-primary privacy-open") %>"><%= money.format %></span>
+    <span id="total-<%= name %>" class="<%= class_names("font-medium privacy-sensitive", money.positive? ? "text-success" : "text-primary", "privacy-open": name == "expense") %>"><%= money.format %></span>
   <% end %>
 </p>

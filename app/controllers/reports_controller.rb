@@ -588,7 +588,9 @@ class ReportsController < ApplicationController
       previous_expenses -= previously_refunded
       outside_statistics = @income_statement.outside_statistics(period: @period, tag_ids: filter_tags.map(&:id).presence)
       vehicle_trades = @vehicle_trades.total(@period)
-      net_savings = current_income - current_expenses - outside_statistics.net_expense_money - vehicle_trades.net_expense_money
+      investment_transfers = @investment_transfers.total(@period)
+      net_savings = current_income - current_expenses -
+        [ outside_statistics, vehicle_trades, investment_transfers ].sum(Money.new(0, Current.family.currency), &:net_expense_money)
 
       # Calculate percentage changes. All time has no period before it to compare with.
       unless @period_type == :all_time
@@ -616,7 +618,7 @@ class ReportsController < ApplicationController
         savings_change: savings_change,
         outside_statistics: outside_statistics,
         vehicle_trades: vehicle_trades,
-        investment_transfers: @investment_transfers.total(@period),
+        investment_transfers: investment_transfers,
         budget_percent: budget_percent
       }
     end
@@ -675,7 +677,9 @@ class ReportsController < ApplicationController
         period: Period.custom(start_date: current_month, end_date: @end_date), tag_ids: filter_tags.map(&:id).presence
       )
 
-      vehicle_trades = @vehicle_trades.by_month(Period.custom(start_date: current_month, end_date: @end_date))
+      vehicle_trades, investment_transfers = [ @vehicle_trades, @investment_transfers ].map do |transfers|
+        transfers.by_month(Period.custom(start_date: current_month, end_date: @end_date))
+      end
 
       monthly_totals = if filter_tags.empty?
         income_statement.monthly_income_expense_totals(
@@ -699,6 +703,7 @@ class ReportsController < ApplicationController
         expenses -= refunded.fetch(current_month, 0)
         outside = outside_statistics[current_month]
         vehicles = vehicle_trades[current_month]
+        investments = investment_transfers[current_month]
 
         trends << {
           month: I18n.l(current_month, format: :short_month_year),
@@ -706,9 +711,10 @@ class ReportsController < ApplicationController
           is_current_month: (current_month.month == Date.current.month && current_month.year == Date.current.year),
           income: income,
           expenses: expenses,
-          net: income - expenses - (outside&.net_expense_money&.amount || 0) - (vehicles&.net_expense_money&.amount || 0),
+          net: income - expenses - [ outside, vehicles, investments ].compact.sum { |apart| apart.net_expense_money.amount },
           outside_statistics: outside.present?,
-          vehicle_trades: vehicles.present?
+          vehicle_trades: vehicles.present?,
+          investment_transfers: investments.present?
         }
 
         current_month = current_month.next_month

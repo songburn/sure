@@ -72,6 +72,24 @@ class PrivacyModeTest < ApplicationSystemTestCase
     assert_equal "disc", page.evaluate_script("getComputedStyle(arguments[0]).webkitTextSecurity", find_field("entry[amount]"))
   end
 
+  test "what went into a vehicle is hidden in the list, above it and in its window" do
+    move = ->(to) { Transfer::Creator.new(family: @user.family, source_account_id: accounts(:depository).id, destination_account_id: accounts(to).id, date: Date.current, amount: 300).create }
+    car, card = move.(:vehicle), move.(:credit_card)
+    row = ->(transfer) { "##{dom_id(transfer.outflow_transaction.entry)} p.privacy-sensitive" }
+    turn_on_privacy_mode
+    visit transactions_path
+
+    assert_equal '"••••"', dots_of(row.(car))
+    assert_equal "none", dots_of(row.(card))
+    assert_equal "none", dots_of("#entry-group-#{Date.current}-totals")
+
+    visit transactions_path(q: { types: %w[transfer] })
+    assert_equal '"••••"', dots_of("#total-outflow")
+
+    visit transfer_path(car)
+    assert_equal '"••••••"', dots_of("dialog span.text-2xl.privacy-sensitive")
+  end
+
   test "the amounts by category are hidden, in the list and inside a category" do
     create_transaction(account: accounts(:depository), date: Date.current, amount: -5000, category: categories(:income))
     turn_on_privacy_mode

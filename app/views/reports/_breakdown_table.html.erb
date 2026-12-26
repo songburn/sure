@@ -7,7 +7,7 @@
 %>
 
 <div>
-  <%= render "reports/breakdown_total", total: total, type: type, normal_change: local_assigns[:normal_change], in_progress: local_assigns[:overview]&.in_progress? %>
+  <%= render "reports/breakdown_total", total: total, type: type, overview: local_assigns[:overview], normal_change: local_assigns[:normal_change] %>
 
   <%
     month_columns = local_assigns[:month_columns]

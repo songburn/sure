@@ -28,12 +28,18 @@ en:
         ytd: Year
       categories: By category
       change: Change
+      from_normal:
+        baseline: "Normal is the average for as many days, %{from} – %{to}."
+        less: "%{percent}% less than normal for this long."
+        less_so_far: "%{percent}% less than normal by this day."
+        more: "%{percent}% more than normal for this long."
+        more_so_far: "%{percent}% more than normal by this day."
       gain: Gain
       income_expenses: Income and expenses
       investments: Investments
+      investments_in_net: Net counts money put into investments too.
       more: More
       no_subcategory: No subcategory
-      normal: Normal for this long
       normal_so_far: Normal by this day
       now: Now
       of_expenses: "%{percent}% of expenses"

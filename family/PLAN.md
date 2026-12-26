@@ -484,11 +484,12 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
 - Vehicles bought and sold (owner, 2026-12-26) have a line of their own under the summary and a branch in
   «Денежный поток», like investments: no spending, but counted in the net of a month
   (`Reports::VehicleTrades`). Fuel, insurance and repairs stay ordinary expenses. See feature 10.
-- Investments have such a line too (owner, 2026-12-26), `Reports::InvestmentTransfers`: what went in,
-  the same figure as in «Денежный поток», and what came back to the accounts one pays from. No line
-  when contributions count as spending. Unlike vehicles they are not in the net of a month.
+- Investments have such a line too (owner, 2026-12-26), `Reports::InvestmentTransfers`: what went in
+  less what came back to the accounts one pays from, as one figure; vehicles have one figure as well.
+  The net of a month counts it, as it does vehicles. No line when contributions count as spending.
 - «По категориям» (owner, 2026-12-26): the switch «Схема / Список» is on the title row, gone while the
-  section is closed; the usual spending is no amount but a percentage beside «Расходы».
+  section is closed; the usual spending is no amount but a percentage beside «Расходы»,
+  bare; a tap on it says what it is compared with.
 - To do apart (owner): the header, together with the left panel, which he would rather not have. The
   accounts and «Новый счёт» live there until then.
 
@@ -609,7 +610,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/system/reports_categories_test.rb` | replaces upstream's `reports_spending_vs_normal_test.rb`. The partials `_spending_vs_normal`, `_biggest_expenses*` and `_investment_flows` and the treemap controller stay in place unused, so that merges don't conflict (feature 8) |
 | `app/models/user.rb` | one line: the default order of report sections (feature 8) |
 | `app/assets/tailwind/privacy-mode.css` | dots instead of blur, in the colour of the amount they hide and level with a plus or a minus (owner, 2026-12-26): so `privacy-sensitive` goes on the very element that has the colour, which `privacy_mode_test.rb` checks on every page; the blank font in it comes from [`blank_font.py`](tools/blank_font.py) (privacy mode) |
-| views and components with `privacy-open` | what privacy mode leaves readable: spending, bills, trips, shares, the shape of charts; not the amounts by category in Reports, nor how far they are from normal, nor what went into vehicles and investments there (owner, 2026-12-26). An amount that can be money coming in calls `privacy_open_for` or `privacy_open_for_series` ([`privacy_helper.rb`](../app/helpers/privacy_helper.rb)) instead of the bare class. On a merge conflict take upstream's line and add the class or the call again; new `privacy-sensitive` places are hidden by default (privacy mode) |
+| views and components with `privacy-open` | what privacy mode leaves readable: spending, bills, trips, shares, the shape of charts; not the amounts by category in Reports, nor how far they are from normal, nor what went into vehicles and investments, there and in «Операции», where other transfers stay readable (owner, 2026-12-26). An amount that can be money coming in or such a transfer calls `privacy_open_for`, `privacy_open_for_transfer` or `privacy_open_for_series` ([`privacy_helper.rb`](../app/helpers/privacy_helper.rb)) instead of the bare class. On a merge conflict take upstream's line and add the class or the call again; new `privacy-sensitive` places are hidden by default (privacy mode) |
 | `app/javascript/controllers/{goal_projection,loan_payoff,multi_series,preview_sankey,sankey}_chart_controller.js` | `privacy-amount` on the amounts drawn in a chart (privacy mode) |
 | `app/components/UI/account/balance_reconciliation.html.erb`, `app/views/investments/_value_tooltip.html.erb`, `app/views/shared/_trend_change.html.erb` | balances privacy mode did not cover; beside a total only the amount of a change is hidden (privacy mode) |
 | `app/javascript/controllers/time_series_chart_controller.js` | axis dates come from the server, in the family's format (feature 8) |

@@ -12,7 +12,7 @@
   <div class="bg-container rounded-xl shadow-border-xs p-4 @lg:p-6">
     <%= render "reports/figures", figures: figures, testid: "report-summary" %>
     <% if metrics[:outside_statistics].any? %>
-      <%= render "reports/apart_from_totals", total: metrics[:outside_statistics], title: t("reports.outside_statistics.title"), readable: true, href: outside_statistics_path(start_date, end_date, tags: filter_tags), testid: "outside-statistics" %>
+      <%= render "reports/apart_from_totals", total: metrics[:outside_statistics], title: t("reports.outside_statistics.title"), net: false, href: outside_statistics_path(start_date, end_date, tags: filter_tags), testid: "outside-statistics" %>
     <% end %>
     <% if metrics[:vehicle_trades].any? %>
       <%= render "reports/apart_from_totals", total: metrics[:vehicle_trades], title: vehicle_trades_title(metrics[:vehicle_trades]), href: vehicle_trades_path(start_date, end_date, tags: filter_tags), testid: "vehicle-trades" %>

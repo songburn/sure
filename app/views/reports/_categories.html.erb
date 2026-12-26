@@ -6,7 +6,7 @@
   <div data-report-view-target="panel" data-view="map">
     <%# The map has no total of its own: this line is here for the comparison. %>
     <% if normal_change && !normal_change.round.zero? %>
-      <%= render "reports/breakdown_total", total: transactions.sum { |group| group[:type] == "expense" ? group[:total] : 0 }, type: :expense, normal_change: normal_change, in_progress: overview.in_progress? %>
+      <%= render "reports/breakdown_total", total: transactions.sum { |group| group[:type] == "expense" ? group[:total] : 0 }, type: :expense, overview: overview, normal_change: normal_change %>
     <% end %>
     <%= render "reports/categories_map", overview: overview, start_date: start_date, end_date: end_date, filter_tags: filter_tags %>
   </div>

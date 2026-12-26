@@ -4,6 +4,7 @@
     are saved together by transfer-form; every other field saves itself. %>
 <% outflow = transfer.outflow_transaction.entry %>
 <% inflow = transfer.inflow_transaction.entry %>
+<% privacy_open = privacy_open_for_transfer(outflow.account, inflow.account) %>
 <% locked = !@editable || Transfer::Editor.locked?(transfer) %>
 
 <%= render DS::Dialog.new(
@@ -33,7 +34,7 @@
               required: true,
               min: 0,
               value: outflow.amount,
-              input_class: "privacy-sensitive privacy-sensitive-interactive privacy-open",
+              input_class: class_names("privacy-sensitive privacy-sensitive-interactive", privacy_open),
               disabled: locked,
               hide_currency: true,
               currency_value_override: outflow.currency,
@@ -57,7 +58,7 @@
           <%= render "phone_entries/exchange_rate", form: f, controller: "transfer-form", save: "change->transfer-form#save",
                 value: (Transfer::Editor.rate(transfer)&.round(14) if outflow.currency != inflow.currency) %>
         <% elsif outflow.currency != inflow.currency %>
-          <dl><%= render DS::DetailRow.new(label: t("shared.exchange_rate_tabs.destination_amount"), value: format_money(-inflow.amount_money), value_class: "font-medium privacy-sensitive privacy-open") %></dl>
+          <dl><%= render DS::DetailRow.new(label: t("shared.exchange_rate_tabs.destination_amount"), value: format_money(-inflow.amount_money), value_class: class_names("font-medium privacy-sensitive", privacy_open)) %></dl>
         <% end %>
       <% end %>
 

@@ -42,6 +42,20 @@ class ReportsCategoriesTest < ApplicationSystemTestCase
     end
   end
 
+  test "a tap on the percentage explains it" do
+    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
+    (1..14).each { |month| create_transaction(account: accounts(:depository), date: Date.current - month.months, amount: 100, category: @category) }
+    visit reports_path(period_type: :last_6_months)
+
+    within "[data-testid='normal-change']" do
+      assert_no_text "more than normal"
+      find("button").click
+      assert_text(/\d+% more than normal/)
+    end
+    find("[data-testid='report-summary']").click
+    assert_no_text "more than normal"
+  end
+
   test "a box on the map opens the category's transactions" do
     find("[data-testid='categories-map'] a", text: "Mapped Coffee").click
 

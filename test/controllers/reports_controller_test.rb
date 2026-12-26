@@ -385,11 +385,35 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     get reports_path(period_type: :monthly)
 
     assert_select "[data-testid=investment-transfers] .privacy-sensitive:not(.privacy-open)", text: "-$45,678"
+    Transfer::Creator.new(
+      family: @family, source_account_id: accounts(:investment).id, destination_account_id: accounts(:depository).id, date: Date.current, amount: 5678
+    ).create
+    get reports_path(period_type: :monthly)
+    assert_select "[data-testid=investment-transfers] .privacy-sensitive", text: "-$40,000", count: 1
     assert_includes css_select("[data-testid=investment-transfers]").first["href"], accounts(:investment).id
 
     @family.update!(investment_contributions_as_spending: true)
     get reports_path(period_type: :monthly)
     assert_select "[data-testid=investment-transfers]", count: 0
+  end
+
+  test "what went into investments lowers the net of its month, as vehicles do" do
+    @family.update!(investment_contributions_as_spending: false)
+    seed_tagged_month
+    period = { start_date: TAGGED_MONTH, end_date: TAGGED_MONTH.end_of_month }
+    net = lambda do
+      get print_reports_path(period_type: :monthly, **period)
+      css_select(".tufte-metric-card-value").map { |card| card.text.strip }
+    end
+    assert_includes net.call, "-$590.00"
+
+    Transfer::Creator.new(
+      family: @family, source_account_id: accounts(:depository).id, destination_account_id: accounts(:investment).id, date: TAGGED_MONTH + 3.days, amount: 1000
+    ).create
+    assert_includes net.call, "-$1,590.00"
+
+    get reports_path(period_type: :custom, start_date: TAGGED_MONTH - 1.month, end_date: period[:end_date])
+    assert_select "[data-section-key=trends_insights] p", text: I18n.t("reports.compact.investments_in_net")
   end
 
   test "spending beside the usual is a percentage next to its total" do
@@ -399,8 +423,8 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     create_transaction(account: accounts(:depository), date: Date.current.beginning_of_year, amount: 90_000, category: category)
 
     get reports_path(period_type: :ytd)
-    assert_select "[data-view=list] [data-testid=breakdown-total] .privacy-open.text-destructive", text: /\A\s*\+\d+% to normal\s*\z/
-    assert_select "[data-view=map] [data-testid=breakdown-total]", text: /% to normal/
+    assert_select "[data-view=list] [data-testid=breakdown-total] .privacy-open.text-destructive", text: /\A\+\d+%\z/
+    assert_select "[data-view=map] [data-testid=normal-change]", text: /% more than normal.*Normal is the average/m
   end
 
   test "a body warmed outside a request is what the page serves" do
