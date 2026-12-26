@@ -48,7 +48,7 @@ class Account < ApplicationRecord
   # Balance::BaseCalculator#signed_entry_flows treats real flows -- so the
   # projection stays consistent with what the balance will actually become
   # once these entries land. Non-cash valuation-only accounts (Property,
-  # Vehicle, etc.) ignore transactions entirely for balance purposes, same as
+  # etc.) ignore transactions entirely for balance purposes, same as
   # Balance::BaseCalculator#flows_for_date -- see Entry#scheduled?.
   #
   # Trades are included only when qty is 0 (Dividend/Interest): those are pure
@@ -1030,7 +1030,7 @@ class Account < ApplicationRecord
     # [date, signed amount in account currency] for each scheduled entry that
     # contributes to the projection.
     def scheduled_entry_flows
-      @scheduled_entry_flows ||= if balance_type == :non_cash && accountable_type != "Loan"
+      @scheduled_entry_flows ||= if balance_type == :non_cash && !accountable_type.in?(%w[Loan Vehicle])
         []
       else
         entries.excluding_pending.excluding_split_parents
@@ -1052,6 +1052,7 @@ class Account < ApplicationRecord
     # supposed to preview.
     def convert_scheduled_entry_amount(entry)
       return nil if entry.entryable_type == "Trade" && entry.entryable.qty.nonzero?
+      return nil if vehicle? && !entry.entryable.transfer?
 
       custom_rate = entry.entryable.exchange_rate if entry.entryable.respond_to?(:exchange_rate)
       converted = begin

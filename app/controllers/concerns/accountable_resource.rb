@@ -47,6 +47,7 @@ module AccountableResource
         opening_balance_date: opening_balance_date
       )
       @account.lock_saved_attributes!
+      finish_creating(@account)
     end
     apply_logo_choice
 
@@ -168,6 +169,11 @@ module AccountableResource
     # loans override it, leaving rendering and redirects outside the lock.
     def with_account_update_lock
       yield
+    end
+
+    # Hook for subclasses with more to record than the account itself. Raise
+    # ActiveRecord::RecordInvalid to return to the form with nothing saved.
+    def finish_creating(account)
     end
 
     # Whether `update` saved the account, for controllers that save more after it.

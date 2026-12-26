@@ -34,7 +34,7 @@ class Family::DataImporter
   SUPPORTED_TYPES = %w[Account Balance Category Tag Merchant ProviderMerchant RecurringTransaction RecurrenceRule RecurringOccurrence RecurringAllocation RecurringPriceChange RecurringMatchRejection Transaction Transfer RejectedTransfer Trade Holding Valuation Budget BudgetCategory Rule].freeze
   PROPERTY_DETAIL_ATTRIBUTES = %w[year_built area_value area_unit].freeze
   PROPERTY_ADDRESS_ATTRIBUTES = %w[line1 line2 locality region county postal_code country].freeze
-  VEHICLE_DETAIL_ATTRIBUTES = %w[make model year mileage_value mileage_unit].freeze
+  VEHICLE_DETAIL_ATTRIBUTES = %w[make model year mileage_value mileage_unit depreciation_rate].freeze
   ACCOUNTABLE_TYPE_CLASSES = {
     "Depository" => Depository, "Investment" => Investment, "Crypto" => Crypto,
     "Property" => Property, "Vehicle" => Vehicle, "OtherAsset" => OtherAsset,
@@ -432,6 +432,8 @@ class Family::DataImporter
     # default, such as the mileage unit.
     def assign_vehicle_details(vehicle, accountable_data)
       vehicle.assign_attributes(accountable_data.slice(*VEHICLE_DETAIL_ATTRIBUTES).compact)
+      # Transfers come later, so the one that paid for the vehicle is linked there.
+      (@bought_vehicles ||= {})[accountable_data["purchase_transfer_id"]] = vehicle if accountable_data["purchase_transfer_id"]
     end
 
     def importable_account_status(status)
@@ -1163,6 +1165,7 @@ class Family::DataImporter
           # Restores a user's explicit choice over the destination's default kind.
           transfer.update_investment_contribution!(truthy?(data["investment_contribution"])) unless data["investment_contribution"].nil?
         end
+        @bought_vehicles&.[](data["id"])&.update!(purchase_transfer: transfer)
         increment_summary("Transfer", transfer.previously_new_record? ? :created : :updated)
       end
     end

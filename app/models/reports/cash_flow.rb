@@ -10,10 +10,11 @@ class Reports::CashFlow
     def total = own + subcategories.values.sum
   end
 
-  def initialize(statement, period:, refunds:)
+  def initialize(statement, period:, refunds:, vehicle_trades: nil)
     @statement = statement
     @period = period
     @refunds = refunds
+    @vehicle_trades = vehicle_trades
   end
 
   def any?
@@ -25,7 +26,7 @@ class Reports::CashFlow
   end
 
   private
-    attr_reader :statement, :period, :refunds
+    attr_reader :statement, :period, :refunds, :vehicle_trades
 
     def build_chart
       @nodes, @links = [], []
@@ -33,9 +34,12 @@ class Reports::CashFlow
       invested = statement.invested_total(period: period).amount.to_d
       outside = statement.outside_statistics(period: period)
       outside_in, outside_out = outside.income_money.amount.to_d, outside.expense_money.amount.to_d
+      vehicles = vehicle_trades&.total(period)
+      sold, bought = vehicles ? [ vehicles.income_money.amount.to_d, vehicles.expense_money.amount.to_d ] : [ 0, 0 ]
       total_in, total_out = income.sum(&:total), spending.sum(&:total)
-      all = [ total_in + outside_in, total_out + invested + outside_out ].max
-      left = total_in + outside_in - total_out - invested - outside_out
+      all_in, all_out = total_in + outside_in + sold, total_out + invested + outside_out + bought
+      all = [ all_in, all_out ].max
+      left = all_in - all_out
 
       unless all.zero?
         center = add_node("cash_flow_node", label(:cash_flow), all, all, "var(--color-success)")
@@ -44,6 +48,9 @@ class Reports::CashFlow
         # Left out of the statistics by the user, so not in a category, but money all the same.
         add_link(add_node("outside_in_node", label(:outside_statistics), outside_in, all, OUTSIDE_COLOR), center) if outside_in.positive?
         add_link(center, add_node("outside_out_node", label(:outside_statistics), outside_out, all, OUTSIDE_COLOR)) if outside_out.positive?
+        # A vehicle stays the family's own, like an investment.
+        add_link(add_node("vehicle_sold_node", I18n.t("reports.vehicles.sold"), sold, all, Vehicle.color), center) if sold.positive?
+        add_link(center, add_node("vehicle_bought_node", I18n.t("reports.vehicles.bought"), bought, all, Vehicle.color)) if bought.positive?
         if invested.positive?
           add_link(center, add_node("invested_node", label(:invested), invested, all, IncomeStatement::Sankey::INVESTED_COLOR))
         end

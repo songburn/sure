@@ -10,8 +10,17 @@ class Vehicle < ApplicationRecord
   # rewrite a same-day opening anchor, so edits are judged against this.
   attribute :initial_balance_shown, :decimal
 
+  # What a new vehicle is worth today, when that is not its price.
+  attribute :current_value, :decimal
+  # The Account or Entry that paid for it, see Vehicle::PurchaseSources.
+  attribute :purchase_source
+
+  belongs_to :purchase_transfer, class_name: "Transfer", optional: true
+
+  validates :depreciation_rate, numericality: { greater_than: 0, less_than: 100 }, allow_nil: true
   validate :purchase_date_is_valid, if: :persisted?
-  after_update :update_purchase_anchor, if: -> { purchase_price_edited? || purchase_date_edited? }
+  after_update :update_purchase, if: -> { purchase_price_edited? || purchase_date_edited? || purchase_source_chosen? }
+  after_update :follow_depreciation_rate, if: :saved_change_to_depreciation_rate?
 
   # An unparseable purchase date casts to nil, which reads as unchanged, and
   # the account would then skip validating this record.
@@ -24,11 +33,26 @@ class Vehicle < ApplicationRecord
   end
 
   # The opening anchor ("Original purchase price") is what the form edits, so
-  # it is the purchase price even when a valuation predates it.
+  # it is the purchase price even when a valuation predates it. What was paid
+  # by transfer comes on top, and is all of it for a purchase from an account.
   def purchase_price
-    return Money.new(account.opening_anchor_balance, account.currency) if account.has_opening_anchor?
+    paid_in = Money.new(purchase.paid_in, account.currency)
+    return Money.new(account.opening_anchor_balance, account.currency) + paid_in if account.has_opening_anchor?
 
-    first_valuation_amount
+    paid_in.zero? ? first_valuation_amount : paid_in
+  end
+
+  def purchased_on
+    purchase.date || account.opening_anchor_date
+  end
+
+  def purchase
+    Purchase.new(self)
+  end
+
+  # A new one for each calculation of balances, or nil when the vehicle keeps its value.
+  def depreciation
+    Depreciation.new(yearly_rate: depreciation_rate, currency: account.currency) if depreciation_rate&.positive?
   end
 
   def trend
@@ -60,7 +84,11 @@ class Vehicle < ApplicationRecord
     end
 
     def purchase_date_edited?
-      purchase_date.present? && purchase_date != account.opening_anchor_date
+      purchase_date.present? && purchase_date != purchased_on
+    end
+
+    def purchase_source_chosen?
+      purchase_source.present? && purchase_source != purchase.paid_from
     end
 
     def invalid_purchase_date?
@@ -70,14 +98,41 @@ class Vehicle < ApplicationRecord
     def purchase_date_is_valid
       if invalid_purchase_date?
         errors.add(:purchase_date, :invalid)
-      elsif purchase_date_edited? && Account::OpeningBalanceManager.new(account).date_error(purchase_date)
+      elsif purchase_date_edited? && !purchase.recorded? && Account::OpeningBalanceManager.new(account).date_error(purchase_date)
         errors.add(:purchase_date, :must_precede_entries)
       end
     end
 
+    def update_purchase
+      price = initial_balance - purchase_price.amount + purchase.price if purchase.recorded? && purchase_price_edited?
+      date = purchase_date if purchase_date_edited?
+      source = purchase_source if purchase_source_chosen?
+
+      if purchase.recorded?
+        forget_purchase_inputs
+        purchase.change!(price: price, date: date, paid_from: source)
+      else
+        update_purchase_anchor if purchase_price_edited? || date
+        forget_purchase_inputs
+        purchase.book!(source) if source
+      end
+    end
+
+    # Applied; a later save of this record, such as lock_saved_attributes!,
+    # must not apply them again.
+    def forget_purchase_inputs
+      self.initial_balance = self.purchase_date = self.initial_balance_shown = self.purchase_source = nil
+    end
+
+    # Without a rate the value stays where the depreciation has brought it.
+    def follow_depreciation_rate
+      pin_todays_value(account.balance) if depreciation_rate.nil?
+      account.sync_later
+    end
+
     def update_purchase_anchor
       current_balance = account.balance
-      anchor_balance = purchase_price_edited? ? initial_balance : unedited_anchor_balance
+      anchor_balance = (purchase_price_edited? ? initial_balance : unedited_anchor_balance) - purchase.paid_in
 
       result = account.set_opening_anchor_balance(
         balance: anchor_balance,
@@ -85,11 +140,7 @@ class Vehicle < ApplicationRecord
       )
       raise_purchase_error(result.error) unless result.success?
 
-      # Applied; a later save of this record, such as lock_saved_attributes!,
-      # must not apply them again against the anchor they just moved.
-      self.initial_balance = self.purchase_date = self.initial_balance_shown = nil
-
-      keep_current_balance(current_balance) if anchor_balance != current_balance
+      keep_current_balance(current_balance) if anchor_balance != current_balance && !already_depreciating?
     end
 
     # Moving only the date keeps the purchase price. A same-day anchor is also
@@ -113,6 +164,15 @@ class Vehicle < ApplicationRecord
       return unless anchor_date < Date.current
       return if account.entries.valuations.where(date: (anchor_date + 1)..Date.current).exists?
 
+      pin_todays_value(balance)
+    end
+
+    # The value today is worked out from the price, so it follows a new price.
+    def already_depreciating?
+      depreciation_rate.present? && !saved_change_to_depreciation_rate?
+    end
+
+    def pin_todays_value(balance)
       result = Account::ReconciliationManager.new(account).reconcile_balance(balance: balance, date: Date.current)
       raise_purchase_error(result.error_message) unless result.success?
     end
@@ -125,7 +185,7 @@ class Vehicle < ApplicationRecord
     # Form inputs for the opening anchor, not vehicle details a provider could
     # overwrite.
     def ignored_enrichable_attributes
-      super + %w[initial_balance initial_balance_shown purchase_date]
+      super + %w[initial_balance initial_balance_shown purchase_date current_value purchase_source purchase_transfer_id]
     end
 
     def first_valuation_amount

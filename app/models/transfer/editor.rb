@@ -45,6 +45,7 @@ class Transfer::Editor
     received = received_amount
 
     Transfer.transaction do
+      transfer.purchased_vehicle&.purchase&.follow!(to: new_to, date: (new_date if date_changed?))
       change(outflow, account: new_from, amount: sent_amount)
       change(inflow, account: new_to, amount: -received)
       source_fees.each { |fee| change(fee, account: new_from) }

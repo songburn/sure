@@ -1,0 +1,36 @@
+---
+ru:
+  activerecord:
+    errors:
+      models:
+        vehicle:
+          attributes:
+            base:
+              purchase_locked: Оплата пришла из банка или входит в разбитую операцию, поэтому покупку можно изменить только в самой операции
+              purchase_without_rate: Нет курса обмена между счётом оплаты и валютой машины на этот день
+            initial_balance:
+              needed_for_purchase: нужна, чтобы записать покупку
+  vehicles:
+    form:
+      current_value: Стоимость сейчас
+      current_value_placeholder: Как цена покупки
+      depreciation_rate: Амортизация, % в год
+      depreciation_rate_hint: Каждый месяц понемногу снижает текущую стоимость. Пустое поле её не меняет.
+      depreciation_rate_placeholder: "15"
+      paid_from: Оплачено со счёта
+      paid_from_accounts: Счёт
+      paid_from_entries: Уже записано в операциях
+      paid_from_hint: Деньги спишутся переводом. Если покупка уже записана, выберите её операцию, тогда сумма и дата возьмутся оттуда.
+      paid_from_none: Не указано
+      paid_from_recorded_hint: Чтобы отменить покупку, удалите её перевод.
+    tabs:
+      overview:
+        depreciation: Амортизация
+        depreciation_value: "%{rate}% в год"
+        paid_from: Оплачено со счёта
+  reports:
+    vehicles:
+      bought: Покупка транспорта
+      sold: Продажа транспорта
+      bought_and_sold: Покупка и продажа транспорта
+      in_savings: Итог учитывает и покупку или продажу транспорта.

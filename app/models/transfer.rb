@@ -1,5 +1,5 @@
 class Transfer < ApplicationRecord
-  include WholeDeletion
+  include WholeDeletion, VehiclePurchase
 
   belongs_to :inflow_transaction, class_name: "Transaction", inverse_of: :transfer_as_inflow
   belongs_to :outflow_transaction, class_name: "Transaction", inverse_of: :transfer_as_outflow

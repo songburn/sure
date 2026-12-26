@@ -388,4 +388,111 @@ class VehiclesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 21000, @account.opening_anchor_balance
     assert_equal 2.years.ago.to_date, @account.opening_anchor_date
   end
+
+  test "creates a vehicle paid from an account" do
+    assert_difference -> { Account.count } => 1, -> { Transfer.count } => 1 do
+      post vehicles_path, params: { account: new_vehicle(purchase_date: 1.month.ago.to_date, purchase_source: "account:#{accounts(:depository).id}") }
+    end
+
+    car = Account.order(:created_at).last
+    assert_redirected_to car
+    assert_equal accounts(:depository), car.vehicle.purchase.paid_from
+    assert_equal [ 1.month.ago.to_date, 30000 ], [ car.vehicle.purchased_on, car.vehicle.purchase_price.amount ]
+    assert_equal [ 1.month.ago.to_date - 1.day, 0 ], [ car.opening_anchor_date, car.opening_anchor_balance ]
+  end
+
+  test "a vehicle bought today takes its price from the account today" do
+    bank = accounts(:depository)
+    bank.set_opening_anchor_balance(balance: 50000, date: 1.year.ago.to_date)
+    Balance::Materializer.new(bank, strategy: :forward).materialize_balances
+    before = bank.reload.balance
+
+    post vehicles_path, params: { account: new_vehicle(purchase_date: Date.current, purchase_source: "account:#{bank.id}", current_value: "") }
+
+    car = Account.order(:created_at).last
+    [ bank, car ].each { |account| Balance::Materializer.new(Account.find(account.id), strategy: :forward).materialize_balances }
+    assert_equal [ before - 30000, 30000 ], [ bank.reload.balance, car.reload.balance ]
+  end
+
+  test "creates a vehicle worth less than its price, with depreciation" do
+    post vehicles_path, params: { account: new_vehicle(purchase_date: 1.year.ago.to_date, current_value: 25000, depreciation_rate: "12.5") }
+
+    car = Account.order(:created_at).last
+    assert_equal [ 25000, 30000 ], [ car.balance, car.vehicle.purchase_price.amount ]
+    assert_equal 12.5, car.vehicle.depreciation_rate
+    assert_equal 1.year.ago.to_date, car.opening_anchor_date
+  end
+
+  test "a purchase that cannot be booked returns to the form and leaves nothing behind" do
+    ExchangeRate.stubs(:find_or_fetch_rate).returns(nil)
+    source = "account:#{accounts(:depository).id}"
+
+    assert_no_difference [ "Account.count", "Entry.count", "Vehicle.count" ] do
+      post vehicles_path, params: { account: new_vehicle(purchase_date: Date.current, purchase_source: source).merge(currency: "GBP") }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "option[selected][value='#{source}']"
+    assert_select "input[name='account[balance]'][value='30000.00']"
+  end
+
+  test "links an existing vehicle to the expense that paid for it" do
+    @account.set_opening_anchor_balance(balance: 18000, date: 2.months.ago.to_date)
+    expense = create_transaction(account: accounts(:depository), amount: 17500, name: "Dealer", date: 2.months.ago.to_date)
+
+    get edit_vehicle_path(@account)
+    assert_select "option[value='entry:#{expense.id}']", text: /Dealer/
+
+    patch vehicle_path(@account), params: { account: { accountable_attributes: { id: @account.accountable_id, purchase_source: "entry:#{expense.id}" } } }
+
+    assert_redirected_to account_path(@account)
+    assert_equal 17500, @account.reload.vehicle.purchase_price.amount
+    assert_equal expense, @account.vehicle.purchase.transfer.outflow_transaction.entry
+
+    get edit_vehicle_path(@account)
+    assert_select "option[selected][value='account:#{accounts(:depository).id}']"
+    assert_select "option[value^='entry:']", count: 0
+  end
+
+  test "an edit that resubmits a recorded purchase changes nothing" do
+    @account.set_opening_anchor_balance(balance: 18000, date: 2.months.ago.to_date)
+    @account.vehicle.purchase.book!(accounts(:depository))
+    clear_enqueued_jobs
+
+    assert_no_difference "Entry.count" do
+      patch vehicle_path(@account), params: { account: { accountable_attributes: {
+        id: @account.accountable_id, initial_balance: "18000.00", initial_balance_shown: "18000.0",
+        purchase_date: 2.months.ago.to_date, purchase_source: "account:#{accounts(:depository).id}"
+      } } }
+    end
+
+    assert_redirected_to account_path(@account)
+    assert_no_enqueued_jobs only: SyncJob
+  end
+
+  test "a payment only comes from what the user may change" do
+    foreign = families(:empty).accounts.create!(name: "Other", currency: "USD", balance: 0, accountable: Depository.new)
+
+    assert_no_difference "Account.count" do
+      post vehicles_path, params: { account: new_vehicle(purchase_source: "account:#{foreign.id}") }
+    end
+    assert_response :not_found
+  end
+
+  test "the overview shows the payer and the depreciation" do
+    @account.set_opening_anchor_balance(balance: 18000, date: 2.months.ago.to_date)
+    @account.vehicle.purchase.book!(accounts(:depository))
+    @account.vehicle.update!(depreciation_rate: 15)
+
+    get account_path(@account, tab: "overview")
+
+    assert_response :success
+    assert_includes response.body, "15% a year"
+    assert_select "a[href='#{transfer_path(@account.vehicle.reload.purchase.transfer)}']", text: accounts(:depository).name
+  end
+
+  private
+    def new_vehicle(**details)
+      { name: "Car", balance: 30000, currency: "USD", accountable_type: "Vehicle", accountable_attributes: { make: "Toyota", **details } }
+    end
 end

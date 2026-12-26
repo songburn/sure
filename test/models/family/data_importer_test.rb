@@ -122,6 +122,21 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     assert_equal "km", vehicle.mileage_unit
   end
 
+  test "round trips the purchase and the depreciation of a vehicle" do
+    source_family = Family.create!(name: "Source Buyer Family", currency: "EUR", locale: "en", date_format: "%Y-%m-%d")
+    bank = source_family.accounts.create!(name: "Round Trip Bank", balance: 0, currency: "EUR", accountable: Depository.new)
+    car = source_family.accounts.create!(name: "Round Trip Bought Car", balance: 18_500, currency: "EUR", accountable: Vehicle.new(depreciation_rate: 12.5))
+    car.set_opening_anchor_balance(balance: 18_500, date: 1.month.ago.to_date)
+    car.vehicle.purchase.book!(bank)
+
+    Family::DataImporter.new(@family, full_export_ndjson(source_family)).import!
+
+    vehicle = @family.accounts.find_by!(name: "Round Trip Bought Car").vehicle
+    assert_equal 12.5, vehicle.depreciation_rate
+    assert_equal "Round Trip Bank", vehicle.purchase.paid_from.name
+    assert_equal 18_500, vehicle.purchase_price.amount
+  end
+
   test "imports vehicles from an export without their details or with null details" do
     ndjson = build_ndjson([
       { type: "Account", data: { id: "old-car", name: "Old Car", balance: "5000", currency: "USD", accountable_type: "Vehicle", accountable: { subtype: "car" } } },

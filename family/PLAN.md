@@ -481,8 +481,29 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
     (`Transaction.outside_statistics` tells them apart). Operations of investment and crypto accounts
     are left out of the line for that reason;
   - the CSV export, budgets and the assistant's income statement leave these operations out.
+- Vehicles bought and sold (owner, 2026-12-26) have a line of their own under the summary and a branch in
+  «Денежный поток», like investments: no spending, but counted in the net of a month
+  (`Reports::VehicleTrades`). Fuel, insurance and repairs stay ordinary expenses. See feature 10.
 - To do apart (owner): the header, together with the left panel, which he would rather not have. The
   accounts and «Новый счёт» live there until then.
+
+### 10. Vehicles
+
+- The owner (2026-12-26): a car appeared out of nowhere, as an opening balance, and never lost value.
+- The form of a vehicle asks what it cost, when, and which account paid. The app books a transfer: the
+  account loses the money, the vehicle gains it, the net worth stays. The vehicle is worth nothing
+  until that day (`Vehicle::Purchase`, linked by `vehicles.purchase_transfer_id`).
+- A purchase already recorded as an expense, or as a transfer into the vehicle, can be picked instead of
+  an account; its own day and amount then count (`Vehicle::PurchaseSources`).
+- Transfers change what a vehicle is worth; upstream took the money and left the value alone. Other
+  operations booked on a vehicle still leave it alone. A sale above the value takes it to nothing, a sale
+  below leaves the rest, to be set to 0 by hand.
+- Depreciation is a percentage a year of what the vehicle is still worth, taken off monthly from the day
+  of the purchase or of the last value set by hand (`Vehicle::Depreciation`). It is worked out with the
+  balances, without operations, so it is never spending. Every sync brings it up to date.
+- Deleting or unlinking the transfer leaves the vehicle at its price.
+- The migration takes a single transfer of exactly the vehicle's opening balance for its purchase. A
+  vehicle with other transfers goes up or down by them at the next sync.
 
 ### Notifications
 
@@ -605,6 +626,10 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/controllers/portfolios_controller_test.rb` | the overview, the period picker and the number of queries (feature 6) |
 | `design/tokens/sure.tokens.json`, `app/assets/tailwind/sure-design-system/_generated.css`, `mobile/lib/theme/sure_tokens.dart` | the motion tokens, see [DESIGN.md](DESIGN.md). The last two are generated: on a merge conflict settle the first and generate them again (complaints) |
 | `app/javascript/controllers/color_icon_picker_controller.js`, `app/views/categories/_form.html.erb` | the slide of the phone's screen is timed by them (complaints) |
+| `app/models/vehicle.rb`, `app/controllers/vehicles_controller.rb`, `app/views/vehicles/` (`_form`, `tabs/_overview`), `app/controllers/concerns/accountable_resource.rb` | the purchase and the depreciation; `finish_creating`, a hook after a new account is saved (feature 10) |
+| `app/models/balance/{base,forward}_calculator.rb`, `app/models/account.rb` | transfers count in a vehicle's value, which also falls by its depreciation up to today (feature 10) |
+| `app/models/transfer.rb`, `app/models/transfer/editor.rb` | one line each: a transfer that bought a vehicle (feature 10) |
+| `app/models/family/data_importer.rb` | the depreciation and the purchase of a restored vehicle (feature 10) |
 | `CLAUDE.md` | one line: the way to DESIGN.md (complaints) |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
 

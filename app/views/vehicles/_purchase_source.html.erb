@@ -1,0 +1,16 @@
+<%# locals: (form:) %>
+<%# Which account paid, or which operation already recorded it. Once there is a transfer, only the
+    account can change: without the payment the vehicle is left by deleting the transfer. %>
+<%
+  recorded = form.object.purchase.recorded?
+  selected = Vehicle::PurchaseSources.key(form.object.purchase_source || form.object.purchase.paid_from)
+  accounts = purchase_sources.accounts.to_a
+  accounts |= [ form.object.purchase.paid_from ] if recorded
+  entries = purchase_sources.suggested_entries
+  options = [ [ t("vehicles.form.paid_from_accounts"), accounts.map { |account| [ account.name, Vehicle::PurchaseSources.key(account) ] } ] ]
+  options << [ t("vehicles.form.paid_from_entries"), entries.map { |entry| [ vehicle_payment_label(entry), Vehicle::PurchaseSources.key(entry) ] } ] if entries.any?
+%>
+<%= form.select :purchase_source,
+                grouped_options_for_select(options, selected),
+                { label: t("vehicles.form.paid_from"), include_blank: (t("vehicles.form.paid_from_none") unless recorded),
+                  help_text: t(recorded ? "vehicles.form.paid_from_recorded_hint" : "vehicles.form.paid_from_hint") } %>

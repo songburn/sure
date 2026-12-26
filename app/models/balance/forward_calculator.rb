@@ -20,6 +20,7 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
 
       calc_start_date.upto(calc_end_date).map do |date|
         valuation = sync_cache.get_valuation(date)
+        valuation = nil if valuation && empty_vehicle_start?(valuation)
 
         if valuation
           end_cash_balance = derive_cash_balance_on_date_from_total(
@@ -27,6 +28,7 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
             date: date
           )
           end_non_cash_balance = valuation.amount - end_cash_balance
+          depreciation&.restart(date)
         else
           end_cash_balance = derive_end_cash_balance(start_cash_balance: start_cash_balance, date: date)
           end_non_cash_balance = derive_end_non_cash_balance(start_non_cash_balance: start_non_cash_balance, date: date)
@@ -143,6 +145,8 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
       # otherwise their flows would materialize a balance dated in the future,
       # and Balance::Materializer#update_account_info would surface that as the
       # account's *current* balance. See Entry#scheduled? and Balance::SyncCache.
+      return Date.current if depreciation
+
       [ account.entries.excluding_pending.where(date: ..Date.current).maximum(:date), account.holdings.maximum(:date) ].compact.max || Date.current
     end
 
@@ -166,6 +170,28 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
 
     # Derives non-cash balance, starting from the start-of-day, applying entries in forward to get the end-of-day balance
     def derive_end_non_cash_balance(start_non_cash_balance:, date:)
+      return derive_vehicle_value(start_non_cash_balance, date) if account.vehicle?
+
       derive_non_cash_balance(start_non_cash_balance, date, direction: :forward)
+    end
+
+    # A vehicle bought with a transfer starts from nothing. That is no value found on that day, so it
+    # does not wipe out an advance paid earlier.
+    def empty_vehicle_start?(valuation)
+      account.vehicle? && valuation.amount.zero? && valuation.entryable.opening_anchor?
+    end
+
+    # Sold for more than it counted at, a vehicle is gone, not worth less than nothing.
+    def derive_vehicle_value(start_value, date)
+      depreciated = depreciation ? depreciation.value_on(date, start_value) : start_value
+      value = [ derive_non_cash_balance(depreciated, date), 0 ].max
+      depreciation&.restart(date) if start_value.zero? && value.positive?
+      value
+    end
+
+    def depreciation
+      return @depreciation if defined?(@depreciation)
+
+      @depreciation = account.vehicle.depreciation if account.vehicle?
     end
 end

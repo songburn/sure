@@ -144,6 +144,10 @@ class Balance::BaseCalculator
           non_cash_inflows = txn_inflow_sum.abs
           non_cash_outflows = txn_outflow_sum
         end
+      elsif account.vehicle?
+        transfers = transfers_among(entries)
+        non_cash_inflows = transfers.select { |e| e.amount < 0 }.sum(&:amount).abs
+        non_cash_outflows = transfers.select { |e| e.amount >= 0 }.sum(&:amount)
       elsif account.balance_type != :non_cash
         cash_inflows = txn_inflow_sum.abs + trade_cash_inflow_sum.abs + income_inflow_sum.abs
         cash_outflows = txn_outflow_sum + trade_cash_outflow_sum + income_outflow_sum
@@ -176,6 +180,8 @@ class Balance::BaseCalculator
       # Loans are a special case (loan payment reducing principal, which is non-cash)
       if account.balance_type == :non_cash && account.accountable_type == "Loan"
         non_cash_balance + signed_entry_flows(entries)
+      elsif account.vehicle?
+        non_cash_balance + signed_entry_flows(transfers_among(entries))
       elsif account.balance_type == :investment
         # For reverse calculations, we need the previous day's holdings
         target_date = direction == :forward ? date : date.prev_day
@@ -183,6 +189,12 @@ class Balance::BaseCalculator
       else
         non_cash_balance
       end
+    end
+
+    # Money moved into a vehicle buys it and money moved out of it is its sale. Anything else booked
+    # there leaves its value alone.
+    def transfers_among(entries)
+      entries.select { |entry| entry.transaction? && entry.entryable.transfer? }
     end
 
     def signed_entry_flows(entries)

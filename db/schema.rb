@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3103,14 +3103,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
 
   create_table "vehicles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.decimal "depreciation_rate", precision: 5, scale: 2
     t.jsonb "locked_attributes", default: {}
     t.string "make"
     t.string "mileage_unit"
     t.integer "mileage_value"
     t.string "model"
+    t.uuid "purchase_transfer_id"
     t.string "subtype"
     t.datetime "updated_at", null: false
     t.integer "year"
+    t.index ["purchase_transfer_id"], name: "index_vehicles_on_purchase_transfer_id"
   end
 
   create_table "web_push_subscriptions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3396,6 +3399,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
   add_foreign_key "users", "accounts", column: "default_account_id", on_delete: :nullify
   add_foreign_key "users", "chats", column: "last_viewed_chat_id"
   add_foreign_key "users", "families"
+  add_foreign_key "vehicles", "transfers", column: "purchase_transfer_id", on_delete: :nullify
   add_foreign_key "web_push_subscriptions", "sessions", on_delete: :cascade
   add_foreign_key "web_push_subscriptions", "users"
   add_foreign_key "webauthn_credentials", "users"

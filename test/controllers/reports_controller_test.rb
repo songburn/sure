@@ -362,6 +362,20 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
+  test "a vehicle bought in the period has a line of its own" do
+    get reports_path(period_type: :monthly)
+    assert_select "[data-testid=vehicle-trades]", count: 0
+
+    Transfer::Creator.new(
+      family: @family, source_account_id: accounts(:depository).id, destination_account_id: accounts(:vehicle).id, date: Date.current, amount: 30000
+    ).create
+    get reports_path(period_type: :monthly, refresh: 1)
+    follow_redirect! if response.redirect?
+
+    assert_select "[data-testid=vehicle-trades]", text: /#{I18n.t("reports.vehicles.bought")}.*30,000/m
+    assert_includes css_select("[data-testid=vehicle-trades]").first["href"], accounts(:vehicle).id
+  end
+
   test "a body warmed outside a request is what the page serves" do
     with_memory_cache do
       assert ReportsController.warm_body_cache(user: @user, query: { period_type: :ytd })

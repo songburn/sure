@@ -5,7 +5,7 @@ class ReportsController < ApplicationController
 
   # Bump when the body's markup changes, so a deploy never serves the old one.
   # The suffix is the fork's own count, so upstream's next number never meets our markup.
-  REPORT_BODY_CACHE_VERSION = "6-family-9"
+  REPORT_BODY_CACHE_VERSION = "6-family-10"
   # Every parameter the body is built from, as a background rebuild repeats
   # it and as part of the cache key: the period, the tag and entry filters,
   # the breakdown's sort and the trend chart's selection.
@@ -213,6 +213,9 @@ class ReportsController < ApplicationController
 
       # Money back for purchases, taken off the spending in every figure below
       @refunds = Reports::Refunds.new(@income_statement, tag_ids: filter_tags.map(&:id).presence)
+
+      # Vehicles bought and sold: no spending, but gone from savings
+      @vehicle_trades = Reports::VehicleTrades.new(Current.family, user: Current.user, tag_ids: filter_tags.map(&:id).presence)
 
       # Calculate summary metrics
       @summary_metrics = build_summary_metrics
@@ -461,7 +464,7 @@ class ReportsController < ApplicationController
     def cash_flow
       return if filter_tags.any?
 
-      @cash_flow ||= Reports::CashFlow.new(@income_statement, period: @period, refunds: @refunds)
+      @cash_flow ||= Reports::CashFlow.new(@income_statement, period: @period, refunds: @refunds, vehicle_trades: @vehicle_trades)
       @cash_flow if @cash_flow.any?
     end
 
@@ -578,7 +581,8 @@ class ReportsController < ApplicationController
       previous_income -= previously_refunded
       previous_expenses -= previously_refunded
       outside_statistics = @income_statement.outside_statistics(period: @period, tag_ids: filter_tags.map(&:id).presence)
-      net_savings = current_income - current_expenses - outside_statistics.net_expense_money
+      vehicle_trades = @vehicle_trades.total(@period)
+      net_savings = current_income - current_expenses - outside_statistics.net_expense_money - vehicle_trades.net_expense_money
 
       # Calculate percentage changes. All time has no period before it to compare with.
       unless @period_type == :all_time
@@ -605,6 +609,7 @@ class ReportsController < ApplicationController
         savings: savings,
         savings_change: savings_change,
         outside_statistics: outside_statistics,
+        vehicle_trades: vehicle_trades,
         budget_percent: budget_percent
       }
     end
@@ -663,6 +668,8 @@ class ReportsController < ApplicationController
         period: Period.custom(start_date: current_month, end_date: @end_date), tag_ids: filter_tags.map(&:id).presence
       )
 
+      vehicle_trades = @vehicle_trades.by_month(Period.custom(start_date: current_month, end_date: @end_date))
+
       monthly_totals = if filter_tags.empty?
         income_statement.monthly_income_expense_totals(
           period: Period.custom(start_date: current_month, end_date: @end_date)
@@ -684,6 +691,7 @@ class ReportsController < ApplicationController
         income -= refunded.fetch(current_month, 0)
         expenses -= refunded.fetch(current_month, 0)
         outside = outside_statistics[current_month]
+        vehicles = vehicle_trades[current_month]
 
         trends << {
           month: I18n.l(current_month, format: :short_month_year),
@@ -691,8 +699,9 @@ class ReportsController < ApplicationController
           is_current_month: (current_month.month == Date.current.month && current_month.year == Date.current.year),
           income: income,
           expenses: expenses,
-          net: income - expenses - (outside&.net_expense_money&.amount || 0),
-          outside_statistics: outside.present?
+          net: income - expenses - (outside&.net_expense_money&.amount || 0) - (vehicles&.net_expense_money&.amount || 0),
+          outside_statistics: outside.present?,
+          vehicle_trades: vehicles.present?
         }
 
         current_month = current_month.next_month

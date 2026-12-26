@@ -1,0 +1,36 @@
+---
+en:
+  activerecord:
+    errors:
+      models:
+        vehicle:
+          attributes:
+            base:
+              purchase_locked: The payment came from a bank or belongs to a split, so the purchase can only be changed in that transaction
+              purchase_without_rate: There is no exchange rate between the paying account and the vehicle for that day
+            initial_balance:
+              needed_for_purchase: is needed to record the purchase
+  vehicles:
+    form:
+      current_value: Value today
+      current_value_placeholder: Same as the price
+      depreciation_rate: Depreciation, % a year
+      depreciation_rate_hint: Taken off the current value a little every month. Blank keeps the value.
+      depreciation_rate_placeholder: "15"
+      paid_from: Paid from
+      paid_from_accounts: Account
+      paid_from_entries: Already recorded
+      paid_from_hint: The money leaves the account by a transfer. If the purchase is already recorded, pick that transaction, and its amount and date will be used.
+      paid_from_none: Not recorded
+      paid_from_recorded_hint: To undo the purchase, delete its transfer.
+    tabs:
+      overview:
+        depreciation: Depreciation
+        depreciation_value: "%{rate}% a year"
+        paid_from: Paid from
+  reports:
+    vehicles:
+      bought: Vehicle purchase
+      sold: Vehicle sale
+      bought_and_sold: Vehicle purchase and sale
+      in_savings: Net counts vehicle purchases and sales too.

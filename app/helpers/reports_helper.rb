@@ -50,6 +50,17 @@ module ReportsHelper
     transactions_path(q: { statistics: [ "outside" ], start_date: start_date, end_date: end_date, tags: tags.map(&:filter_value).presence }.compact)
   end
 
+  def vehicle_trades_title(total)
+    bought, sold = total.expense_money.positive?, total.income_money.positive?
+    t("reports.vehicles.#{bought && sold ? "bought_and_sold" : sold ? "sold" : "bought"}")
+  end
+
+  # The operations of the period in the vehicles' accounts.
+  def vehicle_trades_path(start_date, end_date, tags: [])
+    ids = accessible_accounts.select(&:vehicle?).map(&:id)
+    transactions_path(q: { account_ids: ids, types: [ "transfer" ], start_date: start_date, end_date: end_date, tags: tags.map(&:filter_value).presence }.compact)
+  end
+
   # The Reports filters that period controls carry over, so changing the dates
   # keeps the filter that is applied.
   def reports_filter_params

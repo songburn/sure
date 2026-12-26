@@ -1,6 +1,6 @@
 <%# locals: (account:) %>
 
-<div class="grid grid-cols-3 gap-2">
+<div class="grid grid-cols-2 gap-2">
   <%= summary_card title: t(".make_model") do %>
     <%= [account.vehicle.make, account.vehicle.model].compact.join(" ").presence || t(".unknown") %>
   <% end %>
@@ -14,21 +14,34 @@
   <% end %>
 
   <%= summary_card title: t(".purchase_price") do %>
-    <%= format_money account.vehicle.purchase_price %>
+    <%= account.vehicle.purchase_price.format(precision: 0) %>
   <% end %>
 
   <%= summary_card title: t(".current_price") do %>
-    <%= format_money account.balance_money %>
+    <%= account.balance_money.format(precision: 0) %>
   <% end %>
 
   <%= summary_card title: t(".trend") do %>
-    <div class="flex items-center gap-1" style="color: <%= account.vehicle.trend.color %>">
+    <div class="flex flex-wrap items-center gap-x-1" style="color: <%= account.vehicle.trend.color %>">
       <p class="text-xl font-medium">
-        <%= account.vehicle.trend.value %>
+        <%= account.vehicle.trend.value.format(precision: 0) %>
       </p>
 
       <p>(<%= account.vehicle.trend.percent %>%)</p>
     </div>
+  <% end %>
+
+  <% if account.vehicle.depreciation_rate %>
+    <%= summary_card title: t(".depreciation") do %>
+      <%= t(".depreciation_value", rate: vehicle_rate_value(account.vehicle.depreciation_rate, locale: I18n.locale)) %>
+    <% end %>
+  <% end %>
+
+  <%# Only for who may see that account. %>
+  <% if (payer = account.vehicle.purchase.paid_from) && accessible_accounts.include?(payer) %>
+    <%= summary_card title: t(".paid_from") do %>
+      <%= link_to payer.name, transfer_path(account.vehicle.purchase.transfer), class: "hover:underline focus-ring", data: { turbo_frame: "drawer", turbo_prefetch: false } %>
+    <% end %>
   <% end %>
 </div>
 

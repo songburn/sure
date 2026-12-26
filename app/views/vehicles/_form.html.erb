@@ -1,51 +1,87 @@
 <%# locals: (account:, url:) %>
+<%# A new vehicle starts with what it cost and who paid. What it is worth today is asked for only in
+    case it differs. %>
+<% new_vehicle = account.new_record? %>
 
-<%= render "accounts/form", account: account, url: url do |form| %>
-  <%= render "shared/ruler", classes: "my-4" %>
+<%= render "accounts/form", account: account, url: url, opening: !new_vehicle do |form| %>
+  <% if new_vehicle %>
+    <%= form.money_field :balance,
+                         label: t("vehicles.form.purchase_price"),
+                         value: account.vehicle.initial_balance || account.balance,
+                         default_currency: Current.family.currency,
+                         required: true %>
+  <% end %>
 
-  <div class="space-y-2">
-    <%= form.fields_for :accountable do |vehicle_form| %>
+  <%= form.fields_for :accountable do |vehicle_form| %>
+    <% vehicle = vehicle_form.object %>
+
+    <% if new_vehicle %>
+      <%= vehicle_form.date_field :purchase_date,
+                                  label: t("vehicles.form.purchase_date"),
+                                  value: vehicle.purchase_date || params.dig(:account, :accountable_attributes, :purchase_date) || Date.current,
+                                  max: Date.current,
+                                  required: true %>
+    <% elsif !account.linked? %>
       <div class="flex items-center gap-2">
-        <%= vehicle_form.text_field :make,
-                                  label: t("vehicles.form.make"),
-                                  placeholder: t("vehicles.form.make_placeholder") %>
-        <%= vehicle_form.text_field :model,
-                                  label: t("vehicles.form.model"),
-                                  placeholder: t("vehicles.form.model_placeholder") %>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <%= vehicle_form.number_field :year,
-                                    label: t("vehicles.form.year"),
-                                    placeholder: t("vehicles.form.year_placeholder"),
-                                    min: 1900,
-                                    max: Time.current.year + 1 %>
-        <%= vehicle_form.number_field :mileage_value,
-                                    label: t("vehicles.form.mileage"),
-                                    placeholder: t("vehicles.form.mileage_placeholder"),
-                                    min: 0 %>
-        <%= vehicle_form.select :mileage_unit,
-                              [[t("vehicles.form.mileage_unit_miles"), "mi"], [t("vehicles.form.mileage_unit_kilometers"), "km"]],
-                              { label: t("vehicles.form.mileage_unit") } %>
-      </div>
-
-      <% unless account.linked? %>
-        <div class="flex items-center gap-2">
-          <%= vehicle_form.money_field :initial_balance,
+        <%= vehicle_form.money_field :initial_balance,
                                      label: t("vehicles.form.purchase_price"),
                                      currency_value_override: account.currency,
                                      currency_source: "select[name='account[currency]']",
-                                     value: vehicle_form.object.initial_balance || (vehicle_form.object.purchase_price.amount if account.persisted?),
+                                     value: vehicle.initial_balance || vehicle.purchase_price.amount,
                                      hide_currency: true %>
-          <% if account.persisted? %>
-            <%= vehicle_form.hidden_field :initial_balance_shown,
-                                        value: vehicle_form.object.initial_balance_shown || vehicle_form.object.purchase_price.amount %>
-            <%= vehicle_form.date_field :purchase_date,
-                                      label: t("vehicles.form.purchase_date"),
-                                      value: vehicle_form.object.purchase_date || account.opening_anchor_date %>
-          <% end %>
-        </div>
-      <% end %>
+        <%= vehicle_form.hidden_field :initial_balance_shown,
+                                      value: vehicle.initial_balance_shown || vehicle.purchase_price.amount %>
+        <%= vehicle_form.date_field :purchase_date,
+                                    label: t("vehicles.form.purchase_date"),
+                                    value: vehicle.purchase_date || vehicle.purchased_on %>
+      </div>
     <% end %>
-  </div>
+
+    <% unless account.linked? %>
+      <%= render "vehicles/purchase_source", form: vehicle_form %>
+
+      <% if new_vehicle %>
+        <%= vehicle_form.money_field :current_value,
+                                     label: t("vehicles.form.current_value"),
+                                     placeholder: t("vehicles.form.current_value_placeholder"),
+                                     currency_value_override: account.currency,
+                                     currency_source: "select[name='account[currency]']",
+                                     hide_currency: true %>
+      <% end %>
+
+      <%= vehicle_form.number_field :depreciation_rate,
+                                    label: t("vehicles.form.depreciation_rate"),
+                                    value: vehicle_rate_value(vehicle.depreciation_rate),
+                                    placeholder: t("vehicles.form.depreciation_rate_placeholder"),
+                                    help_text: t("vehicles.form.depreciation_rate_hint"),
+                                    inputmode: "decimal",
+                                    min: 0.01, max: 99.99, step: 0.01 %>
+    <% end %>
+
+    <%= render "shared/ruler", classes: "my-4" %>
+
+    <div class="flex items-center gap-2">
+      <%= vehicle_form.text_field :make,
+                                label: t("vehicles.form.make"),
+                                placeholder: t("vehicles.form.make_placeholder") %>
+      <%= vehicle_form.text_field :model,
+                                label: t("vehicles.form.model"),
+                                placeholder: t("vehicles.form.model_placeholder") %>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <%= vehicle_form.number_field :year,
+                                  label: t("vehicles.form.year"),
+                                  placeholder: t("vehicles.form.year_placeholder"),
+                                  min: 1900,
+                                  max: Time.current.year + 1 %>
+      <%= vehicle_form.number_field :mileage_value,
+                                  label: t("vehicles.form.mileage"),
+                                  placeholder: t("vehicles.form.mileage_placeholder"),
+                                  min: 0 %>
+      <%= vehicle_form.select :mileage_unit,
+                            [[t("vehicles.form.mileage_unit_miles"), "mi"], [t("vehicles.form.mileage_unit_kilometers"), "km"]],
+                            { label: t("vehicles.form.mileage_unit") } %>
+    </div>
+  <% end %>
 <% end %>
