@@ -65,6 +65,9 @@ gem "ruby-vips", "~> 2.2"
 
 # Other
 gem "ostruct"
+# Ruby brings an older psych of its own, which bundler-audit does not see: without this line it is
+# the one in use, with GHSA-g66p-mmhj-j648 and GHSA-cc8r-2g8f-7gh9 open.
+gem "psych", ">= 5.5.4"
 gem "bcrypt", "~> 3.1"
 gem "jwt"
 gem "apnotic", "~> 1.8"
@@ -97,7 +100,7 @@ gem "webauthn", "~> 3.4"
 gem "websocket-driver", "~> 0.9"
 gem "activerecord-import"
 gem "rubyzip", "~> 3.4"
-gem "pdf-reader", "~> 2.12"
+gem "pdf-reader", "~> 2.17"
 
 # OpenID Connect, OAuth & SAML authentication
 gem "omniauth", "~> 2.2"
