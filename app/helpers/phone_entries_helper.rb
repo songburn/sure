@@ -15,8 +15,12 @@ module PhoneEntriesHelper
   SECTION_CLASSES = "[&:not([open])]:max-h-14 in-data-keyboard:[&:not([open])]:max-h-0 in-data-keyboard:[&:not([open])]:my-0 " \
                     "in-data-keyboard:[&:not([open])]:opacity-0 in-data-keyboard:[&:not([open])]:invisible " \
                     "in-data-keyboard:[&:not([open])]:overflow-hidden motion-safe:transition-[max-height,margin,opacity,visibility] #{MOTION}".freeze
+  # The row of the type and the button that closes the window.
+  TYPES_CLASSES = "flex items-center gap-2 [&_.segmented-control_svg]:hidden".freeze
+  # Fields one under the other, closer together while the keyboard is open.
+  COLUMN_CLASSES = "flex flex-col gap-3 in-data-keyboard:gap-2 motion-safe:transition-[gap] #{MOTION}".freeze
   # The column of the fields; the tiles of categories take the height that is left in it.
-  FIELDS_CLASSES = "group/entry grow flex flex-col gap-3 in-data-keyboard:gap-2 motion-safe:transition-[gap] #{MOTION}".freeze
+  FIELDS_CLASSES = "group/entry grow #{COLUMN_CLASSES}".freeze
   # In the window of a recorded operation, that column with the rows only some operations have.
   BODY_CLASSES = "in-data-keyboard:grow flex flex-col gap-3 in-data-keyboard:gap-2 pb-3 in-data-keyboard:pb-0 " \
                  "motion-safe:transition-[gap,padding] #{MOTION}".freeze

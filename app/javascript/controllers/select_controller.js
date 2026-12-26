@@ -316,10 +316,11 @@ export default class extends Controller {
   }
 
   // Options the user can currently see — list-filter hides non-matches
-  // by setting `style.display = "none"`. Inline check keeps it cheap.
+  // by setting `style.display = "none"`, a form may leave one out with
+  // `hidden`. Inline check keeps it cheap.
   visibleOptions() {
     const options = this.hasOptionTarget ? this.optionTargets : []
-    return options.filter(opt => opt.style.display !== "none")
+    return options.filter(opt => opt.style.display !== "none" && !opt.hidden)
   }
 
   // After list-filter#filter runs, a keyboard-focused option may be hidden.

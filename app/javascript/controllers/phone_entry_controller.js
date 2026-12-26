@@ -7,8 +7,13 @@ const ROOMY_HEIGHT = 450;
 const NAMES_DELAY = 200;
 const TILES_IN_ROW = 4;
 
+// The amount and the day of a new operation whose window has just given way to that of another type:
+// «Transfer» is a page of its own.
+let handedOver = null;
+
 // The window of an operation on a phone, a new one or a recorded one; sits on its <dialog>. The
 // category select on the screen of all categories holds the choice, the tiles press its options.
+// A transfer has no categories.
 //
 // A recorded operation has the same fields, but nothing to submit: there each field saves itself,
 // the type and the category from here.
@@ -36,6 +41,7 @@ export default class extends Controller {
   connect() {
     // The page may have been open since yesterday, so "today" is asked of the phone.
     if (this.freshValue) this.dateTarget.value = this.#daysAgo(0);
+    if (this.freshValue && handedOver) this.#takeOver(handedOver);
     this.showDay();
     this.showCategory();
 
@@ -55,6 +61,7 @@ export default class extends Controller {
     this.element.removeEventListener("phone-entry:filled", this.#filled);
     this.#paintPage(false);
     clearTimeout(this.namesTimer);
+    this.#handOver();
   }
 
   // Back from another screen with no amount yet: it is what comes next.
@@ -84,6 +91,8 @@ export default class extends Controller {
 
   // Marks the chosen tile. A category without one gets the spare tile beside "All".
   showCategory() {
+    if (!this.hasAllCategoriesTarget) return;
+
     const id = this.#categoryId;
     for (const tile of this.tileTargets) {
       tile.setAttribute(
@@ -216,6 +225,13 @@ export default class extends Controller {
     document.activeElement?.blur();
   }
 
+  // Under an open keyboard the list of a select would not fit. The button of the select may have the
+  // focus itself, and losing it closes the list.
+  leaveForList({ target }) {
+    const button = target.closest('[aria-haspopup="listbox"]');
+    if (button && button !== document.activeElement) this.leave();
+  }
+
   // The same in the search, where the select would create a category called by the letters typed.
   finishSearch(event) {
     if (!event.target.matches('[data-category-select-target="search"]')) return;
@@ -245,6 +261,28 @@ export default class extends Controller {
       this.awaitedCategory = null;
     });
   };
+
+  // Taken off the page while still open, it was not closed but replaced. The window that comes in its
+  // place connects in the same batch of changes, see dialog_controller.
+  #handOver() {
+    if (this.recordedValue || !this.element.open || this.element.isConnected)
+      return;
+
+    // Read as it would be sent: a sum is worked out, and its decimal sign is a dot.
+    const { form, name } = this.amountTarget;
+    handedOver = {
+      amount: new FormData(form).get(name),
+      date: this.dateTarget.value,
+    };
+    queueMicrotask(() => {
+      handedOver = null;
+    });
+  }
+
+  #takeOver({ amount, date }) {
+    this.amountTarget.value = amount;
+    this.dateTarget.value = date;
+  }
 
   #chooseCategory(id) {
     this.#option(id)?.click();

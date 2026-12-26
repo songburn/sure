@@ -1,4 +1,4 @@
-<%# locals: (date: nil, data: nil) %>
+<%# locals: (date: nil, data: nil, name: "entry[date]") %>
 <%# The day of the operation: the last two are a tap away. The data goes to the field that holds the
     date; the window still loading has none. %>
 <section class="flex gap-2">
@@ -23,7 +23,7 @@
           data: { phone_entry_target: "otherDay", label: t("phone_entries.other_day") }
         ) %>
     <% if date %>
-      <%= date_field_tag "entry[date]", date,
+      <%= date_field_tag name, date,
             id: "phone_entry_date",
             class: "absolute inset-0 w-full h-full opacity-0",
             required: true,

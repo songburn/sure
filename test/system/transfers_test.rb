@@ -27,6 +27,19 @@ class TransfersTest < ApplicationSystemTestCase
     end
   end
 
+  test "the accounts change places, and one chosen is not offered on the other side" do
+    click_on "New transaction"
+    click_on "Transfer"
+    select_ds("From", accounts(:depository))
+    select_ds("To", accounts(:credit_card))
+    click_on "Swap accounts"
+
+    assert_equal accounts(:credit_card).id, find("[name='transfer[from_account_id]']", visible: :all).value
+    find("#to_account_id_trigger").click
+    assert_selector "[role='option'][data-value='#{accounts(:depository).id}']"
+    assert_no_selector "[role='option'][data-value='#{accounts(:credit_card).id}']"
+  end
+
   test "shows exchange rate field for different currencies" do
     # Create an account with a different currency
     eur_account = @user.family.accounts.create!(

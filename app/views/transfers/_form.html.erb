@@ -1,5 +1,5 @@
 <% account_currencies = Current.family.accounts.map { |a| [a.id, a.currency] }.to_h.to_json %>
-<%= styled_form_with model: transfer, class: "space-y-4", data: { turbo_frame: "_top", controller: "transfer-form bitcoin-purchase", action: "change->bitcoin-purchase#toggle", bitcoin_purchase_accounts_value: @accounts.select { |account| BitcoinPurchase.bookable_in?(account) }.map(&:id), transfer_form_exchange_rate_url_value: exchange_rate_path, transfer_form_account_currencies_value: account_currencies } do |f| %>
+<%= styled_form_with model: transfer, class: "space-y-4", data: { turbo_frame: "_top", controller: "transfer-form bitcoin-purchase", action: "change->bitcoin-purchase#toggle submit->transfer-form#requireAccounts", bitcoin_purchase_accounts_value: @accounts.select { |account| BitcoinPurchase.bookable_in?(account) }.map(&:id), transfer_form_exchange_rate_url_value: exchange_rate_path, transfer_form_account_currencies_value: account_currencies } do |f| %>
   <% if transfer.errors.present? %>
     <div class="text-destructive flex items-center gap-2">
       <%= icon "circle-alert", size: "sm" %>
@@ -34,8 +34,7 @@
   <% end %>
 
   <section class="space-y-2">
-    <%= f.collection_select :from_account_id, @accounts, :id, :name, { prompt: t(".select_account"), label: t(".from"), selected: @from_account_id, variant: :logo, searchable: true }, { required: true, data: { transfer_form_target: "fromAccount", action: "change->transfer-form#checkCurrencyDifference" } } %>
-    <%= f.collection_select :to_account_id, @accounts, :id, :name, { prompt: t(".select_account"), label: t(".to"), variant: :logo, searchable: true }, { required: true, data: { transfer_form_target: "toAccount", action: "change->transfer-form#checkCurrencyDifference" } } %>
+    <%= render "transfers/accounts", form: f, from_id: @from_account_id %>
 
     <%= f.date_field :date, value: transfer.inflow_transaction&.entry&.date || Date.current, label: t(".date"), required: true, data: { transfer_form_target: "date", action: "change->transfer-form#checkCurrencyDifference" } %>
 

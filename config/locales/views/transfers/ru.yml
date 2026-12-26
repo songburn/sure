@@ -20,6 +20,7 @@ ru:
       select_account: Выберите счёт
       source_amount: Сумма со счёта отправления
       submit: Создать перевод
+      swap: Поменять местами
       to: Куда
       transfer: Перевод
       bank_charges: Банковские комиссии

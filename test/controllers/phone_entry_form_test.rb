@@ -80,6 +80,45 @@ class PhoneEntryFormTest < ActionDispatch::IntegrationTest
     assert_select "button", count: 0
   end
 
+  test "a transfer has the phone's window too, a computer keeps the usual one" do
+    get new_transfer_url, headers: phone
+    assert_select "#phone_transfer_form input[name='transfer[amount]']:not([value])"
+
+    get new_transfer_url
+    assert_select "#phone_transfer_form", count: 0
+    assert_select "#transfer_amount"
+  end
+
+  test "money leaves the default account unless another one is asked for" do
+    @user.update!(default_account: @account)
+    get new_transfer_url, headers: phone
+    assert_select "input[name='transfer[from_account_id]'][value='#{@account.id}']"
+
+    get new_transfer_url(from_account_id: accounts(:credit_card).id), headers: phone
+    assert_select "input[name='transfer[from_account_id]'][value='#{accounts(:credit_card).id}']"
+  end
+
+  test "money put into an investment account is neither spending nor income" do
+    get new_transfer_url(from_account_id: accounts(:investment).id), headers: phone
+
+    assert_select "#phone_transfer_form .segmented-control", count: 0
+    assert_select "#phone_transfer_form h2:not(.sr-only)", text: "New transfer"
+    assert_select "#phone_transfer_form [data-action='DS--dialog#close']"
+  end
+
+  test "a refused transfer comes back in the phone's window as it was filled in" do
+    sent = { from_account_id: @account.id, to_account_id: @account.id, amount: "12.5", date: Date.yesterday, source_fee_amount: "2" }
+    assert_no_difference "Transfer.count" do
+      post transfers_url, params: { transfer: sent }, headers: phone
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "#phone_transfer_form .text-destructive"
+    { from_account_id: @account.id, to_account_id: @account.id, amount: "12.50", date: Date.yesterday, source_fee_amount: "2" }.each do |field, value|
+      assert_select "[name='transfer[#{field}]'][value='#{value}']"
+    end
+  end
+
   private
     def phone = { "User-Agent" => IPHONE }
 

@@ -1,0 +1,72 @@
+<%# locals: (transfer:) %>
+<%# A new transfer on a phone: the window of phone_entries/_dialog, with the two accounts in the place
+    of the name and the categories. The amount is in the currency of the account it leaves.
+    What was sent stays filled in when the server has a remark. %>
+<% sent = params[:transfer] || {} %>
+<% from = @accounts.find { |account| account.id == @from_account_id } || (@accounts.find { |account| account == Current.user.default_account_for_transactions } if sent.blank?) %>
+<% currency = from&.currency || Current.family.currency %>
+<%# Not the zero a transfer starts with. %>
+<% transfer.amount = sent[:amount].presence&.to_d %>
+
+<%= render DS::Dialog.new(
+      frame: :modal,
+      **phone_window_options(controller: "phone-entry", phone_entry_fresh_value: sent.blank?, turbo_temporary: true)
+    ) do |dialog| %>
+  <% dialog.with_body do %>
+    <%= styled_form_with model: transfer, id: "phone_transfer_form", class: PhoneEntriesHelper::FIELDS_CLASSES, data: {
+          turbo_frame: "_top",
+          controller: "transfer-form bitcoin-purchase",
+          action: "change->bitcoin-purchase#toggle submit->transfer-form#requireAccounts",
+          bitcoin_purchase_accounts_value: @accounts.select { |account| BitcoinPurchase.bookable_in?(account) }.map(&:id),
+          transfer_form_exchange_rate_url_value: exchange_rate_path,
+          transfer_form_account_currencies_value: @accounts.to_h { |account| [ account.id, account.currency ] }.to_json
+        } do |f| %>
+      <%= hidden_field_tag "transfer[idempotency_key]", new_transfer_idempotency_key, id: nil %>
+      <%= hidden_field_tag nil, currency, id: nil, data: { transfer_form_target: "currency" } %>
+
+      <%# As on a computer: money put into an investment account is neither spending nor income. %>
+      <% typed = !(from&.investment? || from&.crypto?) %>
+      <section class="<%= PhoneEntriesHelper::TYPES_CLASSES %>">
+        <h2 id="<%= dialog.title_id %>" class="<%= typed ? "sr-only" : "grow font-medium text-primary" %>"><%= t("transfers.new.title") %></h2>
+        <% if typed %>
+          <div class="grow min-w-0">
+            <%= render "shared/transaction_type_tabs", active_tab: "transfer", account_id: @from_account_id %>
+          </div>
+        <% end %>
+        <%= dialog.close_button %>
+      </section>
+
+      <%= render "shared/form_errors", model: transfer if transfer.errors.any? %>
+
+      <%= render "phone_entries/amount", form: f,
+            required: true,
+            autofocus: true,
+            min: 0,
+            hide_currency: true,
+            currency_value_override: currency,
+            currency_source: "[data-transfer-form-target=currency]",
+            amount_data: { transfer_form_target: "amount", phone_entry_target: "amount", action: "input->transfer-form#onSourceAmountChange" } %>
+
+      <%# Without the search: its keyboard would leave no room for the list. %>
+      <div data-action="click->phone-entry#leaveForList">
+        <%= render "transfers/accounts", form: f, from_id: from&.id, to_id: sent[:to_account_id], searchable: false, column_class: PhoneEntriesHelper::COLUMN_CLASSES %>
+      </div>
+
+      <%= render "bitcoin_purchases/transfer_field", form: f %>
+
+      <%= render "phone_entries/days", name: "transfer[date]", date: sent[:date].presence || Date.current,
+            data: { transfer_form_target: "date", action: "change->transfer-form#checkCurrencyDifference change->phone-entry#showDay" } %>
+
+      <%= render "phone_entries/exchange_rate", form: f, controller: "transfer-form" %>
+
+      <%= render layout: "phone_entries/more" do %>
+        <% { source: :outgoing_fee, destination: :incoming_fee }.each do |side, label| %>
+          <%= f.number_field :"#{side}_fee_amount", value: sent[:"#{side}_fee_amount"], label: t("transfers.form.#{label}"),
+                min: 0, step: "any", placeholder: "0.00", inputmode: "decimal" %>
+        <% end %>
+        <%= render DS::TagSelect.new(form: f, tags: @tags, selected_ids: Array(transfer.tag_ids)) %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% dialog.with_action(text: t("phone_entries.submit"), type: "submit", form: "phone_transfer_form", size: :lg, full_width: true, data: { turbo_submits_with: t("phone_entries.submit") }) %>
+<% end %>

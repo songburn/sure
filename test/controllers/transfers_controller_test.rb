@@ -184,6 +184,17 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "a transfer to the same account comes back with a remark" do
+    account_id = accounts(:depository).id
+
+    assert_no_difference [ "Transfer.count", "Entry.count" ] do
+      post transfers_url, params: { transfer: { from_account_id: account_id, to_account_id: account_id, date: Date.current, amount: 100 } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "form .text-destructive", text: "Must be from different accounts"
+  end
+
   test "reusing a key for a genuinely different request does not silently return the old transfer" do
     idempotency_key = SecureRandom.uuid
     from_account = accounts(:depository)

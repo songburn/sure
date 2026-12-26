@@ -1,0 +1,9 @@
+<%# locals: (open: false) %>
+<%# The rarely used fields of a new operation. Folded, they leave no gap either while the keyboard is open. %>
+<div class="in-data-keyboard:not-has-[>details[open]]:-mt-2 motion-safe:transition-[margin] <%= PhoneEntriesHelper::MOTION %>">
+  <%= render DS::Disclosure.new(title: t("phone_entries.more"), open: open, class: PhoneEntriesHelper::SECTION_CLASSES) do %>
+    <div class="space-y-2">
+      <%= yield %>
+    </div>
+  <% end %>
+</div>

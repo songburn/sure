@@ -1,0 +1,21 @@
+<%# locals: (form:, from_id: nil, to_id: nil, searchable: true, column_class: "space-y-2") %>
+<%# Where the money goes from and to, with a button that swaps the two. An account chosen on one side
+    is not offered on the other, see transfer_form_controller. %>
+<div class="flex items-center gap-2">
+  <div class="grow min-w-0 <%= column_class %>">
+    <% { from: from_id, to: to_id }.each do |side, account_id| %>
+      <%= form.collection_select :"#{side}_account_id", @accounts, :id, :name,
+            { prompt: t("transfers.form.select_account"), label: t("transfers.form.#{side}"), selected: account_id, variant: :logo, searchable: searchable },
+            { required: true, data: { transfer_form_target: "#{side}Account", action: "change->transfer-form#checkCurrencyDifference" } } %>
+    <% end %>
+  </div>
+  <%= render DS::Button.new(
+        variant: :icon,
+        icon: "arrow-up-down",
+        type: "button",
+        class: "shrink-0",
+        title: t("transfers.form.swap"),
+        aria_label: t("transfers.form.swap"),
+        data: { action: "transfer-form#swapAccounts" }
+      ) %>
+</div>

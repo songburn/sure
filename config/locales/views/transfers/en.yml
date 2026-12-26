@@ -23,6 +23,7 @@ en:
       select_account: Select account
       source_amount: Source amount
       submit: Create transfer
+      swap: Swap accounts
       to: To
       transfer: Transfer
     new:

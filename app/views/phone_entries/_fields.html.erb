@@ -12,7 +12,7 @@
 <% auto = ("auto" if recorded) %>
 
 <%= phone_entry_part(entry, form) do |f| %>
-  <%= tag.section class: "flex items-center gap-2 [&_.segmented-control_svg]:hidden",
+  <%= tag.section class: PhoneEntriesHelper::TYPES_CLASSES,
         data: {
           controller: "transaction-type-tabs",
           action: class_names("transaction-type-tabs:changed->phone-entry#showNature", "category-select:selected@window->transaction-type-tabs#followCategory" => !recorded)
@@ -94,6 +94,8 @@
 
 <% unless locked %>
   <%= phone_entry_part(entry, form) do |f| %>
-    <%= render "phone_entries/exchange_rate", form: f %>
+    <%= f.fields_for :entryable do |ef| %>
+      <%= render "phone_entries/exchange_rate", form: ef, save: "change->transaction-form#saveRate" %>
+    <% end %>
   <% end %>
 <% end %>

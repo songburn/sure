@@ -563,7 +563,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/transfers/show.html.erb` | the delete row replaced by our «Unlink» and «Delete transfer» rows (complaints) |
 | `app/controllers/concerns/entryable_resource.rb`, `app/controllers/transactions/bulk_deletions_controller.rb` | deleting one half of a transfer deletes the other (complaints) |
 | `app/controllers/cryptos_controller.rb`, `app/views/cryptos/_form.html.erb`, `app/views/accounts/_form.html.erb` | a crypto account opens with BTC and its price instead of a balance (feature 6) |
-| `app/controllers/transfers_controller.rb`, `app/views/transfers/_form.html.erb` | the BTC bought with a transfer (feature 6) |
+| `app/controllers/transfers_controller.rb`, `app/views/transfers/_form.html.erb` | the BTC bought with a transfer (feature 6); the phone's window, the remark on a refused transfer, the accounts from `transfers/_accounts` (complaints) |
+| `app/javascript/controllers/transfer_form_controller.js`, `app/javascript/controllers/select_controller.js` | the accounts of a transfer: swapped, and the one chosen left out of the other list (complaints) |
 | `app/models/investment_statement.rb` | the cost of a holding in a method of its own, which `InCurrency` overrides (feature 6) |
 | `app/controllers/{portfolios,accounts}_controller.rb`, `app/views/portfolios/{show,_holdings,_holding_positions,_accounts}.html.erb`, `app/views/accounts/_balance_card.html.erb` | the overview, the currency menu, amounts in the picked currency (feature 6) |
 | `app/components/UI/account/chart.{rb,html.erb}`, `app/models/account/chartable.rb`, `app/models/balance/linked_investment_series_normalizer.rb` | an investment account's chart in the picked currency (feature 6) |
@@ -709,7 +710,7 @@ Collected 2026-12-22; the owner wants the other features first.
       beside «Удалить».
     - The type never follows the category, and a second tap on the chosen category does not take
       it away; «Без категории» is in «Все».
-    - Transfers, and everything on a computer, keep the usual window.
+    - Recorded transfers, and everything on a computer, keep the usual window.
     - Since the evening of 2026-12-25 (owner: changing an operation must not differ from entering one)
       both windows are drawn by one partial, `phone_entries/_fields`, so a fix reaches both. With it the
       window of a recorded operation got the screen of currencies, past names and the exchange rate,
@@ -731,6 +732,14 @@ Collected 2026-12-22; the owner wants the other features first.
     showed under the button. Safari tells of the keyboard once, so the way there is a transition of the
     panel's height, the tiles, the gaps and «Ещё», all of 300 ms (`PhoneEntriesHelper::MOTION`); the
     space around the keyboard is painted. The same for spending, income and both windows.
+  - 2026-12-26, asked for by the owner: «Перевод» looked nothing like «Расход» and «Доход» beside it. On
+    a phone a new transfer now has their window (`phone_entries/_transfer`): the large amount, in the
+    currency of the account it leaves, «Откуда» and «Куда» in the place of the name and the tiles, the
+    days, fees and tags under «Ещё». The amount and the day stay when the type is changed.
+    - An account chosen on one side is not offered on the other, and a button swaps the two
+      (`transfers/_accounts`, on a computer too). Without an account its list opens; it was a 404.
+    - A transfer the model refuses comes back with a remark; it was an error page.
+    - The window of a recorded transfer is as before: the server changes neither its accounts nor its day.
 
 ## Open questions
 

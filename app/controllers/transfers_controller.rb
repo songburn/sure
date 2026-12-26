@@ -7,6 +7,8 @@ class TransfersController < ApplicationController
 
   before_action :set_transfer, only: %i[show destroy update update_tags mark_as_recurring]
   before_action :set_accounts, only: %i[new create]
+  # On a phone a new transfer has the window of a new operation, phone_entries/_transfer.
+  before_action(only: %i[new create]) { request.variant = :phone if phone? }
 
   helper_method :new_transfer_idempotency_key
 
@@ -82,6 +84,14 @@ class TransfersController < ApplicationController
     @transfer.errors.add(:date, t(".date_invalid"))
     @from_account_id = transfer_params[:from_account_id]
     set_accounts
+    @tags = Current.family.tags.alphabetically
+    render :new, status: :unprocessable_entity
+  rescue ActiveRecord::RecordInvalid => error
+    # The same account on both sides, or no amount.
+    @transfer ||= Transfer.new
+    @transfer.tag_ids = transfer_params[:tag_ids]
+    error.record.errors.full_messages.each { |message| @transfer.errors.add(:base, message) }
+    @from_account_id = transfer_params[:from_account_id]
     @tags = Current.family.tags.alphabetically
     render :new, status: :unprocessable_entity
   rescue Transfer::Creator::StaleIdempotencyKeyError
