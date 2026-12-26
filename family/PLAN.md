@@ -211,6 +211,7 @@ Each entry: what to reuse, what to build, open points.
   - Nothing is learned from transfers and their fees, parts of a split, bills and operations
     without a name. Before this a rule by name could reach a transfer and its fee.
   - Off switch: Настройки → «Запоминать категории магазинов» (upstream's `rule_prompts_disabled`).
+    On by default; a migration switched it on once for those who had silenced the old prompt.
 
 ### 4. Apple Shortcuts endpoint
 
