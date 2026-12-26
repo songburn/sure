@@ -362,8 +362,8 @@ class InstantSavesTest < ApplicationSystemTestCase
 
     within("dialog[open][data-opening]") do
       assert_selector ".segmented-control__segment--active", text: "Expense"
-      assert_selector "[data-opening-amount]", exact_text: "5.00"
-      assert_text @entry.name
+      assert_equal "5.00", find("[data-opening-amount]").value
+      assert_equal @entry.name, find("input[data-opening-name]").value
       assert_no_field "entry[name]"
     end
     page.execute_script("window.shell = document.querySelector('dialog[open]')")

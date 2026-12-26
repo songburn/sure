@@ -33,28 +33,24 @@ document.addEventListener(
     const amount = row?.querySelector("[data-row-amount]");
     if (!amount) return;
 
-    const part = (name) => dialog.querySelector(`[data-opening-${name}]`);
-    const { openingAmount, openingCurrency, openingDate, openingSymbol } =
-      link.dataset;
-    const symbol = part("symbol");
-    if (symbol) symbol.textContent = openingSymbol;
-    const date = part("date");
-    if (date) date.textContent = openingDate;
-    part("name").textContent = link.textContent.trim();
-    part("currency").textContent = openingCurrency;
+    const { openingCurrency, openingDate, openingNature } = link.dataset;
+    write(dialog, "name", link.textContent.trim());
+    write(dialog, "currency", openingCurrency);
+    write(dialog, "date", openingDate);
+    if (dialog.querySelector("input")) fillFields(dialog, link.dataset);
+    else write(dialog, "amount", amount.textContent.trim());
     for (const type of dialog.querySelectorAll("[data-nature]")) {
       type.classList.toggle(
         "segmented-control__segment--active",
-        type.dataset.nature === link.dataset.openingNature,
+        type.dataset.nature === openingNature,
       );
     }
     // With its classes: they hide it in the privacy mode.
-    part("amount").classList.add(
-      ...[...amount.classList].filter((name) => name.startsWith("privacy")),
-    );
-    part("amount").textContent = symbol
-      ? openingAmount
-      : amount.textContent.trim();
+    dialog
+      .querySelector("[data-opening-amount]")
+      .classList.add(
+        ...[...amount.classList].filter((name) => name.startsWith("privacy")),
+      );
 
     dialog.addEventListener("close", () => {
       if (dialog.hasAttribute("data-opening")) givenUp = true;
@@ -63,6 +59,43 @@ document.addEventListener(
   },
   { capture: true },
 );
+
+function write(dialog, name, text) {
+  for (const part of dialog.querySelectorAll(`[data-opening-${name}]`)) {
+    part[part.matches("input, textarea") ? "value" : "textContent"] = text;
+  }
+}
+
+// The phone's window has the fields themselves, only to be looked at until the server's come.
+function fillFields(dialog, row) {
+  for (const part of dialog.querySelectorAll("[data-controller]")) {
+    part.removeAttribute("data-controller");
+  }
+  for (const part of dialog.querySelectorAll(".form-field, details")) {
+    part.inert = true;
+  }
+
+  write(dialog, "amount", row.openingAmount);
+  dialog.querySelector('[data-money-field-target="symbol"]').textContent =
+    row.openingSymbol;
+  dialog.querySelector('[data-currency-screen-target="button"]').textContent =
+    row.openingCurrency;
+  for (const tiles of dialog.querySelectorAll("[data-opening-nature]")) {
+    tiles.classList.toggle(
+      "hidden",
+      tiles.dataset.openingNature !== row.openingNature,
+    );
+  }
+  for (const name of row.openingRows?.split(" ") ?? []) {
+    dialog
+      .querySelector(`[data-opening-row="${name}"]`)
+      .classList.remove("hidden");
+  }
+  if (row.openingNotes) {
+    write(dialog, "notes", row.openingNotes);
+    dialog.querySelector("textarea").rows = row.openingNoteRows;
+  }
+}
 
 document.addEventListener("turbo:before-frame-render", (event) => {
   const { target, detail } = event;

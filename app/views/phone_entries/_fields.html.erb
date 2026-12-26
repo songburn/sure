@@ -30,21 +30,17 @@
 
   <%= render "shared/form_errors", model: entry if entry.errors.any? %>
 
-  <%= f.money_field :amount,
-        label: t("transactions.form.amount"),
-        label_class: "sr-only",
+  <%= render "phone_entries/amount", form: f,
         required: !recorded,
         autofocus: !recorded,
-        placeholder: "0",
         min: (0 if recorded),
         value: entry.amount&.abs,
-        input_class: class_names("text-4xl font-semibold", ("privacy-sensitive privacy-sensitive-interactive #{privacy_open_for(entry)}" if recorded)),
+        input_class: ("privacy-sensitive privacy-sensitive-interactive #{privacy_open_for(entry)}" if recorded),
         auto_submit: recorded,
         disabled: locked,
         disable_currency: locked,
         amount_data: { transaction_form_target: "amount", phone_entry_target: "amount", action: "input->transaction-form#onAmountChange change->transaction-form#saveRate" },
-        currency_data: { transaction_form_target: "currency", currency_screen_target: "select", action: "change->transaction-form#onCurrencyChange change->currency-screen#showChosen" },
-        currency_button: { aria: { haspopup: "dialog" }, data: { currency_screen_target: "button", action: "currency-screen#open" } } %>
+        currency_data: { transaction_form_target: "currency", currency_screen_target: "select", action: "change->transaction-form#onCurrencyChange change->currency-screen#showChosen" } %>
 <% end %>
 
 <div>

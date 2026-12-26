@@ -112,8 +112,35 @@ module TransactionsHelper
     {
       opening_amount: "%.#{currency.default_precision}f" % entry.amount.abs,
       opening_symbol: currency.symbol,
-      opening_nature: entry.amount.negative? ? "inflow" : "outflow"
-    }
+      opening_nature: entry.amount.negative? ? "inflow" : "outflow",
+      opening_rows: phone_opening_rows(entry).join(" ").presence,
+      **(entry.notes.present? ? { opening_notes: entry.notes.truncate(200), opening_note_rows: note_rows(entry) } : {})
+    }.compact
+  end
+
+  # The rows of that window only some operations have.
+  def phone_opening_rows(entry)
+    transaction = entry.entryable
+    {
+      marks: entry.linked? || transaction.pending? || reconcile_badge?(entry),
+      tags: transaction.tags.any?,
+      notes: entry.notes.present?
+    }.filter_map { |row, shown| row if shown }
+  end
+
+  # The height of the field for notes, in lines.
+  def note_rows(entry)
+    (entry.notes.to_s.length / 40 + 1).clamp(2, 5)
+  end
+
+  # Manual reconciliation status is only meaningful for manual (unsynced) accounts.
+  # Synced accounts already have duplicate-matching + statement-level reconciliation
+  # (see Entry#reconciled_status for the full rationale).
+  #
+  # Gated on write access as well: #reconcile requires it, so a read_write or
+  # read_only share must not be offered a control the server would reject.
+  def reconcile_badge?(entry)
+    Current.family&.manual_reconciliation? && entry.account.manual? && can_reconcile_account?(entry.account)
   end
 
   # Files whose content shapes a cached transaction row; see

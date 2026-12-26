@@ -185,13 +185,25 @@ class RecordedEntryOnPhoneTest < ApplicationSystemTestCase
     assert_eventually { category == @bus }
   end
 
-  test "the window opened by the tap has the fields where they are going to be" do
-    hold_requests
-    click_on @entry.name
-    before = places("[data-opening-amount]", "[data-opening-name]")
-    release_requests
-    assert_selector "#{WINDOW} [data-phone-entry-target='tile']"
-    assert_equal before, places("#entry_amount", "#phone_entry_name")
+  test "the window opened by the tap has everything where it is going to be" do
+    @entry.update!(notes: "Paid by phone, and a long story of how it came to that, told in several lines")
+    @entry.transaction.update!(tags: [ tags(:one) ])
+    add "Card", 6, @bus
+    Entry.find_by!(name: "Card").update!(external_id: "bank-1", source: "bank")
+    visit transactions_path
+
+    { @entry.name => "Expense", "June" => "Income", "Ticket" => "Expense", "Card" => "Expense" }.each do |name, type|
+      hold_requests
+      click_on name
+      assert_selector "#{WINDOW}[data-opening] .segmented-control__segment--active", text: type
+      before = boxes
+      assert_operator before.size, :>, 10
+      release_requests
+      assert_selector "#{WINDOW} [data-phone-entry-target='tile']"
+      assert_equal before, boxes, name
+      within(WINDOW) { click_on "Done" }
+      assert_no_selector WINDOW
+    end
   end
 
   test "with the keyboard open the day is above the buttons, and More waits, as in a new operation" do
@@ -241,7 +253,12 @@ class RecordedEntryOnPhoneTest < ApplicationSystemTestCase
     # Longer than a field waits before it saves itself.
     def settle = sleep(0.8)
 
-    def places(*fields)
-      fields.map { |field| find("#{WINDOW} #{field}").evaluate_script("Math.round(this.closest('.form-field').getBoundingClientRect().top)") }
+    # The fields, the buttons and the tiles of the window on the screen: left, top, width and height.
+    def boxes
+      find(WINDOW).evaluate_script(<<~JS)
+        [...this.querySelectorAll(".segmented-control, .form-field, .form-field__input, .form-field__body button, .aspect-square, section > .relative, summary, [data-DS--dialog-target] > div:last-child, [aria-label=Close]")]
+          .filter((part) => part.checkVisibility() && !part.closest("[inert]:not(.form-field, details, [aria-hidden]), details > :not(summary)"))
+          .map((part) => { const { left, top, width, height } = part.getBoundingClientRect(); return [left, top, width, height].map(Math.round).join(" "); })
+      JS
     end
 end

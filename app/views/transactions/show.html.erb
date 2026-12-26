@@ -55,7 +55,7 @@
     <% tagged = transaction.tags.any? && !transaction.transfer? %>
     <% noted = @entry.notes.present? %>
     <% attached = transaction.attachments.any? %>
-    <div class="<%= on_phone ? "in-data-keyboard:grow flex flex-col gap-3 in-data-keyboard:gap-2 pb-3 in-data-keyboard:pb-0" : "space-y-2 pb-4" %>">
+    <div class="<%= on_phone ? PhoneEntriesHelper::BODY_CLASSES : "space-y-2 pb-4" %>">
       <% if on_phone %>
         <%= render "phone_entries/recorded", entry: @entry, dialog: dialog %>
       <% else %>

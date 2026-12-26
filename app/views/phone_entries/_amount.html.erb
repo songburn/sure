@@ -1,0 +1,10 @@
+<%# locals: (form:, input_class: nil, currency_data: {}, **options) %>
+<%# The amount and the currency of an operation on a phone, in every window of it. %>
+<%= form.money_field :amount,
+      label: t("transactions.form.amount"),
+      label_class: "sr-only",
+      placeholder: "0",
+      input_class: class_names("text-4xl font-semibold", input_class),
+      currency_data: currency_data,
+      currency_button: { aria: { haspopup: "dialog" }, data: { currency_screen_target: "button", action: "currency-screen#open" } },
+      **options %>

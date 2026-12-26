@@ -1,5 +1,6 @@
-<%# locals: (date:, data:) %>
-<%# The day of the operation: the last two are a tap away. The data goes to the field that holds the date. %>
+<%# locals: (date: nil, data: nil) %>
+<%# The day of the operation: the last two are a tap away. The data goes to the field that holds the
+    date; the window still loading has none. %>
 <section class="flex gap-2">
   <% { today: 0, yesterday: 1 }.each do |day, ago| %>
     <%= render DS::Button.new(
@@ -21,13 +22,15 @@
           aria: { pressed: false, hidden: true },
           data: { phone_entry_target: "otherDay", label: t("phone_entries.other_day") }
         ) %>
-    <%= date_field_tag "entry[date]", date,
-          id: "phone_entry_date",
-          class: "absolute inset-0 w-full h-full opacity-0",
-          required: true,
-          autocomplete: "off",
-          min: Entry.min_supported_date,
-          aria: { label: t("transactions.form.date") },
-          data: { phone_entry_target: "date", **data } %>
+    <% if date %>
+      <%= date_field_tag "entry[date]", date,
+            id: "phone_entry_date",
+            class: "absolute inset-0 w-full h-full opacity-0",
+            required: true,
+            autocomplete: "off",
+            min: Entry.min_supported_date,
+            aria: { label: t("transactions.form.date") },
+            data: { phone_entry_target: "date", **data } %>
+    <% end %>
   </div>
 </section>

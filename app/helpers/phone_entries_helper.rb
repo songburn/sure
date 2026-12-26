@@ -5,6 +5,8 @@ module PhoneEntriesHelper
                    "in-data-keyboard:[&>div]:py-2 in-data-keyboard:[&>div>div>div>details:not([open])]:hidden".freeze
   # The column of the fields; the tiles of categories take the height that is left in it.
   FIELDS_CLASSES = "group/entry grow flex flex-col gap-3 in-data-keyboard:gap-2".freeze
+  # In the window of a recorded operation, that column with the rows only some operations have.
+  BODY_CLASSES = "in-data-keyboard:grow flex flex-col gap-3 in-data-keyboard:gap-2 pb-3 in-data-keyboard:pb-0".freeze
 
   # Whether a recorded operation opens in the phone's own window. A transfer has other fields.
   def phone_window?(entry)
@@ -56,8 +58,23 @@ module PhoneEntriesHelper
 
   # The categories a tap away, by the type of the operation.
   def phone_entry_tiles
-    frequent = Category::Frequent.new(Current.user)
-    %w[outflow inflow].index_with { |side| frequent.for(side) }
+    @phone_entry_tiles ||= begin
+      frequent = Category::Frequent.new(Current.user)
+      %w[outflow inflow].index_with { |side| frequent.for(side) }
+    end.tap { |tiles| Rails.cache.write(phone_entry_tile_counts_key, tiles.transform_values(&:size)) }
+  end
+
+  # How many they are, for the window still loading: as counted here or the last time, without asking
+  # the database. A wrong guess only costs a row of tiles moving once.
+  def phone_entry_tile_counts
+    @phone_entry_tiles&.transform_values(&:size) || Rails.cache.read(phone_entry_tile_counts_key) ||
+      { "outflow" => Category::Frequent::LIMIT, "inflow" => Category::Frequent::LIMIT }
+  end
+
+  # The grid for that many categories and «All». The highest is a row or two of squares: a quarter of
+  # the width less the margins and gaps.
+  def phone_entry_grid_classes(count)
+    class_names("grid grid-cols-4 gap-2 grow in-data-keyboard:auto-rows-fr", count > 3 ? "max-h-[calc(50vw-20px)]" : "max-h-[calc(25vw-14px)]")
   end
 
   # The categories on the tiles, with the parents a list of categories cannot do without.
@@ -86,4 +103,9 @@ module PhoneEntriesHelper
       discard: discard.to_data_attribute
     }
   end
+
+  private
+    def phone_entry_tile_counts_key
+      [ "phone_entry_tile_counts", Current.user.id ]
+    end
 end

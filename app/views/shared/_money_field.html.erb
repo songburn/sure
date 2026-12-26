@@ -135,7 +135,8 @@
              # Preserve any existing action and append money-field handler
              existing_action = currency_data.delete("action")
              currency_data["action"] = ["change->money-field#handleCurrencyChange", existing_action].compact.join(" ") %>
-          <%# A button that opens a choice of the caller's own; the select keeps the value. %>
+          <%# A button that opens a choice of the caller's own; the select keeps the value. A field
+              that is only looked at has the button alone (currency_select: false). %>
           <% if options[:currency_button] %>
             <%= tag.button currency.iso_code,
                   type: "button",
@@ -143,14 +144,16 @@
                   disabled: options[:disable_currency],
                   **options[:currency_button] %>
           <% end %>
-          <%= form.select currency_method,
-                        grouped_options_for_select(currency_picker_groups_for_family(extra: currency.iso_code), currency.iso_code),
-                        { inline: true, selected: currency.iso_code },
-                        {
-                          class: class_names("w-fit pr-5 disabled:text-subdued form-field__input", "hidden" => options[:currency_button]),
-                          disabled: options[:disable_currency],
-                          data: currency_data
-                        } %>
+          <% unless options[:currency_select] == false %>
+            <%= form.select currency_method,
+                          grouped_options_for_select(currency_picker_groups_for_family(extra: currency.iso_code), currency.iso_code),
+                          { inline: true, selected: currency.iso_code },
+                          {
+                            class: class_names("w-fit pr-5 disabled:text-subdued form-field__input", "hidden" => options[:currency_button]),
+                            disabled: options[:disable_currency],
+                            data: currency_data
+                          } %>
+          <% end %>
         </div>
       <% end %>
     </div>
