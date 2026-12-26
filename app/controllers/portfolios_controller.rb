@@ -52,7 +52,7 @@ class PortfoliosController < ApplicationController
 
   private
     def period_history_start
-      Balance.where(account_id: Current.family.investment_statement(user: Current.user).investment_accounts.map(&:id)).minimum(:date)
+      Current.family.investment_statement(user: Current.user).history_start_date
     end
 
     # Allow-list: only the two portfolio keys, and within them only the

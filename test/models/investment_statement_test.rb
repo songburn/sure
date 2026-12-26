@@ -15,6 +15,57 @@ class InvestmentStatementTest < ActiveSupport::TestCase
     assert_equal 900, @statement.holdings_value
   end
 
+  test "the whole time starts a twentieth of the history before the first money, not at the zero opening balance" do
+    travel_to Date.new(2026, 12, 26) do
+      account = create_investment_account(balance: 100)
+      balance_on(account, 2.years.ago.to_date, 0)
+      balance_on(account, 200.days.ago.to_date, 100)
+      balance_on(account, Date.current, 100)
+
+      assert_equal 210.days.ago.to_date, @statement.history_start_date
+    end
+  end
+
+  test "the whole time starts at least two days before the first money" do
+    account = create_investment_account(balance: 100)
+    balance_on(account, Date.current, 100)
+
+    assert_equal 2.days.ago.to_date, @statement.history_start_date
+  end
+
+  test "the chart of the whole time has two zeros before the first money, at every interval" do
+    account = create_investment_account(balance: 100)
+
+    { 60 => "1 day", 3 * 365 => "1 week", 8 * 365 => "1 month" }.each do |days, interval|
+      account.balances.delete_all
+      balance_on(account, 10.years.ago.to_date, 0)
+      balance_on(account, days.days.ago.to_date, 100)
+
+      period = Period.new(key: "all_time", start_date: @statement.history_start_date, end_date: Date.current)
+      values = InvestmentStatement::InCurrency.new(@family, currency: "USD").value_series(period: period).values.map { |point| point.value.amount }
+
+      assert_equal interval, period.interval
+      zeros = values.take_while(&:zero?).size
+      assert_operator zeros, :>=, 2, interval
+      assert_operator zeros, :<=, values.size / 10, interval
+      assert values.drop(zeros).all?(100), interval
+    end
+  end
+
+  test "balances left in a currency the account no longer has do not start the whole time" do
+    account = create_investment_account(balance: 100)
+    balance_on(account, 1.year.ago.to_date, 1, currency: "BTC")
+    balance_on(account, 10.days.ago.to_date, 100)
+
+    assert_equal 12.days.ago.to_date, @statement.history_start_date
+  end
+
+  test "there is no whole time to show while nothing was invested" do
+    balance_on(create_investment_account(balance: 0), 2.years.ago.to_date, 0)
+
+    assert_nil @statement.history_start_date
+  end
+
   test "portfolio_value converts foreign-currency accounts to family currency" do
     create_investment_account(balance: 1921.92, cash_balance: -162, currency: "USD")
     create_investment_account(balance: 1000, cash_balance: 1000, currency: "EUR")
@@ -2651,6 +2702,10 @@ class InvestmentStatementTest < ActiveSupport::TestCase
   end
 
   private
+    def balance_on(account, date, amount, currency: account.currency)
+      account.balances.create!(date: date, currency: currency, balance: amount, start_cash_balance: amount, flows_factor: 1)
+    end
+
     def materialize_two_parcel_example(first_parcel_label:)
       account = create_investment_account(balance: 1800)
       security = create_portfolio_security

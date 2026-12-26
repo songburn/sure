@@ -35,11 +35,8 @@ class InvestmentStatement::InCurrency < InvestmentStatement
     rate_known ? money(convert_to_family_currency(account.balance, account.currency)) : account.balance_money
   end
 
-  # What all the accounts were worth over a period; the whole time starts with the first of them.
+  # What all the accounts were worth over a period.
   def value_series(period:)
-    first_day = Balance.where(account_id: investment_accounts.map(&:id)).minimum(:date) if period.key == "all_time"
-    period = Period.new(key: "all_time", start_date: first_day, end_date: period.end_date) if first_day && first_day > period.start_date
-
     Balance::LinkedInvestmentSeriesNormalizer.aggregate_accounts(
       accounts: investment_accounts, currency: currency, period: period, favorable_direction: "up", interval: period.interval
     )

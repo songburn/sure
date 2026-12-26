@@ -63,6 +63,19 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href^=?]", "#{portfolio_path}?period_type=", minimum: 1
   end
 
+  test "all time starts a little before the first investment" do
+    { 2.years.ago => 0, 100.days.ago => 500, Time.current => 500 }.each do |time, amount|
+      accounts(:investment).balances.create!(date: time.to_date, currency: "USD", balance: amount, start_cash_balance: amount, flows_factor: 1)
+    end
+
+    get portfolio_path(period_type: "all_time")
+
+    assert_response :success
+    chart = JSON.parse(css_select("#portfolioValueChart").first["data-time-series-chart-data-value"])
+    assert_equal 105.days.ago.to_date.iso8601, chart["values"].first["date"]
+    assert_equal 105.days.ago.to_date, @controller.instance_variable_get(:@period).start_date
+  end
+
   test "an unknown period falls back rather than erroring" do
     get portfolio_path(period: "not_a_period")
 

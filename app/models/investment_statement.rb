@@ -479,6 +479,20 @@ class InvestmentStatement
     @investment_accounts ||= report_accounts.where(accountable_type: %w[Investment Crypto])
   end
 
+  # Where a chart of the whole time starts: a little before the first money or securities came in, so
+  # that the line is seen to rise from zero. An account opened empty has balances of zero from up to
+  # two years earlier, and they do not count. The lead-in is a twentieth of the history, which is two
+  # points of the chart or more at any Period#interval. nil: nothing was ever invested.
+  def history_start_date
+    first_day = Balance.joins(:account)
+      .where(account_id: investment_account_ids)
+      .where("balances.currency = accounts.currency")
+      .where.not(end_balance: 0)
+      .minimum(:date)
+
+    first_day - [ (Date.current - first_day).to_i / 20, 2 ].max if first_day
+  end
+
   private
     # Today's rates for every currency present on the family's investment
     # accounts and their holdings. Mirrors BalanceSheet::AccountTotals#exchange_rates.

@@ -410,6 +410,10 @@ kind picked last is remembered for both pages, and they open on its current peri
 remembered. Loan accounts keep upstream's list, whose chart reaches into the future. «Операции» has a
 picker of its own, agreed with the owner before.
 
+«Всё время» of the Portfolio starts at the first investment, the first day its accounts were worth
+anything, less a twentieth of the time since then (owner's request, 2026-12-26). So the line is seen
+to rise from zero, and the zero opening balance of an account opened empty does not stretch it.
+
 Not doing (owner): an IKE type, an import of trades with fees, weekend prices, a split of the
 result into price and exchange rate, tax-grade gains (taxes are done in another app).
 

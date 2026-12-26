@@ -54,10 +54,9 @@ class InvestmentStatement::InCurrencyTest < ActiveSupport::TestCase
     assert_equal @account.reload.balance_money, statement("PLN").account_balance(@account)
   end
 
-  test "the value over time starts with the first account and is converted day by day" do
-    series = statement("EUR").value_series(period: Period.all_time)
+  test "the value over time is converted day by day" do
+    series = statement("EUR").value_series(period: Period.last_30_days)
 
-    assert_equal @account.balances.minimum(:date), series.values.first.date
     assert_equal Money.new(240, "EUR"), series.values.last.value
   end
 
