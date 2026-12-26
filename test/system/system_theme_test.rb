@@ -29,6 +29,20 @@ class SystemThemeTest < ApplicationSystemTestCase
     assert_nil page.evaluate_script("window.Stimulus || null")
   end
 
+  test "a page that did not get one of its controllers loads itself again" do
+    page.execute_script("sessionStorage.startedAgainAt = 0")
+    cdp "Network.enable"
+    cdp "Network.setCacheDisabled", cacheDisabled: true
+    cdp "Network.setBlockedURLs", urls: [ "*/assets/controllers/category_months_controller*" ]
+    visit transactions_path
+
+    started_again = "Number(sessionStorage.startedAgainAt) > 0"
+    wait_until { page.evaluate_script(started_again) }
+    assert page.evaluate_script(started_again)
+  ensure
+    cdp "Network.setCacheDisabled", cacheDisabled: false if devtools?
+  end
+
   test "the page follows a change it slept through" do
     assert_selector "html[data-theme='dark']"
     page.execute_script("document.documentElement.dataset.theme = 'light'; document.dispatchEvent(new Event('visibilitychange'))")

@@ -2,6 +2,7 @@
 import "@hotwired/turbo-rails";
 import "controllers";
 import HwComboboxController from "controllers/hw_combobox_controller";
+import "utils/first_tap";
 import "utils/tap_feedback";
 import "utils/opening_window";
 import "utils/connection_errors";

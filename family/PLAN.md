@@ -517,7 +517,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/models/background_job_health_test.rb` | one `require`: it leaned on another test file to load the class, which four test jobs keep apart |
 | `app/controllers/transactions_controller.rb`, `app/views/transactions/index.html.erb`, `config/routes.rb` | phones get their own form and «+» (complaints): one `include`, the launcher instead of the button, `resources :phone_entry_names` |
 | `app/javascript/application.js` | free text typed into a combobox survives closing it before the server answers; whatever is typed opens its suggestions, not only Latin letters (complaints) |
-| `app/javascript/application.js`, `config/application.rb`, `app/views/layouts/shared/_htmldoc.html.erb` | six imports, one middleware, the dimming of whatever is pressed, the templates of the connection message and of the opening window, the height of the page before the scripts have set it (speed) |
+| `app/javascript/application.js`, `config/application.rb`, `app/views/layouts/shared/_htmldoc.html.erb` | seven imports, one middleware, the dimming of whatever is pressed, the templates of the connection message and of the opening window, the height of the page before the scripts have set it (speed) |
 | `app/controllers/transactions_controller.rb`, `app/controllers/recurring_occurrences_controller.rb` | include `InstantSaves` (speed) |
 | `app/views/transactions/_transaction.html.erb`, `transactions/show.html.erb`, `recurring_occurrences/show.html.erb` | data attributes for the instant window, deleting and paying (speed) |
 | `app/views/layouts/shared/_nav_item.html.erb` | the look of the current item hangs on `aria-current`, so that the browser can move it; its two marks (`data-nav-mark`) are layers of their own, which slide (speed) |
@@ -527,7 +527,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/layouts/application.html.erb`, `app/helpers/accounts_helper.rb`, `app/views/accounts/_accountable_group.html.erb`, `app/javascript/controllers/app_layout_controller.js`, `app/controllers/application_controller.rb`, `config/routes.rb` | a phone loads the panel of accounts when it is opened (speed) |
 | `app/javascript/controllers/{sync_toast,bulk_select,checkbox_toggle}_controller.js` | a sync refreshes the list alone, rows loaded later can be selected (speed) |
 | `app/models/series.rb`, `test/models/series_test.rb`, `app/components/UI/account/chart.html.erb` | `chart_json`, the points without what the chart does not read (speed) |
-| `app/views/layouts/shared/_head.html.erb` | one line: the check of a failed start (complaints) |
+| `app/views/layouts/shared/_head.html.erb` | two lines: the check of a failed start, the tap on «+» made before the scripts are there (complaints) |
 | `app/views/layouts/_dark_mode_check.html.erb`, `app/javascript/controllers/theme_controller.js` | the system theme is asked of the system (complaints) |
 | `test/controllers/{transactions,accounts}_controller_test.rb`, `test/system/transactions_test.rb` | parts of the list in place of pages; filters go without a page load (speed) |
 | `app/controllers/pages_controller.rb` | `/` leads to «Операции»; the code that builds the dashboard, its views and the settings behind it stay in place unused, so that merges don't conflict (feature 8) |
@@ -723,6 +723,12 @@ Collected 2026-12-22; the owner wants the other features first.
   it is likely, not proven. Now a page gets a session before it is drawn (`start_session_for_scripts`).
   Upstream fixed the same on 2026-12-05 in the nonce generator itself (we-promise/sure#6144), after our
   last merge: at the next one take theirs and drop `start_session_for_scripts`, keep the browser test.
+- On the first start after an update «+» only dimmed, a second tap opened the form (owner, 2026-12-26). The page is seen seconds before
+  its 245 scripts are there. Turbo took the tap while the controllers that open a window were missing, or
+  the browser followed the link itself; both seen in Chrome, on a slowed network or with files held back,
+  not on the iPhone. Now what «+» needs comes together with Turbo (`first_tap.js`), a tap made earlier is
+  kept and made again (`layouts/_early_tap`; the keyboard then waits for a tap on the amount), and a
+  page that did not get one of its controllers loads itself again.
 - The operation window (the sheet that opens from the bottom on a tap) was overloaded. Shortened
   2026-12-23, scope from the owner: name, date, type, amount and category in sight, everything else
   under one «Ещё», «Удалить» at the bottom.

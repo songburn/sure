@@ -61,6 +61,46 @@ class PhoneEntryTest < ApplicationSystemTestCase
     assert_equal "entry_amount", page.evaluate_script("document.activeElement.id")
   end
 
+  test "whatever a tap needs is there as soon as Turbo is" do
+    script = <<~JS
+      Object.defineProperty(window, "Turbo", {
+        configurable: true,
+        set(turbo) {
+          Object.defineProperty(window, "Turbo", { value: turbo, writable: true });
+          queueMicrotask(() => { window.readyWithTurbo = [ ...window.Stimulus.router.modulesByIdentifier.keys() ]; });
+        }
+      });
+    JS
+    added = cdp("Page.addScriptToEvaluateOnNewDocument", source: script)
+    page.refresh
+    wait_until { page.evaluate_script("!!window.readyWithTurbo") }
+
+    assert_empty %w[DS--dialog phone-entry phone-entry-launcher transaction-form] - page.evaluate_script("window.readyWithTurbo")
+  ensure
+    cdp "Page.removeScriptToEvaluateOnNewDocument", identifier: added["identifier"] if added
+  end
+
+  test "a tap made before the scripts are there opens the form once they are" do
+    script = <<~JS
+      new MutationObserver((_, observer) => {
+        const button = document.querySelector("[data-testid='phone-entry']");
+        if (!button) return;
+        observer.disconnect();
+        window.tappedEarly = !window.Turbo;
+        button.click();
+      }).observe(document, { childList: true, subtree: true });
+    JS
+    added = cdp("Page.addScriptToEvaluateOnNewDocument", source: script)
+    page.refresh
+
+    assert_selector "dialog[open] #entry_amount"
+    assert page.evaluate_script("window.tappedEarly")
+    assert_current_path transactions_path
+    assert_no_selector "[data-testid='phone-entry'][data-waiting]", visible: :all
+  ensure
+    cdp "Page.removeScriptToEvaluateOnNewDocument", identifier: added["identifier"] if added
+  end
+
   test "opened twice, it makes two operations" do
     2.times do
       open_form

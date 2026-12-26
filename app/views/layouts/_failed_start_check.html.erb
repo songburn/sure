@@ -1,5 +1,6 @@
 <%# A page whose styles or scripts did not arrive has dead buttons, however well it looks, and in an app
-    on the home screen nothing reloads it. So it reloads itself, once a minute at most. It must stand before
+    on the home screen nothing reloads it. So it reloads itself, once a minute at most. Most scripts are
+    imported one by one, which fails in silence: their preloads tell of it. It must stand before
     the styles. The timer is for files that neither come nor fail, also when the phone slept meanwhile. %>
 <script nonce="<%= content_security_policy_nonce %>">
   (function () {
@@ -14,7 +15,7 @@
     };
     window.addEventListener("error", function (event) {
       var element = event.target;
-      if (element.rel === "stylesheet" || (element.localName === "script" && element.type === "module")) startAgain();
+      if (["stylesheet", "modulepreload"].includes(element.rel) || (element.localName === "script" && element.type === "module")) startAgain();
     }, true);
     setTimeout(function () {
       if (!window.Turbo) startAgain();
