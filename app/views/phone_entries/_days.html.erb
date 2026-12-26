@@ -1,4 +1,4 @@
-<%# locals: (date: nil, data: nil, name: "entry[date]") %>
+<%# locals: (date: nil, data: nil, name: "entry[date]", max: nil) %>
 <%# The day of the operation: the last two are a tap away. The data goes to the field that holds the
     date; the window still loading has none. %>
 <section class="flex gap-2">
@@ -29,6 +29,7 @@
             required: true,
             autocomplete: "off",
             min: Entry.min_supported_date,
+            max: max,
             aria: { label: t("transactions.form.date") },
             data: { phone_entry_target: "date", **data } %>
     <% end %>

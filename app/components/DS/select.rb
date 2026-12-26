@@ -122,7 +122,8 @@ module DS
             {
               value: item[:value],
               label: item[:label],
-              object: item[:object]
+              object: item[:object],
+              group: item[:group]
             }
           else
             {

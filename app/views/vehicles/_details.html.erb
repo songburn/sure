@@ -1,0 +1,24 @@
+<%# locals: (form:) %>
+<div class="flex items-center gap-2">
+  <%= form.text_field :make,
+                      label: t("vehicles.form.make"),
+                      placeholder: t("vehicles.form.make_placeholder") %>
+  <%= form.text_field :model,
+                      label: t("vehicles.form.model"),
+                      placeholder: t("vehicles.form.model_placeholder") %>
+</div>
+
+<div class="flex items-center gap-2">
+  <%= form.number_field :year,
+                        label: t("vehicles.form.year"),
+                        placeholder: t("vehicles.form.year_placeholder"),
+                        min: 1900,
+                        max: Time.current.year + 1 %>
+  <%= form.number_field :mileage_value,
+                        label: t("vehicles.form.mileage"),
+                        placeholder: t("vehicles.form.mileage_placeholder"),
+                        min: 0 %>
+  <%= form.select :mileage_unit,
+                  [[t("vehicles.form.mileage_unit_miles"), "mi"], [t("vehicles.form.mileage_unit_kilometers"), "km"]],
+                  { label: t("vehicles.form.mileage_unit") } %>
+</div>

@@ -3,6 +3,9 @@ class VehiclesController < ApplicationController
 
   helper_method :purchase_sources
 
+  # On a phone a vehicle has the window of an operation, vehicles/_phone.
+  before_action(only: %i[new create edit update]) { request.variant = :phone if phone? && !@account&.linked? }
+
   permitted_accountable_attributes(
     :id, :make, :model, :year, :mileage_value, :mileage_unit,
     :initial_balance, :initial_balance_shown, :purchase_date,

@@ -502,6 +502,8 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
   of the purchase or of the last value set by hand (`Vehicle::Depreciation`). It is worked out with the
   balances, without operations, so it is never spending. Every sync brings it up to date.
 - Deleting or unlinking the transfer leaves the vehicle at its price.
+- On a phone a vehicle has the window of an operation, one for a new and a recorded vehicle
+  (`vehicles/_phone`, built of the parts in `phone_entries/`). A computer keeps the usual form.
 - The migration takes a single transfer of exactly the vehicle's opening balance for its purchase. A
   vehicle with other transfers goes up or down by them at the next sync.
 
@@ -629,6 +631,9 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/models/vehicle.rb`, `app/controllers/vehicles_controller.rb`, `app/views/vehicles/` (`_form`, `tabs/_overview`), `app/controllers/concerns/accountable_resource.rb` | the purchase and the depreciation; `finish_creating`, a hook after a new account is saved (feature 10) |
 | `app/models/balance/{base,forward}_calculator.rb`, `app/models/account.rb` | transfers count in a vehicle's value, which also falls by its depreciation up to today (feature 10) |
 | `app/models/transfer.rb`, `app/models/transfer/editor.rb` | one line each: a transfer that bought a vehicle (feature 10) |
+| `app/components/DS/select.{rb,html.erb}` | items may stand under the name of their `group` (feature 10) |
+| `app/views/accounts/_form.html.erb` | its last fields moved to `accounts/_form_details`, which the phone's window of a vehicle has too (feature 10) |
+| `config/locales/views/vehicles/ru.yml` | short names of the units, which were cut off (feature 10) |
 | `app/models/family/data_importer.rb` | the depreciation and the purchase of a restored vehicle (feature 10) |
 | `CLAUDE.md` | one line: the way to DESIGN.md (complaints) |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |

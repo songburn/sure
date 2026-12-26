@@ -2,15 +2,21 @@
 <%# Which account paid, or which operation already recorded it. Once there is a transfer, only the
     account can change: without the payment the vehicle is left by deleting the transfer. %>
 <%
-  recorded = form.object.purchase.recorded?
-  selected = Vehicle::PurchaseSources.key(form.object.purchase_source || form.object.purchase.paid_from)
+  purchase = form.object.purchase
   accounts = purchase_sources.accounts.to_a
-  accounts |= [ form.object.purchase.paid_from ] if recorded
-  entries = purchase_sources.suggested_entries
-  options = [ [ t("vehicles.form.paid_from_accounts"), accounts.map { |account| [ account.name, Vehicle::PurchaseSources.key(account) ] } ] ]
-  options << [ t("vehicles.form.paid_from_entries"), entries.map { |entry| [ vehicle_payment_label(entry), Vehicle::PurchaseSources.key(entry) ] } ] if entries.any?
+  accounts |= [ purchase.paid_from ] if purchase.recorded?
+  items = accounts.map { |account| { value: Vehicle::PurchaseSources.key(account), label: account.name, object: account, group: t("vehicles.form.paid_from_accounts") } }
+  items += purchase_sources.suggested_entries.map do |entry|
+    { value: Vehicle::PurchaseSources.key(entry), label: vehicle_payment_label(entry), object: entry.account, group: t("vehicles.form.paid_from_entries") }
+  end
 %>
-<%= form.select :purchase_source,
-                grouped_options_for_select(options, selected),
-                { label: t("vehicles.form.paid_from"), include_blank: (t("vehicles.form.paid_from_none") unless recorded),
-                  help_text: t(recorded ? "vehicles.form.paid_from_recorded_hint" : "vehicles.form.paid_from_hint") } %>
+<%= render DS::Select.new(
+      form: form,
+      method: :purchase_source,
+      items: items,
+      selected: Vehicle::PurchaseSources.key(form.object.purchase_source || purchase.paid_from),
+      variant: :logo,
+      label: t("vehicles.form.paid_from"),
+      include_blank: (t("vehicles.form.paid_from_none") unless purchase.recorded?),
+      placeholder: t("vehicles.form.paid_from_none")
+    ) %>

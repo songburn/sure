@@ -15,14 +15,16 @@ en:
       current_value: Value today
       current_value_placeholder: Same as the price
       depreciation_rate: Depreciation, % a year
-      depreciation_rate_hint: Taken off the current value a little every month. Blank keeps the value.
       depreciation_rate_placeholder: "15"
       paid_from: Paid from
       paid_from_accounts: Account
-      paid_from_entries: Already recorded
-      paid_from_hint: The money leaves the account by a transfer. If the purchase is already recorded, pick that transaction, and its amount and date will be used.
+      paid_from_entries: Already recorded (its amount and date count)
       paid_from_none: Not recorded
-      paid_from_recorded_hint: To undo the purchase, delete its transfer.
+    phone:
+      name: Name
+      new: New vehicle
+      recorded: Vehicle
+      save: Save
     tabs:
       overview:
         depreciation: Depreciation

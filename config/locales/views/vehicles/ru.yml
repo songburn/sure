@@ -8,13 +8,13 @@ ru:
       make_placeholder: Toyota
       mileage: Пробег
       mileage_placeholder: '15000'
-      mileage_unit: Единица измерения
+      mileage_unit: Единица
       model: Модель
       model_placeholder: Camry
       year: Год
       year_placeholder: '2023'
-      mileage_unit_kilometers: Километры
-      mileage_unit_miles: Мили
+      mileage_unit_kilometers: км
+      mileage_unit_miles: мили
     new:
       title: Введите данные транспортного средства
     overview:

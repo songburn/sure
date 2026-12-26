@@ -5,6 +5,6 @@ module VehiclesHelper
   end
 
   def vehicle_payment_label(entry)
-    [ I18n.l(entry.date, format: :long), entry.name, format_money(entry.amount_money), entry.account.name ].join(" · ")
+    [ entry.name, entry.amount_money.format(precision: 0), I18n.l(entry.date, format: "%-d %b %Y") ].join(" · ")
   end
 end

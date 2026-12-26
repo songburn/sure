@@ -49,39 +49,11 @@
                                      hide_currency: true %>
       <% end %>
 
-      <%= vehicle_form.number_field :depreciation_rate,
-                                    label: t("vehicles.form.depreciation_rate"),
-                                    value: vehicle_rate_value(vehicle.depreciation_rate),
-                                    placeholder: t("vehicles.form.depreciation_rate_placeholder"),
-                                    help_text: t("vehicles.form.depreciation_rate_hint"),
-                                    inputmode: "decimal",
-                                    min: 0.01, max: 99.99, step: 0.01 %>
+      <%= render "vehicles/depreciation_rate", form: vehicle_form %>
     <% end %>
 
     <%= render "shared/ruler", classes: "my-4" %>
 
-    <div class="flex items-center gap-2">
-      <%= vehicle_form.text_field :make,
-                                label: t("vehicles.form.make"),
-                                placeholder: t("vehicles.form.make_placeholder") %>
-      <%= vehicle_form.text_field :model,
-                                label: t("vehicles.form.model"),
-                                placeholder: t("vehicles.form.model_placeholder") %>
-    </div>
-
-    <div class="flex items-center gap-2">
-      <%= vehicle_form.number_field :year,
-                                  label: t("vehicles.form.year"),
-                                  placeholder: t("vehicles.form.year_placeholder"),
-                                  min: 1900,
-                                  max: Time.current.year + 1 %>
-      <%= vehicle_form.number_field :mileage_value,
-                                  label: t("vehicles.form.mileage"),
-                                  placeholder: t("vehicles.form.mileage_placeholder"),
-                                  min: 0 %>
-      <%= vehicle_form.select :mileage_unit,
-                            [[t("vehicles.form.mileage_unit_miles"), "mi"], [t("vehicles.form.mileage_unit_kilometers"), "km"]],
-                            { label: t("vehicles.form.mileage_unit") } %>
-    </div>
+    <%= render "vehicles/details", form: vehicle_form %>
   <% end %>
 <% end %>

@@ -1,4 +1,5 @@
 require "test_helper"
+require "support/phone_browser"
 
 class VehiclesControllerTest < ActionDispatch::IntegrationTest
   include AccountableResourceInterfaceTest, EntriesTestHelper
@@ -432,7 +433,7 @@ class VehiclesControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_entity
-    assert_select "option[selected][value='#{source}']"
+    assert_select "input[name$='[purchase_source]'][value='#{source}']"
     assert_select "input[name='account[balance]'][value='30000.00']"
   end
 
@@ -441,7 +442,7 @@ class VehiclesControllerTest < ActionDispatch::IntegrationTest
     expense = create_transaction(account: accounts(:depository), amount: 17500, name: "Dealer", date: 2.months.ago.to_date)
 
     get edit_vehicle_path(@account)
-    assert_select "option[value='entry:#{expense.id}']", text: /Dealer/
+    assert_select "[role=option][data-value='entry:#{expense.id}']", text: /Dealer/
 
     patch vehicle_path(@account), params: { account: { accountable_attributes: { id: @account.accountable_id, purchase_source: "entry:#{expense.id}" } } }
 
@@ -450,8 +451,8 @@ class VehiclesControllerTest < ActionDispatch::IntegrationTest
     assert_equal expense, @account.vehicle.purchase.transfer.outflow_transaction.entry
 
     get edit_vehicle_path(@account)
-    assert_select "option[selected][value='account:#{accounts(:depository).id}']"
-    assert_select "option[value^='entry:']", count: 0
+    assert_select "input[name$='[purchase_source]'][value='account:#{accounts(:depository).id}']"
+    assert_select "[role=option][data-value^='entry:']", count: 0
   end
 
   test "an edit that resubmits a recorded purchase changes nothing" do
@@ -489,6 +490,39 @@ class VehiclesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "15% a year"
     assert_select "a[href='#{transfer_path(@account.vehicle.reload.purchase.transfer)}']", text: accounts(:depository).name
+  end
+
+  test "a phone gets the window of an operation for a new vehicle and a recorded one" do
+    get new_vehicle_path, headers: { "User-Agent" => PhoneBrowser::IPHONE }
+    assert_select "dialog[data-controller~=phone-entry] #phone_vehicle_form" do
+      assert_select "input[name='account[balance]'].text-4xl"
+      assert_select "input[name='account[accountable_attributes][purchase_date]'][max='#{Date.current}']"
+      assert_select "input[name='account[accountable_attributes][current_value]']"
+    end
+
+    @account.set_opening_anchor_balance(balance: 17000, date: 2.months.ago.to_date)
+    get edit_vehicle_path(@account), headers: { "User-Agent" => PhoneBrowser::IPHONE }
+    assert_select "#phone_vehicle_form" do
+      assert_select "input[name='account[accountable_attributes][initial_balance]'][value='17000.00'].text-4xl"
+      assert_select "input[name='account[balance]'][value='18000.00']"
+      assert_select "input[name='account[notes]'], textarea[name='account[notes]']"
+    end
+
+    get edit_vehicle_path(@account)
+    assert_select "#phone_vehicle_form", count: 0
+  end
+
+  test "a phone keeps what was typed when a purchase cannot be booked" do
+    ExchangeRate.stubs(:find_or_fetch_rate).returns(nil)
+    source = "account:#{accounts(:depository).id}"
+    post vehicles_path, headers: { "User-Agent" => PhoneBrowser::IPHONE },
+      params: { account: new_vehicle(purchase_date: 3.days.ago.to_date, purchase_source: source).merge(currency: "GBP") }
+
+    assert_response :unprocessable_entity
+    assert_select "#phone_vehicle_form input[name='account[balance]'][value='30000.00']"
+    assert_select "input[name$='[purchase_source]'][value='#{source}']"
+    assert_select "input[name$='[purchase_date]'][value='#{3.days.ago.to_date}']"
+    assert_select "[data-phone-entry-fresh-value=true]", count: 0
   end
 
   private

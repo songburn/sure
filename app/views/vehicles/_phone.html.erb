@@ -1,0 +1,88 @@
+<%# locals: (account:) %>
+<%# A vehicle on a phone: the window of an operation (phone_entries/_dialog), the same for a new one and
+    a recorded one. The large amount is what it cost. %>
+<% new_vehicle = account.new_record? %>
+<% vehicle = account.vehicle %>
+<% price = new_vehicle ? vehicle.initial_balance || account.balance.presence : vehicle.initial_balance || vehicle.purchase_price.amount %>
+
+<%= render DS::Dialog.new(
+      frame: :modal,
+      **phone_window_options(phone_entry_fresh_value: new_vehicle && @error_message.blank?)
+    ) do |dialog| %>
+  <% dialog.with_body do %>
+    <%= styled_form_with model: account, url: new_vehicle ? vehicles_path : vehicle_path(account), scope: :account, id: "phone_vehicle_form",
+          class: PhoneEntriesHelper::FIELDS_CLASSES, data: (new_vehicle ? { turbo: false } : {}) do |form| %>
+      <%= form.hidden_field :accountable_type %>
+      <%= form.hidden_field :return_to, value: params[:return_to] %>
+
+      <section class="<%= PhoneEntriesHelper::TYPES_CLASSES %>">
+        <%# Focused first, or the button beside it would be drawn with a ring. %>
+        <h2 id="<%= dialog.title_id %>" class="grow font-medium text-primary outline-none" tabindex="-1" autofocus><%= t(new_vehicle ? "vehicles.phone.new" : "vehicles.phone.recorded") %></h2>
+        <%= phone_close_button %>
+      </section>
+
+      <% if @error_message.present? %>
+        <%= render DS::Alert.new(message: @error_message, variant: :error) %>
+      <% end %>
+
+      <%= render "phone_entries/amount", form: form,
+            name: new_vehicle ? "account[balance]" : "account[accountable_attributes][initial_balance]",
+            label: t("vehicles.form.purchase_price"),
+            label_class: nil,
+            value: price,
+            required: new_vehicle,
+            min: 0,
+            currency_value_override: account.currency,
+            amount_data: { phone_entry_target: "amount" },
+            currency_data: { currency_screen_target: "select", action: "change->currency-screen#showChosen" } %>
+
+      <div class="form-field">
+        <%= text_field_tag "account[name]", account.name,
+              id: "phone_vehicle_name",
+              class: "form-field__input",
+              placeholder: t("vehicles.phone.name"),
+              required: true,
+              autocomplete: "off",
+              enterkeyhint: "done",
+              aria: { label: t("vehicles.phone.name") } %>
+      </div>
+
+      <%= form.fields_for :accountable do |vehicle_form| %>
+        <% unless new_vehicle %>
+          <%= vehicle_form.hidden_field :initial_balance_shown, value: vehicle.initial_balance_shown || vehicle.purchase_price.amount %>
+        <% end %>
+
+        <%= render "phone_entries/days", name: "account[accountable_attributes][purchase_date]",
+              date: vehicle.purchase_date || params.dig(:account, :accountable_attributes, :purchase_date) || (new_vehicle ? Date.current : vehicle.purchased_on),
+              max: Date.current,
+              data: { action: "change->phone-entry#showDay" } %>
+
+        <%# Under an open keyboard the list would not fit. %>
+        <div data-action="click->phone-entry#leaveForList">
+          <%= render "vehicles/purchase_source", form: vehicle_form %>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <% value_form, value_method, value = new_vehicle ? [ vehicle_form, :current_value, vehicle.current_value ] : [ form, :balance, account.balance ] %>
+          <%= value_form.money_field value_method,
+                label: t("vehicles.form.current_value"),
+                placeholder: t("vehicles.form.current_value_placeholder"),
+                value: value,
+                required: !new_vehicle,
+                currency_value_override: account.currency,
+                currency_source: "select[name='account[currency]']",
+                hide_currency: true %>
+          <%= render "vehicles/depreciation_rate", form: vehicle_form %>
+        </div>
+
+        <%= render layout: "phone_entries/more" do %>
+          <%= render "vehicles/details", form: vehicle_form %>
+          <%= render "accounts/form_details", form: form, account: account %>
+        <% end %>
+      <% end %>
+    <% end %>
+    <%= render "accounts/logo_forms", account: account %>
+    <%= render "phone_entries/currencies" %>
+  <% end %>
+  <% dialog.with_action(text: t(new_vehicle ? "phone_entries.submit" : "vehicles.phone.save"), type: "submit", form: "phone_vehicle_form", size: :lg, full_width: true, data: { turbo_submits_with: t(new_vehicle ? "phone_entries.submit" : "vehicles.phone.save") }) %>
+<% end %>

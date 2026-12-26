@@ -3,6 +3,8 @@
 class Vehicle::PurchaseSources
   ACCOUNT_TYPES = %w[Depository CreditCard Investment].freeze
   ENTRY_LIMIT = 20
+  # Without a price to look for, only the few that could be a vehicle.
+  LARGEST_LIMIT = 5
   # How far an operation's amount may be from the price to be offered.
   PRICE_RANGE = 0.5..1.5
 
@@ -34,7 +36,7 @@ class Vehicle::PurchaseSources
     return [] if vehicle.purchase.recorded?
 
     scope = entries.includes(:account).limit(ENTRY_LIMIT)
-    return scope.where(date: 1.year.ago.to_date..).order(in_vehicle_currency.desc.nulls_last).to_a unless price&.positive?
+    return scope.where(date: 1.year.ago.to_date..).order(in_vehicle_currency.desc.nulls_last).limit(LARGEST_LIMIT).to_a unless price&.positive?
 
     distance = Arel::Nodes::NamedFunction.new("ABS", [ in_vehicle_currency - Arel::Nodes.build_quoted(price) ])
     scope.where(in_vehicle_currency.between((price * PRICE_RANGE.begin)..(price * PRICE_RANGE.end)))

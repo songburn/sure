@@ -112,6 +112,14 @@ class DS::SelectTest < ViewComponent::TestCase
     assert_selector "button#parent_id_trigger", text: "Groceries"
   end
 
+  test "items with a group stand under its name, once each" do
+    items = [ [ "a", "One" ], [ "b", "One" ], [ "c", "Two" ] ].map { |value, group| { value: value, label: value, group: group } }
+    form = ActionView::Helpers::FormBuilder.new(:thing, nil, vc_test_controller.view_context, {})
+    render_inline DS::Select.new(form: form, method: :choice, items: items)
+
+    assert_equal %w[One Two], page.all("[role=listbox] p", visible: :all).map { |heading| heading.text(:all) }
+  end
+
   private
     def render_select(**options)
       with_request_url "/" do
