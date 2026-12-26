@@ -95,7 +95,8 @@
 <% unless locked %>
   <%= phone_entry_part(entry, form) do |f| %>
     <%= f.fields_for :entryable do |ef| %>
-      <%= render "phone_entries/exchange_rate", form: ef, save: "change->transaction-form#saveRate" %>
+      <%= render "phone_entries/exchange_rate", form: ef, save: "change->transaction-form#saveRate",
+            amount_class: (class_names("privacy-sensitive", privacy_open_for(entry)) if recorded) %>
     <% end %>
   <% end %>
 <% end %>

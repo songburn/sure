@@ -1,7 +1,8 @@
-<%# locals: (form:, controller: "transaction-form", save: nil, **options) %>
+<%# locals: (form:, controller: "transaction-form", save: nil, amount_class: nil, **options) %>
 <%# Shown by the controller of the form (an exchange_rate_form_controller) when the money changes its
     currency. `save` is an action for the rate once it is settled, where a field saves itself; `value`
-    is the rate, where the object of the form does not hold it. %>
+    is the rate, where the object of the form does not hold it. `amount_class` goes on the converted
+    amount, for the privacy mode. %>
 <% key = controller.underscore %>
 <% convert_input = capture do %>
   <%= form.number_field :exchange_rate,
@@ -16,7 +17,7 @@
 <% destination_input = capture do %>
   <%= number_field_tag :destination_amount, nil,
         id: "#{key}_destination_amount",
-        class: "form-field__input",
+        class: class_names("form-field__input", amount_class),
         autocomplete: "off",
         min: "0",
         step: "0.00000001",
@@ -31,4 +32,5 @@
       destination_amount_label: t("shared.exchange_rate_tabs.destination_amount"),
       exchange_rate_label: t("shared.exchange_rate_tabs.exchange_rate"),
       convert_input: convert_input,
-      destination_input: destination_input %>
+      destination_input: destination_input,
+      amount_class: amount_class %>

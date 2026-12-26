@@ -1,4 +1,4 @@
-<%# locals: (controller_id:, controller_key:, help_text:, convert_tab_label:, calculate_rate_tab_label:, destination_amount_label:, exchange_rate_label:, convert_input:, destination_input:) %>
+<%# locals: (controller_id:, controller_key:, help_text:, convert_tab_label:, calculate_rate_tab_label:, destination_amount_label:, exchange_rate_label:, convert_input:, destination_input:, amount_class: nil) %>
 
 <div class="hidden px-1 pt-2" data-action="click-><%= controller_id %>#onExchangeRateTabClick" data-<%= controller_id %>-target="exchangeRateContainer">
   <p class="text-xs text-secondary mb-2"><%= help_text %></p>
@@ -15,7 +15,7 @@
 
         <div class="flex items-center justify-between p-2 bg-container-inset rounded text-sm">
           <span class="text-secondary"><%= destination_amount_label %></span>
-          <span class="font-medium text-primary" data-<%= controller_id %>-target="convertDestinationDisplay">-</span>
+          <span class="<%= class_names("font-medium text-primary", amount_class) %>" data-<%= controller_id %>-target="convertDestinationDisplay">-</span>
         </div>
       </div>
     <% end %>

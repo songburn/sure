@@ -55,7 +55,7 @@
         <% end %>
 
         <% if !locked %>
-          <%= render "phone_entries/exchange_rate", form: f, controller: "transfer-form", save: "change->transfer-form#save",
+          <%= render "phone_entries/exchange_rate", form: f, controller: "transfer-form", save: "change->transfer-form#save", amount_class: class_names("privacy-sensitive", privacy_open),
                 value: (Transfer::Editor.rate(transfer)&.round(14) if outflow.currency != inflow.currency) %>
         <% elsif outflow.currency != inflow.currency %>
           <dl><%= render DS::DetailRow.new(label: t("shared.exchange_rate_tabs.destination_amount"), value: format_money(-inflow.amount_money), value_class: class_names("font-medium privacy-sensitive", privacy_open)) %></dl>

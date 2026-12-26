@@ -18,6 +18,19 @@ class AutoMatchesControllerTest < ActionDispatch::IntegrationTest
     assert_select "tr##{ActionView::RecordIdentifier.dom_id(outflow_entry.transaction.transfer)}"
   end
 
+  test "index leaves the amounts of ordinary transfers readable in the privacy mode, those of investments not" do
+    { investment: 0, credit_card: 2 }.each_with_index do |(name, readable), index|
+      outflow_entry = create_transaction(date: Date.current, account: accounts(:depository), amount: 500 + index)
+      create_transaction(date: Date.current, account: accounts(name), amount: -500 - index)
+      @family.auto_match_transfers!
+
+      get auto_matches_url
+      row = "tr##{ActionView::RecordIdentifier.dom_id(outflow_entry.transaction.reload.transfer)}"
+      assert_select "#{row} .privacy-sensitive", count: 2
+      assert_select "#{row} .privacy-open", count: readable
+    end
+  end
+
   test "index does not include transfers already confirmed" do
     outflow_entry = create_transaction(date: Date.current, account: accounts(:depository), amount: 500)
     inflow_entry = create_transaction(date: Date.current, account: accounts(:credit_card), amount: -500)

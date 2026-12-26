@@ -176,6 +176,19 @@ class TransferOnPhoneTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open]"
   end
 
+  test "the privacy mode hides what went into an investment, not what went to another account" do
+    shares = @user.family.accounts.create!(name: "Shares", balance: 0, currency: "EUR", accountable: Investment.new)
+    { shares => true, euros => false }.each do |to, hidden|
+      open_recorded record(to: to, exchange_rate: 0.8)
+      execute_script("document.documentElement.classList.add('privacy-mode')")
+      find("#drawer h2").click
+
+      assert_equal (hidden ? "disc" : "none"), find("#transfer_amount").evaluate_script("getComputedStyle(this).webkitTextSecurity"), to.name
+      display = find("[data-transfer-form-target='convertDestinationDisplay']", visible: :all)
+      assert_equal hidden, display.evaluate_script("getComputedStyle(this).fontFamily.includes('Privacy Blank')"), to.name
+    end
+  end
+
   test "the account of a recorded transfer is changed, and the list behind says so" do
     transfer = record(to: euros, exchange_rate: 0.8)
     open_recorded transfer
