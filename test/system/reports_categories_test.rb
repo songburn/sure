@@ -30,6 +30,18 @@ class ReportsCategoriesTest < ApplicationSystemTestCase
     end
   end
 
+  test "the choice of the view is on the title row and leaves the section open" do
+    section = find("section[data-section-key='transactions_breakdown']")
+    within section do
+      within("summary", match: :first) { click_button I18n.t("reports.compact.views.list") }
+      assert_selector "details[open] table a", text: "Mapped Coffee"
+
+      find("h2").click
+      assert_no_selector "details[open] > summary h2"
+      assert_no_button I18n.t("reports.compact.views.map")
+    end
+  end
+
   test "a box on the map opens the category's transactions" do
     find("[data-testid='categories-map'] a", text: "Mapped Coffee").click
 

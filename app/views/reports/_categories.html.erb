@@ -1,25 +1,17 @@
 <%# locals: (overview:, show_normal:, transactions:, month_columns:, period_type:, start_date:, end_date:, filter_tags:) %>
 <%# One section for where the money went: the main categories as a map, or everything as a list. %>
-<div class="@container" data-controller="report-view" data-report-view-key-value="reports:categories:view">
-  <div class="flex items-center justify-between gap-4 mb-4">
-    <p class="text-sm text-secondary">
-      <% if show_normal && overview.normal_total %>
-        <span class="block text-xs"><%= t(overview.in_progress? ? "reports.compact.normal_so_far" : "reports.compact.normal") %></span>
-        <span class="whitespace-nowrap privacy-sensitive"><%= Money.new(overview.normal_total, Current.family.currency).format(precision: 0) %></span>
-      <% end %>
-    </p>
-    <%= render DS::SegmentedControl.new(aria_label: t("reports.compact.view_aria")) do |control| %>
-      <% %w[map list].each_with_index do |view, index| %>
-        <% control.with_segment(t("reports.compact.views.#{view}"), active: index.zero?, data: { report_view_target: "button", view: view, action: "report-view#choose" }) %>
-      <% end %>
-    <% end %>
-  </div>
-
+<%# The choice between the two is on the title row: reports/_categories_view. %>
+<% normal_change = overview.change_from_normal if show_normal %>
+<div class="@container">
   <div data-report-view-target="panel" data-view="map">
+    <%# The map has no total of its own: this line is here for the comparison. %>
+    <% if normal_change && !normal_change.round.zero? %>
+      <%= render "reports/breakdown_total", total: transactions.sum { |group| group[:type] == "expense" ? group[:total] : 0 }, type: :expense, normal_change: normal_change, in_progress: overview.in_progress? %>
+    <% end %>
     <%= render "reports/categories_map", overview: overview, start_date: start_date, end_date: end_date, filter_tags: filter_tags %>
   </div>
 
   <div data-report-view-target="panel" data-view="list" hidden>
-    <%= render "reports/transactions_breakdown", transactions: transactions, overview: overview, month_columns: month_columns, period_type: period_type, start_date: start_date, end_date: end_date, filter_tags: filter_tags %>
+    <%= render "reports/transactions_breakdown", transactions: transactions, overview: overview, normal_change: normal_change, month_columns: month_columns, period_type: period_type, start_date: start_date, end_date: end_date, filter_tags: filter_tags %>
   </div>
 </div>

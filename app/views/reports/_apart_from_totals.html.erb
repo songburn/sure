@@ -1,6 +1,7 @@
-<%# locals: (total:, title:, href:, testid:) %>
+<%# locals: (total:, title:, href:, testid:, readable: false) %>
 <%# Money in neither the income nor the expenses above, but gone or come all the same: what the user
-    left out of the statistics, vehicles bought and sold. %>
+    left out of the statistics, vehicles bought and sold, investments. `readable`: what went out stays
+    so in the privacy mode, as spending does. %>
 <%= link_to href,
       class: "mt-3 -mx-2 -mb-2 flex items-center gap-2 rounded-lg p-2 text-sm hover:bg-container-hover focus-ring",
       data: { turbo_frame: "_top", turbo_prefetch: false, testid: testid } do %>
@@ -10,7 +11,7 @@
   </span>
   <span class="flex shrink-0 flex-col items-end font-medium whitespace-nowrap tabular-nums">
     <% if total.expense_money.positive? %>
-      <span class="text-primary privacy-sensitive privacy-open"><%= (-total.expense_money).format(precision: 0) %></span>
+      <span class="<%= class_names("text-primary privacy-sensitive", "privacy-open" => readable) %>"><%= (-total.expense_money).format(precision: 0) %></span>
     <% end %>
     <% if total.income_money.positive? %>
       <span class="text-success privacy-sensitive">+<%= total.income_money.format(precision: 0) %></span>

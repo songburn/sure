@@ -1,0 +1,17 @@
+<%# locals: (total:, type:, normal_change: nil, in_progress: false) %>
+<%# What the categories below add up to. `normal_change`: how far the spending is from normal, in
+    percent, for as many days as the report covers. %>
+<%
+  income = type == :income
+  normal_change = normal_change&.round
+%>
+<div class="mb-4 flex flex-wrap items-center gap-x-1.5 sm:gap-x-2 text-lg" data-testid="breakdown-total">
+  <%= icon(income ? "trending-up" : "trending-down", class: "w-5 h-5") %>
+  <span><%= t(income ? "reports.transactions_breakdown.table.income" : "reports.transactions_breakdown.table.expense") %>:</span>
+  <span class="font-medium text-secondary <%= income ? "text-success" : "text-primary" %> whitespace-nowrap privacy-sensitive"><%= Money.new(total, Current.family.currency).format %></span>
+  <% if normal_change&.nonzero? %>
+    <span class="text-xs sm:text-sm whitespace-nowrap privacy-sensitive privacy-open <%= normal_change.positive? ? "text-destructive" : "text-success" %>" title="<%= t(in_progress ? "reports.compact.normal_so_far" : "reports.compact.normal") %>">
+      <%= t("reports.compact.to_normal", amount: "#{normal_change.positive? ? "+" : "−"}#{normal_change.abs}%") %>
+    </span>
+  <% end %>
+</div>

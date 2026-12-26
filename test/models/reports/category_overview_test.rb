@@ -2,7 +2,7 @@ require "test_helper"
 
 class Reports::CategoryOverviewTest < ActiveSupport::TestCase
   Row = Data.define(:category, :change, :ratio)
-  Comparison = Data.define(:rows, :normal_total, :comparable, :in_progress) do
+  Comparison = Data.define(:rows, :total, :normal_total, :comparable, :in_progress) do
     def comparable? = comparable
     def in_progress? = in_progress
   end
@@ -36,7 +36,13 @@ class Reports::CategoryOverviewTest < ActiveSupport::TestCase
     subject = overview(comparison: comparison(rows), food: 500, home: 480, pets: 10, fun: 10)
 
     assert_equal [ 200, nil, nil, -90, 50 ], [ "food", "home", "pets", "fun", :uncategorized ].map { |id| subject.notable_change(id) }
-    assert_equal 700, subject.normal_total
+  end
+
+  test "how far the whole is from normal, in percent of it" do
+    assert_equal 20, overview(comparison: comparison([], total: 840), food: 1).change_from_normal
+    assert_equal(-50, overview(comparison: comparison([], total: 350), food: 1).change_from_normal)
+    assert_nil overview(comparison: comparison([], total: 350, normal_total: 0), food: 1).change_from_normal
+    assert_nil overview(food: 1).change_from_normal
   end
 
   test "without enough history nothing is compared" do
@@ -44,7 +50,7 @@ class Reports::CategoryOverviewTest < ActiveSupport::TestCase
     subject = overview(comparison: comparison(rows, comparable: false), food: 500)
 
     assert_nil subject.notable_change("food")
-    assert_nil subject.normal_total
+    assert_nil subject.change_from_normal
   end
 
   private
@@ -54,7 +60,7 @@ class Reports::CategoryOverviewTest < ActiveSupport::TestCase
 
     def group(name, total) = { type: "expense", category_id: name, category_name: name, total: total }
 
-    def comparison(rows, comparable: true)
-      Comparison.new(rows: rows, normal_total: 700, comparable: comparable, in_progress: false)
+    def comparison(rows, comparable: true, total: 700, normal_total: 700.0)
+      Comparison.new(rows: rows, total: total, normal_total: normal_total, comparable: comparable, in_progress: false)
     end
 end

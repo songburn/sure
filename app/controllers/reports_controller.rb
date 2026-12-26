@@ -217,6 +217,9 @@ class ReportsController < ApplicationController
       # Vehicles bought and sold: no spending, but gone from savings
       @vehicle_trades = Reports::VehicleTrades.new(Current.family, user: Current.user, tag_ids: filter_tags.map(&:id).presence)
 
+      # Money put into investments and taken back, no spending either
+      @investment_transfers = Reports::InvestmentTransfers.new(Current.family, user: Current.user, tag_ids: filter_tags.map(&:id).presence)
+
       # Calculate summary metrics
       @summary_metrics = build_summary_metrics
 
@@ -412,6 +415,9 @@ class ReportsController < ApplicationController
           key: "transactions_breakdown",
           title: "reports.compact.categories",
           partial: "reports/categories",
+          # On the title row, so its controller is on the whole section.
+          view_key: "reports:categories:view",
+          header_partial: "reports/categories_view",
           locals: {
             overview: Reports::CategoryOverview.new(groups: @transactions, comparison: @spending_comparison),
             show_normal: daily_spending&.normal.nil?,
@@ -610,6 +616,7 @@ class ReportsController < ApplicationController
         savings_change: savings_change,
         outside_statistics: outside_statistics,
         vehicle_trades: vehicle_trades,
+        investment_transfers: @investment_transfers.total(@period),
         budget_percent: budget_percent
       }
     end

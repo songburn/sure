@@ -1,4 +1,4 @@
-<%# locals: (transactions:, period_type:, start_date:, end_date:, filter_tags:, overview: nil, month_columns: nil) %>
+<%# locals: (transactions:, period_type:, start_date:, end_date:, filter_tags:, overview: nil, normal_change: nil, month_columns: nil) %>
 <div>
   <%
     # Params every link back to this report keeps.
@@ -67,6 +67,7 @@
               end_date: end_date,
               filter_tags: filter_tags,
               overview: overview,
+              normal_change: normal_change,
               month_columns: month_columns %>
       <% end %>
 

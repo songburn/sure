@@ -374,6 +374,33 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-testid=vehicle-trades]", text: /#{I18n.t("reports.vehicles.bought")}.*30,000/m
     assert_includes css_select("[data-testid=vehicle-trades]").first["href"], accounts(:vehicle).id
+    assert_select "[data-testid=vehicle-trades] .privacy-sensitive:not(.privacy-open)", text: /30,000/
+  end
+
+  test "what went into investments has a line of its own unless it is spending" do
+    @family.update!(investment_contributions_as_spending: false)
+    Transfer::Creator.new(
+      family: @family, source_account_id: accounts(:depository).id, destination_account_id: accounts(:investment).id, date: Date.current, amount: 45678
+    ).create
+    get reports_path(period_type: :monthly)
+
+    assert_select "[data-testid=investment-transfers] .privacy-sensitive:not(.privacy-open)", text: "-$45,678"
+    assert_includes css_select("[data-testid=investment-transfers]").first["href"], accounts(:investment).id
+
+    @family.update!(investment_contributions_as_spending: true)
+    get reports_path(period_type: :monthly)
+    assert_select "[data-testid=investment-transfers]", count: 0
+  end
+
+  test "spending beside the usual is a percentage next to its total" do
+    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
+    category = @family.categories.create!(name: "Usual Coffee")
+    (0..11).each { |month| create_transaction(account: accounts(:depository), date: Date.current.beginning_of_year - month.months - 1.day, amount: 100, category: category) }
+    create_transaction(account: accounts(:depository), date: Date.current.beginning_of_year, amount: 90_000, category: category)
+
+    get reports_path(period_type: :ytd)
+    assert_select "[data-view=list] [data-testid=breakdown-total] .privacy-open.text-destructive", text: /\A\s*\+\d+% to normal\s*\z/
+    assert_select "[data-view=map] [data-testid=breakdown-total]", text: /% to normal/
   end
 
   test "a body warmed outside a request is what the page serves" do

@@ -55,9 +55,17 @@ module ReportsHelper
     t("reports.vehicles.#{bought && sold ? "bought_and_sold" : sold ? "sold" : "bought"}")
   end
 
-  # The operations of the period in the vehicles' accounts.
   def vehicle_trades_path(start_date, end_date, tags: [])
-    ids = accessible_accounts.select(&:vehicle?).map(&:id)
+    asset_transfers_path(%w[Vehicle], start_date, end_date, tags: tags)
+  end
+
+  def investment_transfers_path(start_date, end_date, tags: [])
+    asset_transfers_path(Reports::InvestmentTransfers::TYPES, start_date, end_date, tags: tags)
+  end
+
+  # The transfers of the period in the accounts of these types.
+  def asset_transfers_path(types, start_date, end_date, tags: [])
+    ids = accessible_accounts.select { |account| account.accountable_type.in?(types) }.map(&:id)
     transactions_path(q: { account_ids: ids, types: [ "transfer" ], start_date: start_date, end_date: end_date, tags: tags.map(&:filter_value).presence }.compact)
   end
 

@@ -1,0 +1,9 @@
+<%# The choice between the map and the list, on the title row of the section. Nothing to choose while
+    the section is closed. %>
+<div class="[details:not([open])>summary_&]:hidden">
+  <%= render DS::SegmentedControl.new(aria_label: t("reports.compact.view_aria")) do |control| %>
+    <% %w[map list].each_with_index do |view, index| %>
+      <% control.with_segment(t("reports.compact.views.#{view}"), active: index.zero?, data: { report_view_target: "button", view: view, action: "report-view#choose" }) %>
+    <% end %>
+  <% end %>
+</div>

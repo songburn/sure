@@ -28,9 +28,11 @@ class Reports::CategoryOverview
     total.zero? ? 0 : amount.to_f / total * 100
   end
 
-  # Normal spending for as many days as the report covers so far.
-  def normal_total
-    @comparison&.normal_total
+  # How far the spending is from normal for as many days as the report covers so far, in percent of
+  # normal. Both come from the comparison, which counts them the same way. Nil without a normal.
+  def change_from_normal
+    normal = @comparison&.normal_total
+    (@comparison.total - normal) / normal * 100 if normal&.positive?
   end
 
   def in_progress?

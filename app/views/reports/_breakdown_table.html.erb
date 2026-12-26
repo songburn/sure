@@ -1,18 +1,13 @@
 <%# Renders a breakdown table for income or expense groups %>
-<%# Local variables: groups, total, type (:income or :expense), amount_sort_params, current_sort_by, current_sort_direction, start_date, end_date, filter_tags, overview (Reports::CategoryOverview) and month_columns (Reports::MonthColumns), both for expenses %>
+<%# Local variables: groups, total, type (:income or :expense), amount_sort_params, current_sort_by, current_sort_direction, start_date, end_date, filter_tags, overview (Reports::CategoryOverview) and month_columns (Reports::MonthColumns), both for expenses, as is normal_change (reports/_breakdown_total) %>
 
 <%
   color_class = type == :income ? "text-success" : "text-primary"
-  icon_name = type == :income ? "trending-up" : "trending-down"
   title_key = type == :income ? "reports.transactions_breakdown.table.income" : "reports.transactions_breakdown.table.expense"
 %>
 
 <div>
-  <div class="text-large mb-4 flex items-center gap-2 text-lg">
-    <%= icon(icon_name, class: "w-5 h-5") %>
-    <span><%= t(title_key) %>:</span>
-    <span class="font-medium text-secondary <%= color_class %> whitespace-nowrap privacy-sensitive"> <%= Money.new(total, Current.family.currency).format %></span>
-  </div>
+  <%= render "reports/breakdown_total", total: total, type: type, normal_change: local_assigns[:normal_change], in_progress: local_assigns[:overview]&.in_progress? %>
 
   <%
     month_columns = local_assigns[:month_columns]
