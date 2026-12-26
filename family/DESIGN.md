@@ -59,4 +59,9 @@ Pick the row by what happens, not by the number.
   the colour once chosen: `TintHelper`.
 - An operation has the same window on a phone whether it is new or recorded: a field is changed in
   `phone_entries/_fields`, never in one of them.
+- What else is entered with an amount and a day has that window on a phone as well, built of the parts
+  in `phone_entries/`: the amount on top, large; the days as buttons; the accounts with their logos;
+  the rare fields under «More». A vehicle is the example: `vehicles/_phone`.
+- A list of accounts and of other things to choose from is one `DS::Select`, with a heading over each
+  `group`.
 - The main action is a wide button at the bottom, above the keyboard.
