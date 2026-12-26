@@ -476,7 +476,7 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
   - counted: the net of a month, a branch of its own in «Денежный поток», the cost of a trip, balances. The page
     of a merchant counts it too;
   - a line under the summary, «Вне статистики», opens the list of such operations (a filter of
-    «Операции»). The months table says that its net counts them;
+    «Операции»). Nothing under the months table says what its net counts (owner, 2026-12-27);
   - the flag is upstream's `entries.excluded`, which the app also sets on rows another one replaces
     (`Transaction.outside_statistics` tells them apart). Operations of investment and crypto accounts
     are left out of the line for that reason;
@@ -489,7 +489,7 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
   The net of a month counts it, as it does vehicles. No line when contributions count as spending.
 - «По категориям» (owner, 2026-12-26): the switch «Схема / Список» is on the title row, gone while the
   section is closed; the usual spending is no amount but a percentage beside «Расходы»,
-  bare; a tap on it says what it is compared with.
+  bare, with no icon; a tap on it says it in one line of words (owner, 2026-12-27).
 - To do apart (owner): the header, together with the left panel, which he would rather not have. The
   accounts and «Новый счёт» live there until then.
 

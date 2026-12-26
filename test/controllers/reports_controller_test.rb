@@ -413,7 +413,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_includes net.call, "-$1,590.00"
 
     get reports_path(period_type: :custom, start_date: TAGGED_MONTH - 1.month, end_date: period[:end_date])
-    assert_select "[data-section-key=trends_insights] p", text: I18n.t("reports.compact.investments_in_net")
+    assert_select "[data-testid=months-phone] tbody td", text: "-$1,590"
   end
 
   test "spending beside the usual is a percentage next to its total" do
@@ -424,7 +424,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
     get reports_path(period_type: :ytd)
     assert_select "[data-view=list] [data-testid=breakdown-total] .privacy-open.text-destructive", text: /\A\+\d+%\z/
-    assert_select "[data-view=map] [data-testid=normal-change]", text: /% more than normal.*Normal is the average/m
+    assert_select "[data-view=map] [data-testid=normal-change]", text: /% more than normal/
   end
 
   test "a body warmed outside a request is what the page serves" do

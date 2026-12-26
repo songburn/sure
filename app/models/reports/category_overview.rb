@@ -35,11 +35,6 @@ class Reports::CategoryOverview
     (@comparison.total - normal) / normal * 100 if normal&.positive?
   end
 
-  # The time «normal» is taken from.
-  def baseline_period
-    @comparison&.baseline_period
-  end
-
   def in_progress?
     @comparison&.in_progress?
   end

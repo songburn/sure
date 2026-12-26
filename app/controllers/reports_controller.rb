@@ -711,10 +711,7 @@ class ReportsController < ApplicationController
           is_current_month: (current_month.month == Date.current.month && current_month.year == Date.current.year),
           income: income,
           expenses: expenses,
-          net: income - expenses - [ outside, vehicles, investments ].compact.sum { |apart| apart.net_expense_money.amount },
-          outside_statistics: outside.present?,
-          vehicle_trades: vehicles.present?,
-          investment_transfers: investments.present?
+          net: income - expenses - [ outside, vehicles, investments ].compact.sum { |apart| apart.net_expense_money.amount }
         }
 
         current_month = current_month.next_month

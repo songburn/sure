@@ -10,17 +10,13 @@
   <span><%= t(income ? "reports.transactions_breakdown.table.income" : "reports.transactions_breakdown.table.expense") %>:</span>
   <span class="font-medium text-secondary <%= income ? "text-success" : "text-primary" %> whitespace-nowrap privacy-sensitive"><%= Money.new(total, Current.family.currency).format %></span>
   <% if normal_change&.nonzero? %>
-    <%= render DS::Popover.new(variant: "button", placement: "bottom", offset: 0, max_width: "18rem", mobile_fullwidth: false, no_padding: true, testid: "normal-change") do |popover| %>
+    <%= render DS::Popover.new(variant: "button", placement: "bottom", offset: 0, mobile_fullwidth: false, no_padding: true, testid: "normal-change") do |popover| %>
       <%# The room around the text is there for the finger. %>
-      <% popover.with_button(class: "flex items-center gap-1 -m-2 p-2 rounded-lg text-sm whitespace-nowrap focus-ring") do %>
+      <% popover.with_button(class: "-m-2 p-2 rounded-lg text-sm whitespace-nowrap focus-ring") do %>
         <span class="privacy-sensitive privacy-open <%= normal_change.positive? ? "text-destructive" : "text-success" %>"><%= "#{normal_change.positive? ? "+" : "−"}#{normal_change.abs}%" %></span>
-        <%= icon("info", size: "xs") %>
       <% end %>
       <% popover.with_custom_content do %>
-        <div class="p-3 space-y-1 text-sm">
-          <p class="text-primary"><%= t("reports.compact.from_normal.#{normal_change.positive? ? "more" : "less"}#{"_so_far" if overview.in_progress?}", percent: normal_change.abs) %></p>
-          <p class="text-secondary"><%= t("reports.compact.from_normal.baseline", from: l(overview.baseline_period.start_date, format: :short_month_year), to: l(overview.baseline_period.end_date, format: :short_month_year)) %></p>
-        </div>
+        <p class="p-3 text-sm text-primary whitespace-nowrap"><%= t("reports.compact.from_normal.#{normal_change.positive? ? "more" : "less"}#{"_so_far" if overview.in_progress?}", percent: normal_change.abs) %></p>
       <% end %>
     <% end %>
   <% end %>

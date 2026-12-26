@@ -186,15 +186,6 @@
           </tr>
         </tfoot>
       </table>
-      <% if @trends_data.any? { |t| t[:outside_statistics] } %>
-        <p class="tufte-footnote"><%= t("reports.outside_statistics.in_savings") %></p>
-      <% end %>
-      <% if @trends_data.any? { |t| t[:vehicle_trades] } %>
-        <p class="tufte-footnote"><%= t("reports.vehicles.in_savings") %></p>
-      <% end %>
-      <% if @trends_data.any? { |t| t[:investment_transfers] } %>
-        <p class="tufte-footnote"><%= t("reports.compact.investments_in_net") %></p>
-      <% end %>
       <% if @trends_data.any? { |t| t[:is_current_month] } %>
         <p class="tufte-footnote"><%= t("reports.print.trends.current_month_note") %></p>
       <% end %>
