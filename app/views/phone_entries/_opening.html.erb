@@ -30,7 +30,7 @@
           <% phone_entry_tile_counts.each do |side, count| %>
             <div class="<%= class_names(phone_entry_grid_classes(count), "hidden" => side != "outflow") %>" data-opening-nature="<%= side %>">
               <% (count + 1).times do %>
-                <div class="aspect-square rounded-lg <%= grey %>"></div>
+                <div class="rounded-lg <%= grey %>"></div>
               <% end %>
             </div>
           <% end %>

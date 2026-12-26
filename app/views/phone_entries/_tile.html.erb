@@ -1,7 +1,7 @@
 <%# locals: (label:, icon_name:, color:, data:, hidden: false) %>
 <%# Smaller while past names are suggested and the keyboard leaves little room (data-tight). %>
 <%= tag.button type: "button",
-      class: class_names(tint_classes, "hidden" => hidden) + " flex flex-col items-center justify-center gap-1.5 in-data-keyboard:gap-1 min-w-0 aspect-square in-data-keyboard:aspect-auto px-2 py-1.5 focus-ring " \
+      class: class_names(tint_classes, "hidden" => hidden) + " flex flex-col items-center justify-center gap-1.5 in-data-keyboard:gap-1 min-w-0 px-2 py-1.5 focus-ring " \
              "aria-pressed:font-medium motion-safe:transition-[padding,gap,background-color] motion-safe:[&_svg]:transition-[width,height] " \
              "motion-safe:duration-200 motion-safe:[&_svg]:duration-200 " \
              "in-data-tight:group-has-[[data-phone-entry-target=names]_button]/entry:gap-0 in-data-tight:group-has-[[data-phone-entry-target=names]_button]/entry:py-1 " \

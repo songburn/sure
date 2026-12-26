@@ -53,6 +53,7 @@ export default class extends Controller {
     this.viewport?.removeEventListener("resize", this.#fit);
     this.viewport?.removeEventListener("scroll", this.#fit);
     this.element.removeEventListener("phone-entry:filled", this.#filled);
+    this.#paintPage(false);
     clearTimeout(this.namesTimer);
   }
 
@@ -287,6 +288,13 @@ export default class extends Controller {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
+  // For a field at the bottom iOS moves the view past the end of the page, where no window reaches.
+  #paintPage(painted) {
+    document.documentElement.style.backgroundColor = painted
+      ? "var(--color-container)"
+      : "";
+  }
+
   // iOS lays the keyboard over the page without resizing it. The page is measured by its root:
   // innerHeight shrinks there along with the visual viewport.
   #fit = () => {
@@ -300,7 +308,14 @@ export default class extends Controller {
       "data-tight",
       keyboard && height < ROOMY_HEIGHT,
     );
-    this.element.style.height = keyboard ? `${height}px` : "";
+    // Left as it was when the keyboard closes: the panel still has to grow from there.
+    if (keyboard) {
+      this.element.style.setProperty(
+        "--keyboard",
+        `${clientHeight - height}px`,
+      );
+    }
     this.element.style.marginBlock = keyboard ? `${offsetTop}px auto` : "";
+    this.#paintPage(keyboard);
   };
 }

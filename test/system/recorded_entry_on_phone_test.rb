@@ -206,6 +206,17 @@ class RecordedEntryOnPhoneTest < ApplicationSystemTestCase
     end
   end
 
+  test "the window makes room for the keyboard smoothly" do
+    cdp "Emulation.setEmulatedMedia", features: []
+    [ @entry.name, "June" ].each do |name|
+      click_on name
+      assert_selector "#{WINDOW} [data-phone-entry-target='tile']"
+      settled
+      assert_smooth_keyboard 450
+      visit transactions_path
+    end
+  end
+
   test "with the keyboard open the day is above the buttons, and More waits, as in a new operation" do
     open_entry
     within(WINDOW) { assert_selector "summary", text: "MORE" }
@@ -256,7 +267,7 @@ class RecordedEntryOnPhoneTest < ApplicationSystemTestCase
     # The fields, the buttons and the tiles of the window on the screen: left, top, width and height.
     def boxes
       find(WINDOW).evaluate_script(<<~JS)
-        [...this.querySelectorAll(".segmented-control, .form-field, .form-field__input, .form-field__body button, .aspect-square, section > .relative, summary, [data-DS--dialog-target] > div:last-child, [aria-label=Close]")]
+        [...this.querySelectorAll(".segmented-control, .form-field, .form-field__input, .form-field__body button, .grid-cols-4 > *, section > .relative, summary, [data-DS--dialog-target] > div:last-child, [aria-label=Close]")]
           .filter((part) => part.checkVisibility() && !part.closest("[inert]:not(.form-field, details, [aria-hidden]), details > :not(summary)"))
           .map((part) => { const { left, top, width, height } = part.getBoundingClientRect(); return [left, top, width, height].map(Math.round).join(" "); })
       JS

@@ -721,6 +721,16 @@ Collected 2026-12-22; the owner wants the other features first.
     stands right over the search, not at the top. It was out of sight on the iPhone because the window
     kept its full height under the keyboard: `innerHeight` shrinks in Safari along with the visual
     viewport, so the page is now measured by its root. Checked in the simulator, iOS 26.5.
+  - 2026-12-26, asked for by the owner: the window still loading was a few pixels off the loaded one.
+    It had markup of its own, with text where the other has fields, and Safari gives a field of that
+    size a taller line. It is now made of the same partials (`phone_entries/_opening`), and the row
+    says whether there will be notes, tags or marks (`phone_opening_data`). Not foreseen, so they
+    still push the rest down as they come: attachments, where the category came from, a possible
+    duplicate, the parts of a split, the exchange rate.
+  - 2026-12-26, asked for by the owner: the window jumped as the keyboard came, and the operations
+    showed under the button. Safari tells of the keyboard once, so the way there is a transition of the
+    panel's height, the tiles, the gaps and «Ещё», all of 300 ms (`PhoneEntriesHelper::MOTION`); the
+    space around the keyboard is painted. The same for spending, income and both windows.
 
 ## Open questions
 

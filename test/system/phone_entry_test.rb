@@ -355,6 +355,17 @@ class PhoneEntryTest < ApplicationSystemTestCase
     assert_operator bottom_of(find("[form='phone_entry_form']")), :<=, ABOVE_KEYBOARD
   end
 
+  test "the window makes room for the keyboard smoothly, for spending and for income" do
+    cdp "Emulation.setEmulatedMedia", features: []
+    [ "Expense", "Income" ].each do |type|
+      open_form
+      within_form { click_on type }
+      settled
+      assert_smooth_keyboard ABOVE_KEYBOARD
+      visit transactions_path
+    end
+  end
+
   test "suggested names do not push the day under the button" do
     open_form
     show_keyboard
@@ -535,7 +546,7 @@ class PhoneEntryTest < ApplicationSystemTestCase
       find("[data-phone-entry-target='tile']", text: "Cafe").evaluate_script("this.offsetWidth / this.offsetHeight").round(1)
     end
 
-    def show_keyboard(height = ABOVE_KEYBOARD) = super
+    def show_keyboard(height = ABOVE_KEYBOARD, **) = super
 
     def bottom_of(element) = element.evaluate_script("this.getBoundingClientRect().bottom")
 

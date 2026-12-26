@@ -1,12 +1,25 @@
 module PhoneEntriesHelper
-  # The panel of the window, for a new operation and a recorded one: the whole screen above the keyboard.
-  # While that is open, what is under a closed heading («More») waits for it to close.
-  WINDOW_CLASSES = "relative overflow-clip max-lg:mx-0 [&>div>div]:flex [&>div>div]:flex-col in-data-keyboard:pb-0 " \
-                   "in-data-keyboard:[&>div]:py-2 in-data-keyboard:[&>div>div>div>details:not([open])]:hidden".freeze
+  # A phone says once that its keyboard is there, so the window makes room for it by transitions. All
+  # of them last the same, or the rows would drift apart on the way: nothing in here may change its
+  # height with the keyboard at once.
+  MOTION = "motion-safe:duration-300 motion-safe:ease-in-out".freeze
+  # The panel of the window, for a new operation and a recorded one: the whole screen above the
+  # keyboard, whose height is --keyboard (phone_entry_controller). Its shadow, two copies of it one
+  # under the other, keeps the page from showing around the keyboard.
+  WINDOW_CLASSES = "relative self-start overflow-clip max-lg:mx-0 [&>div>div]:flex [&>div>div]:flex-col " \
+                   "max-lg:shadow-[0_25vh_var(--color-container),0_50vh_var(--color-container)] " \
+                   "in-data-keyboard:h-[calc(100%-var(--keyboard))] in-data-keyboard:pb-0 in-data-keyboard:[&>div]:py-2".freeze
+  WINDOW_MOTION = "motion-safe:transition-[height,padding] #{MOTION} motion-safe:[&>div]:transition-[padding] " \
+                  "motion-safe:[&>div]:duration-300 motion-safe:[&>div]:ease-in-out".freeze
+  # A section under a heading («More»), which waits for the keyboard to close unless it is open.
+  SECTION_CLASSES = "[&:not([open])]:max-h-14 in-data-keyboard:[&:not([open])]:max-h-0 in-data-keyboard:[&:not([open])]:my-0 " \
+                    "in-data-keyboard:[&:not([open])]:opacity-0 in-data-keyboard:[&:not([open])]:invisible " \
+                    "in-data-keyboard:[&:not([open])]:overflow-hidden motion-safe:transition-[max-height,margin,opacity,visibility] #{MOTION}".freeze
   # The column of the fields; the tiles of categories take the height that is left in it.
-  FIELDS_CLASSES = "group/entry grow flex flex-col gap-3 in-data-keyboard:gap-2".freeze
+  FIELDS_CLASSES = "group/entry grow flex flex-col gap-3 in-data-keyboard:gap-2 motion-safe:transition-[gap] #{MOTION}".freeze
   # In the window of a recorded operation, that column with the rows only some operations have.
-  BODY_CLASSES = "in-data-keyboard:grow flex flex-col gap-3 in-data-keyboard:gap-2 pb-3 in-data-keyboard:pb-0".freeze
+  BODY_CLASSES = "in-data-keyboard:grow flex flex-col gap-3 in-data-keyboard:gap-2 pb-3 in-data-keyboard:pb-0 " \
+                 "motion-safe:transition-[gap,padding] #{MOTION}".freeze
 
   # Whether a recorded operation opens in the phone's own window. A transfer has other fields.
   def phone_window?(entry)
@@ -17,7 +30,7 @@ module PhoneEntriesHelper
   def phone_window_options(**data)
     {
       variant: :drawer,
-      content_class: WINDOW_CLASSES,
+      content_class: "#{WINDOW_CLASSES} #{WINDOW_MOTION}",
       data: {
         controller: "phone-entry currency-screen",
         action: "currency-screen:closed->phone-entry#askAmount",
@@ -71,10 +84,14 @@ module PhoneEntriesHelper
       { "outflow" => Category::Frequent::LIMIT, "inflow" => Category::Frequent::LIMIT }
   end
 
-  # The grid for that many categories and «All». The highest is a row or two of squares: a quarter of
-  # the width less the margins and gaps.
+  # The grid for that many categories and «All»: a row or two of squares, a quarter of the width less
+  # the margins and gaps. With the keyboard open that is only the most it takes of the height left,
+  # and what the tiles hold is the least.
   def phone_entry_grid_classes(count)
-    class_names("grid grid-cols-4 gap-2 grow in-data-keyboard:auto-rows-fr", count > 3 ? "max-h-[calc(50vw-20px)]" : "max-h-[calc(25vw-14px)]")
+    class_names(
+      "grid grid-cols-4 auto-rows-fr gap-2 grow shrink-0 in-data-keyboard:min-h-0 motion-safe:transition-[min-height] #{MOTION}",
+      count > 3 ? "min-h-[calc(50vw-20px)] max-h-[calc(50vw-20px)]" : "min-h-[calc(25vw-14px)] max-h-[calc(25vw-14px)]"
+    )
   end
 
   # The categories on the tiles, with the parents a list of categories cannot do without.

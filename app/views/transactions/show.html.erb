@@ -1,4 +1,5 @@
 <% on_phone = phone_window?(@entry) %>
+<% section_classes = PhoneEntriesHelper::SECTION_CLASSES if on_phone %>
 <%= render DS::Dialog.new(frame: "drawer", **(on_phone ? phone_window_options(phone_entry_recorded_value: true) : { responsive: true })) do |dialog| %>
   <% unless on_phone %>
     <% dialog.with_header(custom_header: true) do %>
@@ -156,7 +157,7 @@
 
     <%# Split children list for split parent %>
     <% if @entry.split_parent? %>
-      <% dialog.with_section(title: t("splits.show.title"), open: true) do %>
+      <% dialog.with_section(class: section_classes, title: t("splits.show.title"), open: true) do %>
         <div class="px-3 py-2 space-y-2">
           <p class="text-xs text-secondary"><%= t("splits.show.description") %></p>
           <% @entry.child_entries.in_split_order.includes(:entryable).each do |child| %>
@@ -197,7 +198,7 @@
 
     <%# For split child, show parent info and actions %>
     <% if @entry.split_child? %>
-      <% dialog.with_section(title: t("splits.child.title"), open: true) do %>
+      <% dialog.with_section(class: section_classes, title: t("splits.child.title"), open: true) do %>
         <div class="px-3 py-2">
           <% parent = @entry.parent_entry %>
           <% if parent %>
@@ -238,7 +239,7 @@
       <% end %>
     <% end %>
 
-    <% dialog.with_section(title: t("transactions.window.more")) do %>
+    <% dialog.with_section(class: section_classes, title: t("transactions.window.more")) do %>
       <div class="space-y-2">
         <% unless transaction.transfer? %>
           <%= styled_form_with model: @entry,
@@ -415,7 +416,7 @@
     <% end %>
 
     <% if (details = build_transaction_extra_details(@entry)) %>
-      <% dialog.with_section(title: t(".additional_details"), open: false) do %>
+      <% dialog.with_section(class: section_classes, title: t(".additional_details"), open: false) do %>
         <div class="px-3 py-2 space-y-3">
           <% if details[:kind] == :simplefin || details[:kind] == :plaid %>
             <%# build_transaction_extra_details already drops blank values, so every

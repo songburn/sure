@@ -25,8 +25,9 @@
       <%= render "phone_entries/fields", entry: entry, dialog: dialog, form: f, categories: @categories, deferred: deferred %>
 
       <% account_id = entry.account_id || Current.user.default_account_for_transactions&.id || (@manual_accounts.first.id if @manual_accounts.one?) %>
-      <div class="in-data-keyboard:not-has-[>details[open]]:hidden">
-        <%= render DS::Disclosure.new(title: t("phone_entries.more"), open: account_id.nil?) do %>
+      <%# Folded, it leaves no gap either. %>
+      <div class="in-data-keyboard:not-has-[>details[open]]:-mt-2 motion-safe:transition-[margin] <%= PhoneEntriesHelper::MOTION %>">
+        <%= render DS::Disclosure.new(title: t("phone_entries.more"), open: account_id.nil?, class: PhoneEntriesHelper::SECTION_CLASSES) do %>
           <div class="space-y-2">
             <% put_off = deferred && account_id.present? %>
             <%= tag.div data: { phone_entry_part: "account", phone_entry_deferred: put_off || nil } do %>

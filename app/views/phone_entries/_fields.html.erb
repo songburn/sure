@@ -73,8 +73,8 @@
 
 <%= phone_entry_part(entry, form) do |f| %>
   <% closed = recorded && !can_annotate_entry? %>
-  <%# With the keyboard open the tiles share the height with the other fields. A fieldset is no part of that in every browser. %>
-  <%= content_tag closed ? :fieldset : :section, disabled: closed, class: "flex flex-col gap-3 min-w-0 in-data-keyboard:contents disabled:opacity-60" do %>
+  <%# No box, so that the tiles share the height with the other fields. A fieldset is no part of that in every browser. %>
+  <%= content_tag closed ? :fieldset : :section, disabled: closed, class: class_names(closed ? "flex flex-col min-w-0 opacity-60 in-data-keyboard:contents" : "contents") do %>
     <%= f.fields_for :entryable do |ef| %>
       <%= render "phone_entries/tiles", tiles: tiles, nature: nature %>
       <%= render "phone_entries/categories", form: ef, nature: nature, categories: deferred ? phone_entry_tile_categories(tiles) : categories, deferred: deferred %>
