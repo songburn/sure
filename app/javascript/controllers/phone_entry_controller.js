@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus";
 import { paintCategoryIcon } from "utils/category_icon";
 import { closeWindow } from "utils/motion";
+import { changeType, leaveWindow } from "utils/phone_entry_motion";
 import {
   forgetKeyboard,
   keyboardHeight,
@@ -74,8 +75,10 @@ export default class extends Controller {
     this.#handOver();
   }
 
+  // A recorded operation slid in from the list, and slides back.
   close() {
-    closeWindow(this.element);
+    if (this.recordedValue) closeWindow(this.element);
+    else leaveWindow(this.element);
   }
 
   // Back from another screen with no amount yet: it is what comes next.
@@ -84,13 +87,22 @@ export default class extends Controller {
   }
 
   showNature() {
-    for (const tiles of this.tilesTargets) {
-      tiles.classList.toggle(
-        "hidden",
-        tiles.dataset.nature !== this.natureTarget.value,
-      );
-    }
-    this.showCategory();
+    const nature = this.natureTarget.value;
+    const shown = this.tilesTargets.find(
+      (tiles) => !tiles.classList.contains("hidden"),
+    )?.dataset.nature;
+    // Perhaps a moment later, and the type may be another one by then.
+    const show = () => {
+      for (const tiles of this.tilesTargets) {
+        tiles.classList.toggle(
+          "hidden",
+          tiles.dataset.nature !== this.natureTarget.value,
+        );
+      }
+      this.showCategory();
+    };
+    if (shown === nature) show();
+    else changeType(this.element, shown, show);
     if (this.recordedValue) this.natureTarget.form.requestSubmit();
   }
 

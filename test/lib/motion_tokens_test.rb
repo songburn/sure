@@ -11,6 +11,7 @@ class MotionTokensTest < ActiveSupport::TestCase
     app/javascript/controllers/phone_entry*_controller.js
     app/javascript/utils/motion*.js
     app/javascript/utils/page_motion.js
+    app/javascript/utils/phone_entry_motion.js
   ].freeze
   BY_HAND = /\bduration-\[?\d|\bease-(?:in|out|linear|\[)|cubic-bezier\(|duration: \d|easing: "/
 

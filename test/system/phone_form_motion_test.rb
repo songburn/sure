@@ -100,8 +100,110 @@ class PhoneFormMotionTest < ApplicationSystemTestCase
     assert_eventually { appearing.all? { |row| row["state"] == "running" } }
   end
 
-  test "the window slides off the screen, whatever room the keyboard left it" do
+  test "the fields go from the bottom up, faster than they came, and the page and its button are back" do
     open_form
+    settled
+    slow_down
+    within("dialog[open]") { click_on "Close" }
+
+    assert_eventually { leaving.present? }
+    rows = leaving
+    assert_operator rows.size, :>=, 5
+    assert_equal rows.map { |row| row["top"] }.sort, rows.map { |row| row["top"] }
+    assert_equal rows.each_index.map { |index| [ index * 20, 120 ].min }.reverse, rows.map { |row| row["delay"] }
+    assert_equal [ 160 ], rows.map { |row| row["duration"] }.uniq
+    assert_equal [ "0", "1.12", "1" ], button_scales
+    assert_equal 0.35, page.evaluate_script("Number(getComputedStyle(document.getElementById('main')).opacity)").round(2)
+
+    normal_speed
+    assert_no_selector "dialog"
+    assert_eventually { button_scales.blank? }
+  end
+
+  test "the plate slides from one type to the other, and the tiles of that type appear" do
+    open_form
+    settled
+    slow_down
+    expense, income = %w[Expense Income].map { |type| left_of(type) }
+    click_type "Income"
+
+    assert_selector ".segmented-control__segment--active", text: "Income"
+    assert_in_delta expense - income, plate["way"], 1
+    assert_equal [ "inflow" ], appearing.map { |row| row["nature"] }
+    normal_speed
+    assert_no_selector "[data-plate]", visible: :all
+  end
+
+  test "the type changes over an open keyboard too, however quickly it is changed back" do
+    open_form
+    show_keyboard PAGE - KEYBOARD
+    settled
+    click_type "Income"
+    click_type "Expense"
+
+    assert_no_selector "[data-plate]", visible: :all
+    assert_equal "outflow", find("dialog[open] [data-phone-entry-target='nature']", visible: :all).value
+    assert_selector "[data-phone-entry-target='tiles'][data-nature='outflow']"
+    assert_no_selector "[data-phone-entry-target='tiles'][data-nature='inflow']"
+  end
+
+  test "the plate leaves for a transfer on the tap, and what a transfer has not pales until it comes" do
+    open_form
+    show_keyboard PAGE - KEYBOARD
+    settled
+    before = shared_rows
+    hold_requests
+    click_type "Transfer"
+    assert_selector ".segmented-control__segment--active", text: "Transfer"
+    assert_eventually { opacity_of("[data-phone-entry-target=tiles]:not(.hidden)") == 0.35 }
+    assert_equal 1, opacity_of("[data-controller~='money-field']")
+
+    slow_down
+    release_requests
+    assert_selector "#phone_transfer_form"
+    assert_equal before, shared_rows
+    assert_equal 1, appearing.size
+
+    normal_speed
+    assert_eventually { page.evaluate_script("document.activeElement.matches('[data-phone-entry-target=amount]')") }
+  end
+
+  test "a transfer that does not come takes everything back" do
+    open_form
+    settled
+    offline
+    click_type "Transfer"
+
+    assert_selector ".segmented-control__segment--active", text: "Expense"
+    assert_eventually { opacity_of("[data-phone-entry-target=tiles]:not(.hidden)") == 1 }
+    assert_selector "#phone_entry_form"
+  end
+
+  test "the window of a saved transfer goes before the page comes anew" do
+    open_form
+    click_type "Transfer"
+    assert_selector "#phone_transfer_form"
+    page.execute_script(<<~JS)
+      window.seen = [];
+      document.addEventListener("turbo:submit-end", () => window.seen.push(document.querySelector("dialog[data-closing]") ? "going" : "still there"));
+      document.addEventListener("turbo:visit", () => window.seen.push(document.querySelector("dialog[open]") ? "a window" : "none"));
+    JS
+    find("[data-phone-entry-target='amount']").set("500")
+    find("#to_account_id_trigger").click
+    find("[role='option'][data-value='#{accounts(:credit_card).id}']").click
+    slow_down 0.2
+    click_button "Add"
+
+    assert_text "Transfer created"
+    assert_no_selector "dialog"
+    assert_equal [ "going", "none" ], page.evaluate_script("window.seen").uniq
+  end
+
+  test "the window of a recorded operation slides off the screen, whatever room the keyboard left it" do
+    entry = accounts(:depository).entries.create!(name: "Lunch", date: Date.current, amount: 5, currency: "USD", entryable: Transaction.new)
+    visit transactions_path
+    click_on entry.name
+    assert_field "entry[name]", with: "Lunch"
     show_keyboard PAGE - KEYBOARD
     settled
     slow_down
@@ -113,8 +215,29 @@ class PhoneFormMotionTest < ApplicationSystemTestCase
     assert_operator sliding[/[\d.]+/].to_f, :>=, way - 1
     assert_equal false, page.evaluate_script("document.activeElement.matches('input')")
 
-    cdp "Animation.setPlaybackRate", playbackRate: 1
+    normal_speed
     assert_no_selector "dialog"
+  end
+
+  test "what is under the fields of a recorded operation moves with them when the type changes" do
+    # Two rows of tiles for an expense, one for an income.
+    entries = %w[Food Home Shoes Sport Books].map do |name|
+      category = @user.family.categories.create!(name: "#{name} tile", color: "#2563eb", lucide_icon: "shapes")
+      accounts(:depository).entries.create!(name: name, date: Date.current, amount: 5, currency: "USD", entryable: Transaction.new(category: category))
+    end
+    visit transactions_path
+    click_on entries.first.name
+    assert_field "entry[name]", with: entries.first.name
+    settled
+    more = "document.querySelector('dialog[open] details:not(details details)')"
+    before = page.evaluate_script("#{more}.getBoundingClientRect().top")
+    slow_down
+    click_type "Income"
+
+    assert_eventually { page.evaluate_script("#{more}.getAnimations().some((animation) => !animation.transitionProperty)") }
+    assert_in_delta before, page.evaluate_script("#{more}.getBoundingClientRect().top"), 3
+    normal_speed
+    assert_eventually { page.evaluate_script("#{more}.getBoundingClientRect().top") < before - 20 }
   end
 
   test "nothing moves for those who asked for less motion" do
@@ -123,6 +246,9 @@ class PhoneFormMotionTest < ApplicationSystemTestCase
     release_button
     assert_empty button_scales
     open_form
+    assert_empty appearing
+    click_type "Income"
+    assert_no_selector "[data-plate]", visible: :all
     assert_empty appearing
     close_form
   end
@@ -154,9 +280,31 @@ class PhoneFormMotionTest < ApplicationSystemTestCase
     def remembered = page.evaluate_script("JSON.parse(localStorage.getItem('phoneKeyboard') ?? '{}')[390]")
 
     # Long enough for a test to see a movement on its way.
-    def slow_down
+    def slow_down(rate = 0.02)
       cdp "Animation.enable"
-      cdp "Animation.setPlaybackRate", playbackRate: 0.02
+      cdp "Animation.setPlaybackRate", playbackRate: rate
+    end
+
+    def normal_speed = cdp("Animation.setPlaybackRate", playbackRate: 1)
+
+    def click_type(type) = find("dialog[open] .segmented-control__segment", text: type).click
+
+    def left_of(type) = find("dialog[open] .segmented-control__segment", text: type).evaluate_script("this.getBoundingClientRect().left")
+
+    def opacity_of(part) = find("dialog[open] #{part}", match: :first).evaluate_script("Number(getComputedStyle(this.closest('dialog *')).opacity)").round(2)
+
+    # What every type has in the same place: the types, the amount and the button.
+    def shared_rows
+      [ ".segmented-control", "[data-controller~='money-field']", "button[form]" ].map do |part|
+        find("dialog[open] #{part}", match: :first).evaluate_script("(({ top, height }) => [top, height].map(Math.round))(this.getBoundingClientRect())")
+      end
+    end
+
+    # How far from its place the plate under the chosen type starts.
+    def plate
+      page.evaluate_script(<<~JS)
+        (([animation]) => ({ way: new DOMMatrix(animation.effect.getKeyframes()[0].transform).m41 }))(document.querySelector("[data-plate]").getAnimations())
+      JS
     end
 
     def button_scales
@@ -172,7 +320,17 @@ class PhoneFormMotionTest < ApplicationSystemTestCase
         [...document.querySelectorAll("dialog[open] *")].flatMap((row) =>
           row.getAnimations()
             .filter((animation) => !animation.transitionProperty && animation.effect.getKeyframes?.()[0].opacity === "0")
-            .map((animation) => ({ top: row.getBoundingClientRect().top, state: animation.playState, ...animation.effect.getTiming() })))
+            .map((animation) => ({ top: row.getBoundingClientRect().top, nature: row.dataset.nature, state: animation.playState, ...animation.effect.getTiming() })))
+      JS
+    end
+
+    # From top to bottom.
+    def leaving
+      page.evaluate_script(<<~JS)
+        [...document.querySelectorAll("dialog[data-closing] *")].flatMap((row) =>
+          row.getAnimations()
+            .filter((animation) => !animation.transitionProperty && animation.effect.getKeyframes().at(-1).transform?.startsWith("translateY(12px"))
+            .map((animation) => ({ top: row.offsetTop, ...animation.effect.getTiming() })))
       JS
     end
 

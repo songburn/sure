@@ -1,4 +1,4 @@
-import { appear, appearingLasts, still } from "utils/motion";
+import { appear, appearingLasts, brightenUp, pale, still } from "utils/motion";
 import { timing } from "utils/motion_tokens";
 
 // What moves while one page takes the place of another:
@@ -12,7 +12,6 @@ import { timing } from "utils/motion_tokens";
 
 const TALLEST_ROW_PX = 120;
 const FLOATING = '.fixed, [class*=":fixed"]';
-const DIMMED = 0.35;
 
 let slide = null;
 let appearing = null;
@@ -70,17 +69,20 @@ function playSlide() {
 }
 
 export function dim() {
-  dimming ??= document
-    .getElementById("main")
-    ?.animate([{ opacity: 1 }, { opacity: DIMMED }], {
-      ...timing("dim"),
-      fill: "forwards",
-    });
+  const main = document.getElementById("main");
+  if (main) dimming ??= pale(main);
 }
 
 export function undim() {
   dimming?.cancel();
   dimming = null;
+}
+
+// The page behind a window that goes: pale until then.
+export function brighten(delay) {
+  undim();
+  const main = document.getElementById("main");
+  if (main) brightenUp(main, delay);
 }
 
 export function inSight(element) {

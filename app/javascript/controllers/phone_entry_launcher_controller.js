@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus";
 import { appear, drawn, shrinkAway, still } from "utils/motion";
-import { dim, inSight, undim } from "utils/page_motion";
+import { dim, undim } from "utils/page_motion";
+import { rowsOf } from "utils/phone_entry_motion";
 import { fillForm, loadRest, restIsReady } from "utils/phone_entry_rest";
 import { expectKeyboard } from "utils/phone_keyboard";
 
@@ -64,7 +65,7 @@ export default class extends Controller {
     dialog.showModal();
     dialog.querySelector('[data-phone-entry-target="amount"]').focus();
     const covered = drawn();
-    if (!still()) appear(this.#rowsOf(dialog), { after: covered });
+    if (!still()) appear(rowsOf(dialog), { after: covered });
     covered.then(this.#comeBack);
     this.#load();
   }
@@ -76,21 +77,6 @@ export default class extends Controller {
     this.leaving = null;
     undim();
   };
-
-  #rowsOf(dialog) {
-    const flat = (element) =>
-      getComputedStyle(element).display === "contents"
-        ? [...element.children].flatMap(flat)
-        : [element];
-    return [
-      ...[...dialog.querySelector("form").children].flatMap(flat),
-      dialog.querySelector("button[type=submit][form]"),
-    ].filter(
-      // The screens that slide over the form wait beside it, invisible.
-      (row) =>
-        inSight(row) && row.checkVisibility({ visibilityProperty: true }),
-    );
-  }
 
   #load = async () => {
     if (!this.hasRestUrlValue) return;

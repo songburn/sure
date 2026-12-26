@@ -210,8 +210,10 @@
   --transition-duration-keyboard: 300ms;
   --transition-duration-dim: 160ms;
   --transition-duration-appear: 320ms;
+  --transition-duration-leave: 160ms;
   --transition-duration-mark: 380ms;
   --transition-delay-appear: 80ms;
+  --transition-delay-leave: 20ms;
   --ease-window: cubic-bezier(0, 0, 0.2, 1);
   --ease-keyboard: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-appear: ease-out;

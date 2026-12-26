@@ -1,7 +1,8 @@
 import { paintCategoryIcon } from "utils/category_icon";
 import { forgetUnsaved, reportUnsaved } from "utils/connection_errors";
 import { isStale, refreshPage, send } from "utils/instant_saves";
-import { closeWindow, unfold } from "utils/motion";
+import { unfold } from "utils/motion";
+import { leaveWindow } from "utils/phone_entry_motion";
 
 // New operations entered on a phone. The form closes at once and the operation stands in the list,
 // pale, until the server has it. Till then it is kept on the phone, so that a lost connection or a
@@ -90,9 +91,10 @@ document.addEventListener(
       date: value("[date]"),
     });
     write();
-    closing = closeWindow(form.closest("dialog"));
+    // The new row unfolds before the eyes, not behind the window.
+    closing = leaveWindow(form.closest("dialog"), () => unfold(rowOf({ key })));
     sendAll();
-    draw(key);
+    draw();
   },
   { capture: true },
 );
@@ -176,7 +178,7 @@ const findOption = (root, category) =>
   );
 
 // The page is drawn by the server, so after each change of it these rows are put in again.
-function draw(newKey) {
+function draw() {
   for (const drawn of document.querySelectorAll(
     "[data-pending-entry], [data-pending-tray]",
   )) {
@@ -187,9 +189,7 @@ function draw(newKey) {
 
   for (const entry of [...saved, ...entries]) {
     try {
-      const row = buildRow(host, entry);
-      listOf(host, entry.date).prepend(row);
-      if (entry.key === newKey) unfold(row);
+      listOf(host, entry.date).prepend(buildRow(host, entry));
     } catch (error) {
       // Sending it matters more than showing it.
       console.error(error);

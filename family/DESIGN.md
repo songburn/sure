@@ -23,7 +23,9 @@ Pick the row by what happens, not by the number.
 | The main button of a screen («+») is pressed | grows under the finger; if it opens a window, shrinks to nothing | `press`, `motion-press-scale` | `shared/_floating_add`, `shrinkAway` |
 | Any other button or row is pressed | pales | none | the rule on `<body>` in `_htmldoc` |
 | An item of a list opens as a window; a screen comes over a form | slides in, and back out the same way | `window` (`duration-window ease-window`) | `starting:` classes, `phone_entries/_screen` |
-| Any window of the phone closes | slides down off the screen, together with the keyboard | `window` | `closeWindow`; «×» is `phone_close_button` |
+| A window opened by a button of its own closes | the way it came, backwards and in less time: its rows go from the bottom up, then the page brightens and the button grows back from nothing | `leave`, `dim`, `press` | `leaveWindow` in [`phone_entry_motion.js`](../app/javascript/utils/phone_entry_motion.js); «×» is `phone_close_button` |
+| A window opened from a list closes | slides down off the screen, together with the keyboard | `window` | `closeWindow` |
+| The type of an operation changes («Expense», «Income», «Transfer») | the plate slides to the tapped type; the fields both types have move to their places, the others appear | `mark`, `change`, `appear` | `changeType` and the listeners in `phone_entry_motion.js` |
 | The keyboard comes or goes | the rows make room in step, nothing jumps | `keyboard` (`duration-keyboard ease-keyboard`) | `PhoneEntriesHelper::MOTION` |
 | Something small changes in its place | a transition | `change` (`duration-change`) | |
 | The mark of the current tab moves | slides to the new one | `mark` | `slideNavFrom` |
@@ -40,8 +42,11 @@ Pick the row by what happens, not by the number.
 
 - The keyboard comes only for a field focused within the tap, so a window with a field is made in
   the browser, not asked of the server.
-- That focus holds the page up. A movement that covers for the wait starts before it, when the finger
-  lets go; one that follows starts after `drawn()`, or it would be half over once it is seen.
+- Any change of focus holds the page up, a tap on a button too. A movement that covers for the wait
+  starts before it, when the finger lets go; one that follows starts after `drawn()`, or it would be
+  half over once it is seen.
+- A field that is to get the focus while things move gets it after they have stopped: `standIn` and
+  `focusLater` in `phone_entry_motion.js`.
 - The height of the keyboard differs between phones. Each one remembers its own
   ([`phone_keyboard.js`](../app/javascript/utils/phone_keyboard.js)), so that a window opens with the
   room ready. Never write a height down.

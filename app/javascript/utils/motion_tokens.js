@@ -5,8 +5,10 @@
 const TIMINGS = {
   press: ["--transition-duration-press", "--ease-window"],
   window: ["--transition-duration-window", "--ease-window"],
+  change: ["--transition-duration-change", "--ease-window"],
   dim: ["--transition-duration-dim", "--ease-appear"],
   appear: ["--transition-duration-appear", "--ease-appear"],
+  leave: ["--transition-duration-leave", "--ease-appear"],
   mark: ["--transition-duration-mark", "--ease-mark"],
 };
 

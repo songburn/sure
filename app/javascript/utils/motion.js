@@ -6,6 +6,7 @@ import { milliseconds, timing, token } from "utils/motion_tokens";
 const TILES_IN_TURN = 6;
 // A page in the background draws no frames.
 const LONGEST_FRAME_MS = 250;
+const PALE = 0.35;
 
 export const still = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -19,7 +20,7 @@ export function drawn() {
   });
 }
 
-async function play(element, frames, options) {
+export async function play(element, frames, options) {
   if (still() || !element?.isConnected) return;
 
   try {
@@ -29,9 +30,38 @@ async function play(element, frames, options) {
   }
 }
 
-// Closes a window; one that comes from the bottom edge goes back there. The keyboard leaves along
-// with it, and data-closing says that nothing is to make room for that any more.
-export async function closeWindow(dialog) {
+export const pale = (element) =>
+  element.animate(
+    [{ opacity: getComputedStyle(element).opacity }, { opacity: PALE }],
+    { ...timing("dim"), fill: "forwards" },
+  );
+
+export const brightenUp = (element, delay = 0) =>
+  element.animate([{ opacity: PALE }, { opacity: 1 }], {
+    ...timing("dim"),
+    delay,
+    fill: "backwards",
+  });
+
+// A window that comes from the bottom edge goes back there.
+async function slideDown(dialog) {
+  const sheet = dialog.querySelector('[data-ds--dialog-target="content"]');
+  if (!sheet || window.matchMedia("(min-width: 1024px)").matches) return;
+
+  // Past the edge of the screen, however little of it the sheet takes over a keyboard.
+  const way =
+    document.documentElement.clientHeight - sheet.getBoundingClientRect().top;
+  await Promise.all([
+    play(sheet, [{ transform: "none" }, { transform: `translateY(${way}px)` }]),
+    play(dialog, [{ opacity: 1 }, { opacity: 0 }], {
+      pseudoElement: "::backdrop",
+    }),
+  ]);
+}
+
+// Closes a window. The keyboard leaves along with it, and data-closing says that nothing is to make
+// room for that any more.
+export async function closeWindow(dialog, goAway = slideDown) {
   if (!dialog?.open || dialog.hasAttribute("data-closing")) return;
 
   dialog.toggleAttribute("data-closing", true);
@@ -40,21 +70,7 @@ export async function closeWindow(dialog) {
     if (!still()) await drawn();
   }
 
-  const sheet = dialog.querySelector('[data-ds--dialog-target="content"]');
-  if (sheet && !window.matchMedia("(min-width: 1024px)").matches) {
-    // Past the edge of the screen, however little of it the sheet takes over a keyboard.
-    const way =
-      document.documentElement.clientHeight - sheet.getBoundingClientRect().top;
-    await Promise.all([
-      play(sheet, [
-        { transform: "none" },
-        { transform: `translateY(${way}px)` },
-      ]),
-      play(dialog, [{ opacity: 1 }, { opacity: 0 }], {
-        pseudoElement: "::backdrop",
-      }),
-    ]);
-  }
+  if (!still()) await goAway(dialog);
   dialog.close();
   dialog.removeAttribute("data-closing");
 }
@@ -105,6 +121,28 @@ export const appearingLasts = () =>
   TILES_IN_TURN * milliseconds("--transition-delay-appear") +
   timing("appear").duration;
 
+// They go the way they came, the last one first and in less time. Returns when the window is all but
+// empty: with the first one, the last to go, on its way.
+export function disappear(rows) {
+  const step = milliseconds("--transition-delay-leave");
+  const away = {
+    opacity: 0,
+    transform: `translateY(${token("--motion-appear-rise")})`,
+  };
+  const delayOf = (index) => Math.min(index, TILES_IN_TURN) * step;
+
+  const { duration, easing } = timing("leave");
+  [...rows].reverse().forEach((row, index) => {
+    row.animate([{}, away], {
+      duration,
+      easing,
+      delay: delayOf(index),
+      fill: "forwards",
+    });
+  });
+  return delayOf(rows.length - 1) + duration / 2;
+}
+
 // The main button of a screen lets go of the finger: grown to the full, however short the tap was,
 // it shrinks to nothing. It stays so until the animation is cancelled.
 export function shrinkAway(button) {
@@ -116,5 +154,17 @@ export function shrinkAway(button) {
       { scale: 0 },
     ],
     { ...timing("press"), fill: "forwards" },
+  );
+}
+
+// And comes back from nothing the same way.
+export function growBack(button, delay = 0) {
+  button.animate(
+    [
+      { scale: 0 },
+      { scale: token("--motion-press-scale"), offset: 0.7 },
+      { scale: 1 },
+    ],
+    { ...timing("press"), delay, fill: "backwards" },
   );
 }
