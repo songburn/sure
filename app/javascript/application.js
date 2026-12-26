@@ -63,6 +63,17 @@ HwComboboxController.prototype._clearInvalidQuery = function() {
   }
 };
 
+// Open the suggestions for whatever is typed. The combobox does it by the key pressed, and only for
+// Latin letters and digits, so in a field reached with Tab nothing came up for a Russian name.
+const originalFilterAndSelect = HwComboboxController.prototype.filterAndSelect;
+HwComboboxController.prototype.filterAndSelect = function(event) {
+  if (this._isClosed && event.inputType?.startsWith("insert")) {
+    this.open();
+    this._expand();
+  }
+  originalFilterAndSelect.call(this, event);
+};
+
 // Fix Back after a frame visit with data-turbo-action (the period picker).
 // Turbo promotes it to a page visit that renders nothing, because turbo_rails'
 // frame layout has none of the page's data-turbo-track assets, so Turbo never
