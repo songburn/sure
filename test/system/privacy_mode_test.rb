@@ -72,15 +72,46 @@ class PrivacyModeTest < ApplicationSystemTestCase
     assert_equal "disc", page.evaluate_script("getComputedStyle(arguments[0]).webkitTextSecurity", find_field("entry[amount]"))
   end
 
-  test "spending by category stays readable and income is hidden" do
+  test "the amounts by category are hidden, in the list and inside a category" do
     create_transaction(account: accounts(:depository), date: Date.current, amount: -5000, category: categories(:income))
     turn_on_privacy_mode
     visit reports_path(period_type: :monthly)
     click_button I18n.t("reports.compact.views.list")
 
     row = "[data-category='category-%s'] td span.privacy-sensitive"
-    assert_equal "none", dots_of(row % @category.id)
+    assert_equal '"••••"', dots_of(row % @category.id)
     assert_equal '"••••"', dots_of(row % categories(:income).id)
+
+    page.driver.browser.manage.window.resize_to(500, 900)
+    visit reports_path(period_type: :last_6_months)
+    click_button I18n.t("reports.compact.views.list")
+    phone_row = find("[data-testid='breakdown-phone'] summary", text: "Private Coffee")
+    assert_equal '"••••"', dots_of("span.privacy-sensitive.shrink-0", within: phone_row)
+
+    phone_row.click
+    within("[data-testid='category-months']") do
+      find("button[aria-label*='$16']").click
+      assert_text I18n.l(Date.current, format: :month_year)
+      assert_no_selector ".privacy-amount", visible: true
+      assert_no_selector ".privacy-open"
+      assert_equal '"••••"', dots_of("[data-category-months-target='caption'] .privacy-sensitive")
+    end
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
+
+  test "how far a category is from normal is told without the amount" do
+    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
+    1.upto(5) { |months| create_transaction(account: accounts(:depository), date: Date.current.beginning_of_month << months, amount: 500, category: @category) }
+    create_transaction(account: accounts(:depository), date: Date.current, amount: 4000, category: @category)
+    turn_on_privacy_mode
+    visit reports_path(period_type: :monthly)
+    click_button I18n.t("reports.compact.views.list")
+
+    change = find("[data-category='category-#{@category.id}'] .text-destructive")
+    assert_match(/\A\+\$[\d,]+ to normal\z/, change.text(:all).squish)
+    assert_equal '"••••"', dots_of(".privacy-sensitive", within: change)
+    assert_equal "none", page.evaluate_script("getComputedStyle(arguments[0], '::after').content", change)
   end
 
   # Looks for the amounts themselves, so a page that forgets to hide one fails.
@@ -181,8 +212,8 @@ class PrivacyModeTest < ApplicationSystemTestCase
       assert_equal [ open, crossed ], seen
     end
 
-    def dots_of(selector)
-      element = find(selector, match: :first)
+    def dots_of(selector, within: page)
+      element = within.find(selector, match: :first)
       page.evaluate_script("getComputedStyle(arguments[0], '::after').content", element)
     end
 end

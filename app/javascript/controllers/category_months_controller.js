@@ -35,7 +35,9 @@ export default class extends Controller {
   }
 
   #show(view) {
-    this.captionTarget.textContent = view.caption ?? "";
+    const [caption, amount] = this.captionTarget.children;
+    caption.textContent = view.caption ?? "";
+    amount.textContent = view.amount ?? "";
     this.captionTarget.hidden = !view.caption;
     this.averageTarget.hidden = Boolean(view.caption);
     view.parts.forEach(([amount, share], i) => {

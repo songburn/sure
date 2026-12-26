@@ -2,7 +2,7 @@
  *
  * .privacy-sensitive  hidden while the mode is on
  * .privacy-open       on the same element or around it: stays readable (operations,
- *                     bills, trips, spending by category, the shape of a chart)
+ *                     bills, trips, the shape of a chart)
  * .privacy-amount     an amount drawn inside a chart: hidden even there
  */
 

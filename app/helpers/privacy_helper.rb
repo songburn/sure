@@ -11,6 +11,12 @@ module PrivacyHelper
     "privacy-open" unless series.typed_income? || (series.amount.negative? && !series.transfer?)
   end
 
+  # A translation with an `amount` in it: privacy mode hides that alone, the words around it stay.
+  def t_with_private_amount(key, amount, sign: "")
+    before, after = t(key, amount: "#{sign}|").split("|", 2)
+    safe_join([ before, tag.span(amount, class: "privacy-sensitive"), after ])
+  end
+
   private
     def incoming_entry?(entry)
       entry.amount.negative? && !(entry.transaction? && entry.entryable.transfer?)
