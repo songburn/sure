@@ -103,7 +103,7 @@ class PhoneEntryFormTest < ActionDispatch::IntegrationTest
 
     assert_select "#phone_transfer_form .segmented-control", count: 0
     assert_select "#phone_transfer_form h2:not(.sr-only)", text: "New transfer"
-    assert_select "#phone_transfer_form [data-action='DS--dialog#close']"
+    assert_select "#phone_transfer_form [data-action='phone-entry#close']"
   end
 
   test "a refused transfer comes back in the phone's window as it was filled in" do

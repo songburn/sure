@@ -21,7 +21,7 @@
       <section class="<%= PhoneEntriesHelper::TYPES_CLASSES %>">
         <%# Focused first, or the button beside it would be drawn with a ring. %>
         <h2 id="<%= dialog.title_id %>" class="grow font-medium text-primary outline-none" tabindex="-1" autofocus><%= t("transfers.form.transfer") %></h2>
-        <%= dialog.close_button %>
+        <%= phone_close_button %>
       </section>
 
       <%= render "phone_entries/transfer_remark", transfer: transfer %>
@@ -103,5 +103,5 @@
           frame: "_top"
         ) %>
   <% end %>
-  <% dialog.with_action(text: t("phone_entries.recorded.done"), size: :lg, full_width: true, data: { action: "phone-entry#leave DS--dialog#close" }) %>
+  <% dialog.with_action(text: t("phone_entries.recorded.done"), size: :lg, full_width: true, data: { action: "phone-entry#close" }) %>
 <% end %>

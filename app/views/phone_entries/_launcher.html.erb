@@ -11,7 +11,12 @@
         href: new_transaction_path,
         label: t("transactions.new.new_transaction"),
         class_name: "[body:has([data-bulk-select-target=selectionBar]:not(.hidden))_&]:hidden",
-        data: { action: "phone-entry-launcher#open", testid: "phone-entry" } %>
+        data: {
+          action: "pointerup->phone-entry-launcher#release phone-entry-launcher#open",
+          # The form is here already, and Safari puts the tap off until the timer of the prefetch runs out.
+          turbo_prefetch: false,
+          testid: "phone-entry"
+        } %>
   <template data-phone-entry-launcher-target="template">
     <%= render "phone_entries/dialog", entry: entry, deferred: deferred %>
   </template>

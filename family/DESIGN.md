@@ -1,0 +1,57 @@
+# How the app looks and moves
+
+What the owner has settled, so that it need not be said again. Read it before touching anything one
+sees; when something new is approved, add it here. The general rules of Sure's design system are in
+[design-system.md](../docs/llm-guides/design-system.md).
+
+## Tokens
+
+Colours, shadows, radii and movements are tokens in
+[`sure.tokens.json`](../design/tokens/sure.tokens.json). After a change there run
+`npm run tokens:build` and `node mobile/tool/generate_sure_tokens.mjs`, and commit the generated files
+along with it. Need a value that is not there? Look for the token whose *role* fits; add one only for a
+new role.
+
+## Movement
+
+Pick the row by what happens, not by the number.
+
+| What happens | How it moves | Tokens (classes) | In code |
+| --- | --- | --- | --- |
+| A page, or a window opened by a button of its own, comes | its tiles fade in and rise 12px one after another, top to bottom | `appear` | `appear` in [`motion.js`](../app/javascript/utils/motion.js) |
+| The next page or window is awaited | what is shown pales | `dim` | `dim` in [`page_motion.js`](../app/javascript/utils/page_motion.js) |
+| The main button of a screen («+») is pressed | grows under the finger; if it opens a window, shrinks to nothing | `press`, `motion-press-scale` | `shared/_floating_add`, `shrinkAway` |
+| Any other button or row is pressed | pales | none | the rule on `<body>` in `_htmldoc` |
+| An item of a list opens as a window; a screen comes over a form | slides in, and back out the same way | `window` (`duration-window ease-window`) | `starting:` classes, `phone_entries/_screen` |
+| Any window of the phone closes | slides down off the screen, together with the keyboard | `window` | `closeWindow`; «×» is `phone_close_button` |
+| The keyboard comes or goes | the rows make room in step, nothing jumps | `keyboard` (`duration-keyboard ease-keyboard`) | `PhoneEntriesHelper::MOTION` |
+| Something small changes in its place | a transition | `change` (`duration-change`) | |
+| The mark of the current tab moves | slides to the new one | `mark` | `slideNavFrom` |
+
+- Nothing appears, disappears or changes its place at once.
+- A script takes its timing from `timing("…")` of
+  [`motion_tokens.js`](../app/javascript/utils/motion_tokens.js), a view from the classes.
+  `test/lib/motion_tokens_test.rb` fails on a number written by hand in the files it lists: add new
+  ones to the list.
+- Whoever asked for less motion gets none: `motion-safe:` in classes, `still()` in scripts.
+- Upstream's own views keep their `duration-150` and the like, or every merge would conflict.
+
+### On an iPhone
+
+- The keyboard comes only for a field focused within the tap, so a window with a field is made in
+  the browser, not asked of the server.
+- That focus holds the page up. A movement that covers for the wait starts before it, when the finger
+  lets go; one that follows starts after `drawn()`, or it would be half over once it is seen.
+- The height of the keyboard differs between phones. Each one remembers its own
+  ([`phone_keyboard.js`](../app/javascript/utils/phone_keyboard.js)), so that a window opens with the
+  room ready. Never write a height down.
+
+## Look
+
+- Icons of categories, accounts and operations stand bare, without a circle or a plate:
+  `DS::PlainIcon`.
+- A choice with a colour of its own (category, tag) is one rounded shape in a tint of it, filled with
+  the colour once chosen: `TintHelper`.
+- An operation has the same window on a phone whether it is new or recorded: a field is changed in
+  `phone_entries/_fields`, never in one of them.
+- The main action is a wide button at the bottom, above the keyboard.

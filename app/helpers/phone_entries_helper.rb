@@ -2,7 +2,7 @@ module PhoneEntriesHelper
   # A phone says once that its keyboard is there, so the window makes room for it by transitions. All
   # of them last the same, or the rows would drift apart on the way: nothing in here may change its
   # height with the keyboard at once.
-  MOTION = "motion-safe:duration-300 motion-safe:ease-in-out".freeze
+  MOTION = "motion-safe:duration-keyboard motion-safe:ease-keyboard".freeze
   # The panel of the window, for a new operation and a recorded one: the whole screen above the
   # keyboard, whose height is --keyboard (phone_entry_controller). Its shadow, two copies of it one
   # under the other, keeps the page from showing around the keyboard.
@@ -10,7 +10,7 @@ module PhoneEntriesHelper
                    "max-lg:shadow-[0_25vh_var(--color-container),0_50vh_var(--color-container)] " \
                    "in-data-keyboard:h-[calc(100%-var(--keyboard))] in-data-keyboard:pb-0 in-data-keyboard:[&>div]:py-2".freeze
   WINDOW_MOTION = "motion-safe:transition-[height,padding] #{MOTION} motion-safe:[&>div]:transition-[padding] " \
-                  "motion-safe:[&>div]:duration-300 motion-safe:[&>div]:ease-in-out".freeze
+                  "motion-safe:[&>div]:duration-keyboard motion-safe:[&>div]:ease-keyboard".freeze
   # A section under a heading («More»), which waits for the keyboard to close unless it is open.
   SECTION_CLASSES = "[&:not([open])]:max-h-14 in-data-keyboard:[&:not([open])]:max-h-0 in-data-keyboard:[&:not([open])]:my-0 " \
                     "in-data-keyboard:[&:not([open])]:opacity-0 in-data-keyboard:[&:not([open])]:invisible " \
@@ -44,6 +44,19 @@ module PhoneEntriesHelper
         **data
       }
     }
+  end
+
+  # «×» of these windows, which slide away; that of DS::Dialog closes at once.
+  def phone_close_button
+    render DS::Button.new(
+      variant: "icon",
+      size: :sm,
+      class: "ml-auto shrink-0",
+      icon: "x",
+      title: t("ds.dialog.close"),
+      aria_label: t("ds.dialog.close"),
+      data: { action: "phone-entry#close" }
+    )
   end
 
   # The type a new operation starts with.

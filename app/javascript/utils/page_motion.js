@@ -1,4 +1,5 @@
-import { still } from "utils/motion";
+import { appear, appearingLasts, still } from "utils/motion";
+import { timing } from "utils/motion_tokens";
 
 // What moves while one page takes the place of another:
 // - the marks of the current item of the navigation slide to the tapped one;
@@ -9,12 +10,6 @@ import { still } from "utils/motion";
 // first, then the page itself. A movement on its way then goes on in the new
 // body from where it was. Nothing here holds a page back.
 
-const SLIDE = { duration: 380, easing: "cubic-bezier(0.4, 0.1, 0.2, 1)" };
-const DIM = { duration: 160, easing: "ease-out", fill: "forwards" };
-const APPEAR = { duration: 320, easing: "ease-out", fill: "backwards" };
-const BETWEEN_TILES_MS = 80;
-const MAX_WAIT_MS = 480;
-const RISE_PX = 12;
 const TALLEST_ROW_PX = 120;
 const FLOATING = '.fixed, [class*=":fixed"]';
 const DIMMED = 0.35;
@@ -69,23 +64,26 @@ function playSlide() {
 
     mark.animate(
       [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }],
-      SLIDE,
+      timing("mark"),
     ).currentTime = elapsed(slide);
   }
 }
 
-function dim() {
+export function dim() {
   dimming ??= document
     .getElementById("main")
-    ?.animate([{ opacity: 1 }, { opacity: DIMMED }], DIM);
+    ?.animate([{ opacity: 1 }, { opacity: DIMMED }], {
+      ...timing("dim"),
+      fill: "forwards",
+    });
 }
 
-function undim() {
+export function undim() {
   dimming?.cancel();
   dimming = null;
 }
 
-function inSight(element) {
+export function inSight(element) {
   const { width, height, top, bottom } = element.getBoundingClientRect();
   return width > 0 && height > 0 && bottom > 0 && top < window.innerHeight;
 }
@@ -126,14 +124,10 @@ function playAppearing() {
   const main = document.getElementById("main");
   if (!main) return;
 
-  tilesOf(main).forEach((tile, index) => {
-    const delay = Math.min(index * BETWEEN_TILES_MS, MAX_WAIT_MS);
-    for (const piece of piecesOf(tile)) {
-      const from = { opacity: 0 };
-      if (!piece.matches(FLOATING)) from.transform = `translateY(${RISE_PX}px)`;
-      piece.animate([from, {}], { ...APPEAR, delay }).currentTime =
-        elapsed(appearing);
-    }
+  appear(tilesOf(main), {
+    pieces: piecesOf,
+    stays: (piece) => piece.matches(FLOATING),
+    elapsed: elapsed(appearing),
   });
 }
 
@@ -171,7 +165,11 @@ document.addEventListener("turbo:render", () => {
   undim();
 
   const item = itemOf(marks()[0]);
-  if (slide && slide.item === item && elapsed(slide) < SLIDE.duration) {
+  if (
+    slide &&
+    slide.item === item &&
+    elapsed(slide) < timing("mark").duration
+  ) {
     playSlide();
   } else if (lastPlaces) {
     slideNavFrom(lastPlaces);
@@ -184,7 +182,7 @@ document.addEventListener("turbo:render", () => {
     appearing =
       still() || drawnByBrowser ? null : { startedAt: performance.now() };
     if (appearing) playAppearing();
-  } else if (appearing && elapsed(appearing) < MAX_WAIT_MS + APPEAR.duration) {
+  } else if (appearing && elapsed(appearing) < appearingLasts()) {
     playAppearing();
   }
 });

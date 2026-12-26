@@ -22,7 +22,7 @@
         } do |f| %>
       <%= f.hidden_field :entryable_type, value: "Transaction" %>
       <%= hidden_field_tag "entry[idempotency_key]", new_transaction_idempotency_key, id: nil, data: { transaction_form_target: "idempotencyKey" } %>
-      <%= render "phone_entries/fields", entry: entry, dialog: dialog, form: f, categories: @categories, deferred: deferred %>
+      <%= render "phone_entries/fields", entry: entry, form: f, categories: @categories, deferred: deferred %>
 
       <% account_id = entry.account_id || Current.user.default_account_for_transactions&.id || (@manual_accounts.first.id if @manual_accounts.one?) %>
       <%= render layout: "phone_entries/more", locals: { open: account_id.nil? } do %>

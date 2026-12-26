@@ -468,7 +468,7 @@
      } if can_edit_entry? && !@entry.split_child? %>
   <% if on_phone %>
     <% dialog.with_action(size: :lg, class: "shrink-0", **deletion) if deletion %>
-    <% dialog.with_action(text: t("phone_entries.recorded.done"), size: :lg, full_width: true, data: { action: "phone-entry#leave DS--dialog#close" }) %>
+    <% dialog.with_action(text: t("phone_entries.recorded.done"), size: :lg, full_width: true, data: { action: "phone-entry#close" }) %>
   <% elsif deletion %>
     <%# Outside the body, so it closes the window after the sections. %>
     <div class="flex justify-end px-4">

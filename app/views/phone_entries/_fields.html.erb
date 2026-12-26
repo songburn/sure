@@ -1,4 +1,4 @@
-<%# locals: (entry:, dialog:, categories:, form: nil, deferred: false) %>
+<%# locals: (entry:, categories:, form: nil, deferred: false) %>
 <%# The fields of an operation on a phone, the same for a new one (phone_entries/_dialog) and for a
     recorded one (phone_entries/_recorded). A new one gives its form, which holds them all and is
     submitted by the button. Without a form every field saves itself, see PhoneEntriesHelper#phone_entry_part.
@@ -24,7 +24,7 @@
         <%= render "shared/transaction_type_tabs", active_tab: nature == "inflow" ? "income" : "expense", account_id: params[:account_id] %>
       <% end %>
     <% end %>
-    <%= dialog.close_button %>
+    <%= phone_close_button %>
     <%= f.hidden_field :nature, value: nature, id: nil, data: { transaction_type_tabs_target: "natureField", phone_entry_target: "nature" } %>
   <% end %>
 
@@ -65,7 +65,7 @@
   <% end %>
   <%# A set height, so that the row opens and closes in step with the tiles below. %>
   <%= turbo_frame_tag "phone_entry_names",
-        class: "block h-0 has-[button]:h-9 overflow-hidden motion-safe:transition-[height] motion-safe:duration-200",
+        class: "block h-0 has-[button]:h-9 overflow-hidden motion-safe:transition-[height] motion-safe:duration-change",
         data: { phone_entry_target: "names" } %>
 </div>
 

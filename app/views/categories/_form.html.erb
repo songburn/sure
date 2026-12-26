@@ -21,7 +21,7 @@
           <%# A popup beside the icon; on a phone, a screen of its own with the icon at the top. %>
           <%= tag.div class: class_names(
                 "fixed z-50 bg-container touch-pan-y",
-                "max-sm:inset-0 max-sm:flex max-sm:flex-col max-sm:pt-[env(safe-area-inset-top)] max-sm:motion-safe:transition-[translate] max-sm:motion-safe:duration-200",
+                "max-sm:inset-0 max-sm:flex max-sm:flex-col max-sm:pt-[env(safe-area-inset-top)] max-sm:motion-safe:transition-[translate] max-sm:motion-safe:duration-window max-sm:motion-safe:ease-window",
                 "sm:ml-8 sm:mt-2 sm:p-4 sm:h-fit sm:border sm:border-alpha-black-25 sm:rounded-2xl sm:shadow-xs"
               ),
               data: { controller: "swipe-back", color_icon_picker_target: "popup", action: "swipe-back:back->color-icon-picker#close" } do %>

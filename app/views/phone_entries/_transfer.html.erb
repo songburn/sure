@@ -33,7 +33,7 @@
             <%= render "shared/transaction_type_tabs", active_tab: "transfer", account_id: @from_account_id %>
           </div>
         <% end %>
-        <%= dialog.close_button %>
+        <%= phone_close_button %>
       </section>
 
       <%= render "shared/form_errors", model: transfer if transfer.errors.any? %>

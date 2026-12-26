@@ -7,7 +7,7 @@ import 'package:flutter/painting.dart';
 class SureTokens {
   const SureTokens._();
 
-  static const String version = '2.1.0';
+  static const String version = '2.2.0';
   static const String fontSans = 'Geist';
   static const String fontMono = 'Geist Mono';
 

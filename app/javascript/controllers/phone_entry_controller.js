@@ -1,9 +1,15 @@
 import { Controller } from "@hotwired/stimulus";
 import { paintCategoryIcon } from "utils/category_icon";
+import { closeWindow } from "utils/motion";
+import {
+  forgetKeyboard,
+  keyboardHeight,
+  makeRoom,
+  rememberKeyboard,
+} from "utils/phone_keyboard";
 
-const KEYBOARD_MIN_HEIGHT = 150;
-// Below this the form does not fit with a row of suggested names, unless the tiles shrink.
-const ROOMY_HEIGHT = 450;
+// None by then: another one is connected to the phone.
+const KEYBOARD_WAIT_MS = 1000;
 const NAMES_DELAY = 200;
 const TILES_IN_ROW = 4;
 
@@ -49,6 +55,9 @@ export default class extends Controller {
     this.viewport?.addEventListener("resize", this.#fit);
     this.viewport?.addEventListener("scroll", this.#fit);
     this.#fit();
+    if (this.#keyboardExpected) {
+      this.keyboardTimer = setTimeout(this.#giveUpKeyboard, KEYBOARD_WAIT_MS);
+    }
     this.element.addEventListener("phone-entry:filled", this.#filled);
 
     // The ready form can be opened more than once, each time for a new operation.
@@ -61,7 +70,12 @@ export default class extends Controller {
     this.element.removeEventListener("phone-entry:filled", this.#filled);
     this.#paintPage(false);
     clearTimeout(this.namesTimer);
+    clearTimeout(this.keyboardTimer);
     this.#handOver();
+  }
+
+  close() {
+    closeWindow(this.element);
   }
 
   // Back from another screen with no amount yet: it is what comes next.
@@ -333,27 +347,40 @@ export default class extends Controller {
       : "";
   }
 
-  // iOS lays the keyboard over the page without resizing it. The page is measured by its root:
-  // innerHeight shrinks there along with the visual viewport.
-  #fit = () => {
-    if (!this.viewport) return;
+  get #keyboardExpected() {
+    return this.element.hasAttribute("data-keyboard-expected");
+  }
 
-    const { height, offsetTop } = this.viewport;
-    const { clientHeight } = document.documentElement;
-    const keyboard = clientHeight - height > KEYBOARD_MIN_HEIGHT;
-    this.element.toggleAttribute("data-keyboard", keyboard);
-    this.element.toggleAttribute(
-      "data-tight",
-      keyboard && height < ROOMY_HEIGHT,
-    );
-    // Left as it was when the keyboard closes: the panel still has to grow from there.
-    if (keyboard) {
-      this.element.style.setProperty(
-        "--keyboard",
-        `${clientHeight - height}px`,
-      );
+  // iOS lays the keyboard over the page without resizing it.
+  #fit = (event) => {
+    if (!this.viewport || this.element.hasAttribute("data-closing")) return;
+
+    const height = keyboardHeight();
+    // The room is there already, see expectKeyboard.
+    if (height === 0 && this.#keyboardExpected) return;
+
+    if (height > 0) this.#meetKeyboard(height, event?.type);
+    makeRoom(this.element, height);
+    this.element.style.marginBlock =
+      height > 0 ? `${this.viewport.offsetTop}px auto` : "";
+    this.#paintPage(height > 0);
+  };
+
+  // The window opens with the keyboard of the amount; that of the letters has another height.
+  #meetKeyboard(height, eventType) {
+    clearTimeout(this.keyboardTimer);
+    this.element.removeAttribute("data-keyboard-expected");
+    if (
+      eventType === "resize" &&
+      document.activeElement === this.amountTarget
+    ) {
+      rememberKeyboard(height);
     }
-    this.element.style.marginBlock = keyboard ? `${offsetTop}px auto` : "";
-    this.#paintPage(keyboard);
+  }
+
+  #giveUpKeyboard = () => {
+    this.element.removeAttribute("data-keyboard-expected");
+    forgetKeyboard();
+    this.#fit();
   };
 }

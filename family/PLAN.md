@@ -578,6 +578,9 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/controllers/{portfolios_controller,accounts_controller,concerns/periodable}_test.rb`, `test/components/UI/account/chart_test.rb`, `test/system/{period_picker_back,account_chart_drag_select,chart_touch}_test.rb` | they pick the period the new way; `periodable_test` goes through a loan (feature 6) |
 | `app/models/market_data_importer.rb` | one line: the rates of picked currencies (feature 6) |
 | `test/controllers/portfolios_controller_test.rb` | the overview, the period picker and the number of queries (feature 6) |
+| `design/tokens/sure.tokens.json`, `app/assets/tailwind/sure-design-system/_generated.css`, `mobile/lib/theme/sure_tokens.dart` | the motion tokens, see [DESIGN.md](DESIGN.md). The last two are generated: on a merge conflict settle the first and generate them again (complaints) |
+| `app/javascript/controllers/color_icon_picker_controller.js`, `app/views/categories/_form.html.erb` | the slide of the phone's screen is timed by them (complaints) |
+| `CLAUDE.md` | one line: the way to DESIGN.md (complaints) |
 | `docs/api/openapi.yaml` | regenerated for the same endpoint (feature 4); on a merge conflict regenerate, do not merge by hand |
 
 ## Owner's complaints to work on

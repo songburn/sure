@@ -9,6 +9,6 @@
       transaction_form_account_currencies_value: { entry.account_id => entry.account.currency }.to_json
     } do %>
   <%= hidden_field_tag nil, entry.account_id, id: nil, data: { transaction_form_target: "account" } %>
-  <%= render "phone_entries/fields", entry: entry, dialog: dialog, categories: Current.family.categories.alphabetically_by_hierarchy %>
+  <%= render "phone_entries/fields", entry: entry, categories: Current.family.categories.alphabetically_by_hierarchy %>
 <% end %>
 <%= render "phone_entries/currencies" %>

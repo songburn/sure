@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus";
+import { timing } from "utils/motion_tokens";
 
 const KEYBOARD_MIN_HEIGHT = 150;
-const SLIDE = { duration: 200, easing: "ease-out" };
 
 // Previews the color and the icon picked in a category or goal form.
 export default class extends Controller {
@@ -147,7 +147,10 @@ export default class extends Controller {
     )
       return;
 
-    return this.popupTarget.animate({ translate: [from, to] }, SLIDE).finished;
+    return this.popupTarget.animate(
+      { translate: [from, to] },
+      timing("window"),
+    ).finished;
   }
 
   // On a phone the category form shows the popup as a screen of its own.

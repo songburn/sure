@@ -13,6 +13,8 @@ module PhoneBrowser
 
     def stop_phone
       online
+      # Slowed down by one test, the browser would stay so for the ones after it.
+      cdp "Animation.setPlaybackRate", playbackRate: 1
       cdp "Emulation.clearDeviceMetricsOverride"
       cdp "Network.setUserAgentOverride", userAgent: ""
       cdp "Network.setBypassServiceWorker", bypass: false
@@ -63,7 +65,7 @@ module PhoneBrowser
 
     # Until nothing in the window is on its way any more.
     def settled
-      assert_eventually { page.evaluate_script("document.querySelector('dialog[open]').getAnimations({ subtree: true }).filter((a) => a.transitionProperty).length") == 0 }
+      assert_eventually { page.evaluate_script("document.querySelector('dialog[open]').getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations !== Infinity && a.playState !== 'finished').length") == 0 }
     end
 
     def hold_requests

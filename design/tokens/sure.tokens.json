@@ -1,6 +1,6 @@
 {
   "$schema": "https://design-tokens.github.io/community-group/format/",
-  "$version": "2.1.0",
+  "$version": "2.2.0",
   "$description": "Sure design tokens. Single source of truth. Hand-edit; run `npm run tokens:build` to regenerate CSS. Template syntax in $value strings: `{path.to.token}` resolves to `var(--path-to-token)`; `{path|N%}` becomes `--alpha(var(--path) / N%)`. Utility tokens whose value lacks `{}` are treated as raw Tailwind class lists for @apply.",
 
   "font": {
@@ -269,6 +269,32 @@
 
   "animate": {
     "stroke-fill": { "$value": "stroke-fill 3s 300ms forwards", "$type": "transition" }
+  },
+
+  "transition-duration": {
+    "press":    { "$value": "240ms", "$type": "duration", "$description": "The main button of a screen: grows under the finger, then shrinks away as its window opens." },
+    "change":   { "$value": "200ms", "$type": "duration", "$description": "Something small changes where it is: a tile, a row that unfolds, a gap." },
+    "window":   { "$value": "200ms", "$type": "duration", "$description": "A window or a screen slides in or out." },
+    "keyboard": { "$value": "300ms", "$type": "duration", "$description": "A window makes room for the phone's keyboard." },
+    "dim":      { "$value": "160ms", "$type": "duration", "$description": "What is shown pales while the next page is awaited." },
+    "appear":   { "$value": "320ms", "$type": "duration", "$description": "A tile of a page that has just opened appears." },
+    "mark":     { "$value": "380ms", "$type": "duration", "$description": "The mark of the current item slides to another one." }
+  },
+
+  "transition-delay": {
+    "appear": { "$value": "80ms", "$type": "duration", "$description": "How much later than the tile above it a tile appears." }
+  },
+
+  "ease": {
+    "window":   { "$value": "cubic-bezier(0, 0, 0.2, 1)", "$type": "cubicBezier", "$description": "Goes with transition-duration.window." },
+    "keyboard": { "$value": "cubic-bezier(0.4, 0, 0.2, 1)", "$type": "cubicBezier", "$description": "Goes with transition-duration.keyboard." },
+    "appear":   { "$value": "ease-out", "$type": "cubicBezier", "$description": "Goes with transition-duration.appear and dim." },
+    "mark":     { "$value": "cubic-bezier(0.4, 0.1, 0.2, 1)", "$type": "cubicBezier", "$description": "Goes with transition-duration.mark." }
+  },
+
+  "motion": {
+    "appear-rise": { "$value": "12px", "$type": "dimension", "$description": "How far below its place a tile starts to appear." },
+    "press-scale": { "$value": "1.12", "$type": "number", "$description": "How large the main button grows under the finger." }
   },
 
   "utility": {

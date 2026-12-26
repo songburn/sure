@@ -7,7 +7,7 @@
 <%= render DS::Dialog.new(
       variant: :drawer,
       disable_frame: true,
-      content_class: "#{PhoneEntriesHelper::WINDOW_CLASSES} motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:starting:translate-y-full",
+      content_class: "#{PhoneEntriesHelper::WINDOW_CLASSES} motion-safe:transition-transform motion-safe:duration-window motion-safe:ease-window motion-safe:starting:translate-y-full",
       data: { opening: true, turbo_temporary: true }
     ) do |dialog| %>
   <% grey = "bg-container-inset motion-safe:animate-pulse" %>
