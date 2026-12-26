@@ -6,7 +6,8 @@ export default class extends ExchangeRateFormController {
     ...ExchangeRateFormController.targets,
     "fromAccount",
     "toAccount",
-    "currency"
+    "currency",
+    "fees"
   ];
   // Recorded: the fields save themselves, and what arrived says the rate already.
   static values = { recorded: Boolean };
@@ -32,11 +33,17 @@ export default class extends ExchangeRateFormController {
     this.dialog?.removeEventListener("close", this.#refreshPage);
   }
 
+  // Drawn again after a change is saved, by when another account may be chosen.
+  feesTargetConnected() {
+    this.#showFeeCurrencies();
+  }
+
   // A recorded transfer keeps its rate until it is between other currencies. Swapped, or back between
   // those it had before, it goes on with the rate it had then.
   checkCurrencyDifference() {
     this.#leaveOutChosen();
     this.#showCurrency();
+    this.#showFeeCurrencies();
     if (this.recordedValue) {
       if (this.pair === this.#pair) return this.save();
       this.pair = this.#pair;
@@ -205,6 +212,18 @@ export default class extends ExchangeRateFormController {
 
     this.currencyTarget.value = currency;
     this.currencyTarget.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  // Each fee is paid from the account on its side. A locked transfer has no accounts to follow.
+  #showFeeCurrencies() {
+    if (!this.hasFeesTarget || !this.hasFromAccountTarget) return;
+
+    const symbols = JSON.parse(this.feesTarget.dataset.symbols);
+    const [from, to] = this.#accounts;
+    for (const [side, account] of Object.entries({ from, to })) {
+      this.feesTarget.querySelector(`[data-side="${side}"]`).textContent =
+        symbols[account.value] ?? "";
+    }
   }
 
   hasRequiredExchangeRateTargets() {

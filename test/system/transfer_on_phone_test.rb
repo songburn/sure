@@ -85,6 +85,7 @@ class TransferOnPhoneTest < ApplicationSystemTestCase
     choose_account "to", @from
     assert_text "125.00 USD"
     find("summary", text: "MORE").click
+    assert_equal [ "€", "$" ], fee_currencies
     fill_in "Outgoing transfer fee", with: "2"
     save
 
@@ -200,6 +201,21 @@ class TransferOnPhoneTest < ApplicationSystemTestCase
     assert_equal(-80, transfer.inflow_transaction.entry.amount)
   end
 
+  test "the fees of a recorded transfer say in which currency they are" do
+    transfer = record(to: euros, exchange_rate: 0.8, source_fee_amount: 1)
+    open_recorded transfer
+    find("summary", text: "MORE").click
+    assert_equal [ "$", "€" ], fee_currencies
+
+    # At once, and still so once they are drawn again as saved.
+    page.execute_script("document.querySelector('[data-transfer-form-target~=fees]').dataset.old = true")
+    click_on "Swap accounts"
+    assert_equal [ "€", "$" ], fee_currencies
+    assert_no_selector "[data-transfer-form-target='fees'][data-old]"
+    assert_equal [ "€", "$" ], fee_currencies
+    assert_equal [ 1, "EUR" ], transfer.reload.fee_transactions.sole.entry.then { |fee| [ fee.amount, fee.currency ] }
+  end
+
   test "the amount and the day of a recorded transfer are saved, also when the window is closed at once" do
     transfer = record(to: euros, exchange_rate: 0.8)
     open_recorded transfer
@@ -240,7 +256,7 @@ class TransferOnPhoneTest < ApplicationSystemTestCase
   end
 
   test "a transfer from the bank keeps its accounts, day and amount, but takes a note" do
-    transfer = record(to: @to)
+    transfer = record(to: euros, exchange_rate: 0.8)
     transfer.inflow_transaction.entry.update!(external_id: "bank-1", source: "plaid")
     open_recorded transfer
     within "#drawer dialog" do
@@ -249,6 +265,7 @@ class TransferOnPhoneTest < ApplicationSystemTestCase
       assert_no_button "Swap accounts"
       assert_selector "#to_account_id_trigger[disabled]"
       find("summary", text: "MORE").click
+      assert_equal [ "$", "€" ], fee_currencies
       find_field("Notes").set("Rent").send_keys(:tab)
     end
     assert_eventually { transfer.reload.notes == "Rent" }
@@ -309,6 +326,8 @@ class TransferOnPhoneTest < ApplicationSystemTestCase
       assert_no_selector "#phone_transfer_form"
       assert_text "Transfer created"
     end
+
+    def fee_currencies = all("[data-transfer-form-target='fees'] [data-side]", count: 2).map(&:text)
 
     def newest = Transfer.order(:created_at).last
 

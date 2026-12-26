@@ -745,7 +745,8 @@ Collected 2026-12-22; the owner wants the other features first.
     keeps the rest in step: the names given by the app, the fees, whether it counts as a contribution, the
     BTC bought with it, the balances of the accounts it left.
     - The rate stays as it was until the currencies change; a swap turns it round. The amount and the fees
-      keep their numbers and take the currency of the new account.
+      keep their numbers and take the currency of the new account. Asked for by the owner: each fee shows
+      the sign of that currency (`transfers/_fees`, in the form on a computer too).
     - What came from a bank or belongs to a split keeps its accounts, day and amount. A suggested match
       keeps the usual window, which compares its two sides.
     - The page behind is loaded anew as the window closes, so the row stands under its new day.

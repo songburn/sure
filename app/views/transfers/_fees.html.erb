@@ -1,0 +1,24 @@
+<%# locals: (form:, from_id: nil, to_id: nil, values: nil, data: {}, disabled: false) %>
+<%# What the banks took, each fee in the currency of the account that pays it. transfer_form_controller
+    changes the currency along with the account. %>
+<% symbols = @accounts.to_h { |account| [ account.id, Money::Currency.new(account.currency).symbol ] } %>
+<%= tag.div class: "space-y-2", data: { transfer_form_target: "fees", symbols: symbols } do %>
+  <% [ [ :source, :outgoing_fee, :from, from_id ], [ :destination, :incoming_fee, :to, to_id ] ].each do |fee, label, side, account_id| %>
+    <% field = :"#{fee}_fee_amount" %>
+    <div class="form-field">
+      <div class="form-field__body">
+        <%= form.label field, t("transfers.form.#{label}"), class: "form-field__label" %>
+        <div class="flex items-center gap-1">
+          <span id="<%= form.field_id(field, :currency) %>" class="text-subdued text-sm empty:hidden" data-side="<%= side %>"><%= symbols[account_id] %></span>
+          <%= form.number_field field,
+                label: false,
+                min: 0, step: "any", placeholder: "0.00", inputmode: "decimal",
+                disabled: disabled,
+                aria: { describedby: form.field_id(field, :currency) },
+                data: data,
+                **(values ? { value: values[field] } : {}) %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+<% end %>

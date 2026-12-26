@@ -12,15 +12,11 @@
   <% end %>
 
   <%= styled_form_with model: transfer, data: { controller: "auto-submit-form" }, class: "space-y-2" do |f| %>
-    <% { source: :outgoing_fee, destination: :incoming_fee }.each do |side, label| %>
-      <% fee = transfer.public_send(:"derived_#{side}_fee_amount") %>
-      <%= f.number_field :"#{side}_fee_amount",
-            value: (number_with_precision(fee, precision: 4, strip_insignificant_zeros: true, locale: :en, delimiter: "") if fee.positive?),
-            label: t("transfers.form.#{label}"),
-            min: 0, step: "any", placeholder: "0.00", inputmode: "decimal",
-            disabled: !@editable,
-            data: { auto_submit_form_target: "auto" } %>
-    <% end %>
+    <% fees = { source_fee_amount: transfer.derived_source_fee_amount, destination_fee_amount: transfer.derived_destination_fee_amount } %>
+    <%= render "transfers/fees", form: f, from_id: legs.first.account_id, to_id: legs.last.account_id,
+          values: fees.transform_values { |fee| number_with_precision(fee, precision: 4, strip_insignificant_zeros: true, locale: :en, delimiter: "") if fee.positive? },
+          disabled: !@editable,
+          data: { auto_submit_form_target: "auto" } %>
   <% end %>
 
   <% if transfer.categorizable? %>

@@ -60,10 +60,7 @@
       <%= render "phone_entries/exchange_rate", form: f, controller: "transfer-form" %>
 
       <%= render layout: "phone_entries/more" do %>
-        <% { source: :outgoing_fee, destination: :incoming_fee }.each do |side, label| %>
-          <%= f.number_field :"#{side}_fee_amount", value: sent[:"#{side}_fee_amount"], label: t("transfers.form.#{label}"),
-                min: 0, step: "any", placeholder: "0.00", inputmode: "decimal" %>
-        <% end %>
+        <%= render "transfers/fees", form: f, from_id: from&.id, to_id: sent[:to_account_id], values: sent %>
         <%= render DS::TagSelect.new(form: f, tags: @tags, selected_ids: Array(transfer.tag_ids)) %>
       <% end %>
     <% end %>

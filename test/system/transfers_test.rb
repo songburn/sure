@@ -40,6 +40,22 @@ class TransfersTest < ApplicationSystemTestCase
     assert_no_selector "[role='option'][data-value='#{accounts(:credit_card).id}']"
   end
 
+  test "a fee shows the currency of the account that pays it" do
+    euros = @user.family.accounts.create!(name: "Euros", balance: 1000, currency: "EUR", accountable: Depository.new)
+    click_on "New transaction"
+    click_on "Transfer"
+    select_ds("From", accounts(:depository))
+    find("summary", text: "BANK CHARGES").click
+    assert_selector "[data-side='from']", text: "$"
+    assert_no_selector "[data-side='to']"
+
+    select_ds("To", euros)
+    assert_selector "[data-side='to']", text: "€"
+    click_on "Swap accounts"
+    assert_selector "[data-side='from']", text: "€"
+    assert_selector "[data-side='to']", text: "$"
+  end
+
   test "shows exchange rate field for different currencies" do
     # Create an account with a different currency
     eur_account = @user.family.accounts.create!(
