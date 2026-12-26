@@ -131,6 +131,18 @@ class LunchflowItemsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Failed to create accounts: An unexpected error occurred", flash[:alert]
   end
 
+  test "account selection leaves out a return address on another site" do
+    provider = mock("lunchflow_provider")
+    provider.stubs(:get_accounts).returns(accounts: [ { id: "acc_1", name: "Checking", currency: "USD", status: "ACTIVE" } ])
+    Provider::LunchflowAdapter.stubs(:build_provider).returns(provider)
+
+    get select_accounts_lunchflow_items_url, params: { accountable_type: "Depository", return_to: "//elsewhere.example/page" }
+
+    assert_response :success
+    assert_select "a[href=?]", new_account_path
+    assert_not_includes response.body, "elsewhere.example"
+  end
+
   test "account selection localizes an unexpected error in German" do
     @user.update!(locale: "de")
     Provider::LunchflowAdapter.stubs(:build_provider).raises(StandardError, "Synthetic failure")

@@ -204,6 +204,20 @@ class MercuryItemsControllerTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, %(value="#{@second_item.id}")
   end
 
+  test "select accounts leaves out a return address on another site" do
+    provider = mock("mercury_provider")
+    provider.stubs(:get_accounts).returns(accounts: mercury_accounts_payload)
+    Provider::Mercury.stubs(:new).returns(provider)
+
+    get select_accounts_mercury_items_url, params: {
+      mercury_item_id: @second_item.id, accountable_type: "Depository", return_to: "//elsewhere.example/page"
+    }
+
+    assert_response :success
+    assert_select "a[href=?]", new_account_path
+    assert_not_includes @response.body, "elsewhere.example"
+  end
+
   test "select existing account renders the selected mercury item id" do
     account = @family.accounts.create!(
       name: "Manual Checking",
