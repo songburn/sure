@@ -517,7 +517,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/models/background_job_health_test.rb` | one `require`: it leaned on another test file to load the class, which four test jobs keep apart |
 | `app/controllers/transactions_controller.rb`, `app/views/transactions/index.html.erb`, `config/routes.rb` | phones get their own form and «+» (complaints): one `include`, the launcher instead of the button, `resources :phone_entry_names` |
 | `app/javascript/application.js` | free text typed into a combobox survives closing it before the server answers; whatever is typed opens its suggestions, not only Latin letters (complaints) |
-| `app/javascript/application.js`, `config/application.rb`, `app/views/layouts/shared/_htmldoc.html.erb` | six imports, one middleware, the dimming of whatever is pressed, the templates of the connection message and of the opening window (speed) |
+| `app/javascript/application.js`, `config/application.rb`, `app/views/layouts/shared/_htmldoc.html.erb` | six imports, one middleware, the dimming of whatever is pressed, the templates of the connection message and of the opening window, the height of the page before the scripts have set it (speed) |
 | `app/controllers/transactions_controller.rb`, `app/controllers/recurring_occurrences_controller.rb` | include `InstantSaves` (speed) |
 | `app/views/transactions/_transaction.html.erb`, `transactions/show.html.erb`, `recurring_occurrences/show.html.erb` | data attributes for the instant window, deleting and paying (speed) |
 | `app/views/layouts/shared/_nav_item.html.erb` | the look of the current item hangs on `aria-current`, so that the browser can move it; its two marks (`data-nav-mark`) are layers of their own, which slide (speed) |

@@ -43,6 +43,22 @@ class OperationsListTest < ApplicationSystemTestCase
     assert_equal days, days.uniq.sort.reverse
   end
 
+  test "until the scripts have measured the window, the page is no taller than it" do
+    # The one that measures never comes, as if it were the last to load.
+    cdp "Network.setCacheDisabled", cacheDisabled: true
+    cdp "Network.setBlockedURLs", urls: [ "*viewport_controller*" ]
+    visit transactions_path(period: "all_time")
+    assert_selector "[id^=entry-group-]:not([id$=totals])", minimum: 10
+    sleep 0.5
+
+    assert_empty page.evaluate_script("document.documentElement.style.getPropertyValue('--app-height')")
+    assert_operator page.evaluate_script("document.getElementById('main').clientHeight"), :<, 844
+    assert_equal 10, days.size, "the end of the list is not in sight"
+  ensure
+    cdp "Network.setBlockedURLs", urls: []
+    cdp "Network.setCacheDisabled", cacheDisabled: false
+  end
+
   test "without a connection the list offers to try again" do
     offline
     scroll_to_end

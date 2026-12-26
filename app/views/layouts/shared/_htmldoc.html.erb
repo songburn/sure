@@ -8,14 +8,14 @@
   data-theme="<%= theme %>"
   data-controller="theme viewport"
   data-theme-user-preference-value="<%= Current.user&.theme || "system" %>"
-  class="h-[var(--app-height, 100dvh)] text-primary bg-surface overflow-hidden overscroll-none font-sans <%= @os %>">
+  class="h-[var(--app-height,100dvh)] text-primary bg-surface overflow-hidden overscroll-none font-sans <%= @os %>">
   <head>
     <%= render "layouts/shared/head" %>
     <%= yield :head %>
   </head>
 
   <%# A finger has no hover: whatever it presses dims, and stays so while its page loads (tap_feedback.js). %>
-  <body class="h-[var(--app-height)] overflow-hidden antialiased pointer-coarse:[&_:is(a,button,summary):not(:disabled):is(:active,[data-waiting])]:opacity-60"<% if sidebar_aware %> data-controller="notification-tray"<% end %>>
+  <body class="h-[var(--app-height,100dvh)] overflow-hidden antialiased pointer-coarse:[&_:is(a,button,summary):not(:disabled):is(:active,[data-waiting])]:opacity-60"<% if sidebar_aware %> data-controller="notification-tray"<% end %>>
     <% if Rails.env.development? %>
       <button hidden data-controller="hotkey" data-hotkey="t t /" data-action="theme#toggle"></button>
     <% end %>
