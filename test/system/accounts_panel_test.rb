@@ -12,11 +12,16 @@ class AccountsPanelTest < ApplicationSystemTestCase
     @account = accounts(:depository)
     start_phone user_agent: IPHONE
     sign_in @user
+    # The browser keeps 250 requests, and the scripts of a page alone are about as many.
+    @script = cdp("Page.addScriptToEvaluateOnNewDocument", source: "performance.setResourceTimingBufferSize(1000)")["identifier"]
     visit transactions_path
   end
 
   teardown do
-    stop_phone if devtools?
+    if devtools?
+      cdp "Page.removeScriptToEvaluateOnNewDocument", identifier: @script
+      stop_phone
+    end
   end
 
   test "the accounts load when the panel is opened" do
