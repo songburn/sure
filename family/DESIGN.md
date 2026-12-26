@@ -64,4 +64,8 @@ Pick the row by what happens, not by the number.
   the rare fields under «More». A vehicle is the example: `vehicles/_phone`.
 - A list of accounts and of other things to choose from is one `DS::Select`, with a heading over each
   `group`.
+- A switch between views of the same figures («Map / List», «Chart / Table») stands on the title row of
+  its section, on the right, and is gone while the section is closed: `shared/_view_switch`, with
+  `view_key` in the section. What belongs to one view only, such as the legend of a chart, is inside
+  that view. Filters and switches between pages are not that and stay above what they change.
 - The main action is a wide button at the bottom, above the keyboard.

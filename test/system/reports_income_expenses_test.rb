@@ -15,6 +15,7 @@ class ReportsIncomeExpensesTest < ApplicationSystemTestCase
 
   test "the months are shown as bars or as a table, and the choice is remembered" do
     within SECTION do
+      assert_selector "summary button", count: 2
       assert_selector "[data-controller='bar-chart'] svg"
       assert_no_selector "table"
 
@@ -35,5 +36,13 @@ class ReportsIncomeExpensesTest < ApplicationSystemTestCase
     chart = find("#{SECTION} [data-controller='bar-chart']")
     wait_until { page.evaluate_script("Number(arguments[0].querySelector('svg').getAttribute('width')) === arguments[0].clientWidth", chart) }
     assert page.evaluate_script("Number(arguments[0].querySelector('svg').getAttribute('width')) === arguments[0].clientWidth", chart)
+  end
+
+  test "a closed section has nothing to choose" do
+    within SECTION do
+      assert_selector "summary button", count: 2
+      find("h2").click
+      assert_no_selector "summary button"
+    end
   end
 end

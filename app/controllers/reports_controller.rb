@@ -398,6 +398,9 @@ class ReportsController < ApplicationController
           key: "trends_insights",
           title: "reports.compact.income_expenses",
           partial: "reports/income_expenses",
+          view_key: "reports:income_expenses:view",
+          header_partial: "shared/view_switch",
+          header_locals: { views: %w[chart table] },
           locals: trend_section_locals,
           # A single month has no trend: its one row repeats the summary.
           visible: @has_accounts && @months_data.many?,
@@ -415,9 +418,9 @@ class ReportsController < ApplicationController
           key: "transactions_breakdown",
           title: "reports.compact.categories",
           partial: "reports/categories",
-          # On the title row, so its controller is on the whole section.
           view_key: "reports:categories:view",
-          header_partial: "reports/categories_view",
+          header_partial: "shared/view_switch",
+          header_locals: { views: %w[map list] },
           locals: {
             overview: Reports::CategoryOverview.new(groups: @transactions, comparison: @spending_comparison),
             show_normal: daily_spending&.normal.nil?,

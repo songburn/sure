@@ -487,8 +487,8 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
 - Investments have such a line too (owner, 2026-12-26), `Reports::InvestmentTransfers`: what went in
   less what came back to the accounts one pays from, as one figure; vehicles have one figure as well.
   The net of a month counts it, as it does vehicles. No line when contributions count as spending.
-- «По категориям» (owner, 2026-12-26): the switch «Схема / Список» is on the title row, gone while the
-  section is closed; the usual spending is no amount but a percentage beside «Расходы»,
+- «По категориям» and «Доходы и расходы» (owner, 2026-12-26 and 27): the switch between views is on the
+  title row, see [DESIGN.md](DESIGN.md#look). In «По категориям» the usual spending is no amount but a percentage beside «Расходы»,
   bare, with no icon; a tap on it says it in one line of words (owner, 2026-12-27).
 - To do apart (owner): the header, together with the left panel, which he would rather not have. The
   accounts and «Новый счёт» live there until then.

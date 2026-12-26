@@ -1,6 +1,6 @@
 <%# locals: (overview:, show_normal:, transactions:, month_columns:, period_type:, start_date:, end_date:, filter_tags:) %>
 <%# One section for where the money went: the main categories as a map, or everything as a list. %>
-<%# The choice between the two is on the title row: reports/_categories_view. %>
+<%# The choice between the two is on the title row: shared/_view_switch. %>
 <% normal_change = overview.change_from_normal if show_normal %>
 <div class="@container">
   <div data-report-view-target="panel" data-view="map">
