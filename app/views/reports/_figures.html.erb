@@ -1,8 +1,9 @@
 <%# locals: (figures:, testid: nil) %>
-<%# Key figures side by side, three to a row even on a phone. A figure is a hash: `label`,
+<%# Key figures side by side, three to a row even on a phone, where a column is as wide as it needs
+    to be: a long label with its percentage fits beside a short one. A figure is a hash: `label`,
     `amount` (Money, shown whole), `color`, and optionally `change`, a percentage set beside the
     label, with `good` saying which way it is welcome (:up by default). %>
-<%= tag.div class: "grid grid-cols-3 gap-3", data: { testid: testid }.compact do %>
+<%= tag.div class: "grid grid-cols-[repeat(3,auto)] @lg:grid-cols-3 gap-3", data: { testid: testid }.compact do %>
   <% figures.each do |figure| %>
     <div class="min-w-0 space-y-1" data-testid="summary-figure">
       <div class="flex items-baseline gap-1 text-xs @lg:text-sm text-secondary whitespace-nowrap">

@@ -36,6 +36,8 @@ en:
       per_year: "%{amount} a year"
       period_gain: This period
       portfolio: Portfolio
+      savings: Savings
+      over_period: over the period
       subscriptions: Subscriptions
       to_normal: "%{amount} to normal"
       view_aria: View

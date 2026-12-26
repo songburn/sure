@@ -25,7 +25,7 @@ class ReportsFromHomeTest < ActionDispatch::IntegrationTest
     get reports_path
 
     assert_response :success
-    assert_equal [ "$4,000", "$300", "$3,700" ], css_select("[data-testid=summary-figure] .text-primary, [data-testid=summary-figure] .text-success").map { |node| node.text.strip }.grep(/\A\$/).first(3)
+    assert_equal [ "$4,000", "$300" ], css_select("[data-testid=report-summary] p").map { |node| node.text.strip }.first(2)
     assert_select "[data-testid=daily-spending]", text: /\$300/
     assert_equal 300, data("spending-chart").fetch("current").last.fetch("value")
     assert_equal [ 4000, 300 ], data("bar-chart").last.values_at("income", "expense")

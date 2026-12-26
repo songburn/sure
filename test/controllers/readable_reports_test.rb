@@ -14,6 +14,28 @@ class ReadableReportsTest < ActionDispatch::IntegrationTest
     sign_in @user
   end
 
+  test "savings are the balance of the cash accounts, with its change over the period" do
+    travel_to Time.zone.local(2026, 12, 10, 12) do
+      spend 10, "2026-11-05"
+      balances "2026-11-30" => 1000, "2026-12-01" => 1200, "2026-12-10" => 1500
+
+      get reports_path
+      assert_equal [ "$1,500", "+50%" ], savings
+
+      get reports_path(period_type: :monthly, start_date: "2026-11-01", end_date: "2026-11-30")
+      assert_equal [ "$1,000", nil ], savings
+
+      get reports_path(period_type: :all_time)
+      assert_equal [ "$1,500", nil ], savings
+    end
+  end
+
+  test "a report of a trip has no savings: a balance belongs to no trip" do
+    spend 10, Date.current
+    get reports_path(filter_tag_ids: [ @family.tags.create!(name: "Trip").id ])
+    assert_select "[data-testid=report-summary] [data-testid=summary-figure]", count: 2
+  end
+
   test "the kind of period is one menu that marks the current one" do
     get reports_path(period_type: :quarterly)
 
@@ -147,6 +169,18 @@ class ReadableReportsTest < ActionDispatch::IntegrationTest
   private
     def spend(amount, date, category = nil)
       create_transaction(account: @account, amount: amount, date: date, currency: @family.currency, category: category)
+    end
+
+    def balances(amounts)
+      amounts.each do |date, amount|
+        @account.balances.create!(date: date, balance: amount, start_cash_balance: amount, start_non_cash_balance: 0, currency: @family.currency)
+      end
+    end
+
+    # The amount and the percentage beside its heading.
+    def savings
+      figure = css_select("[data-testid=report-summary] [data-testid=summary-figure]").find { |node| node.at_css("h3").text == I18n.t("reports.compact.savings") }
+      [ figure.at_css("p").text.strip, figure.at_css("span")&.text&.split&.first ]
     end
 
     def assert_change(percent)

@@ -5,7 +5,7 @@ class ReportsController < ApplicationController
 
   # Bump when the body's markup changes, so a deploy never serves the old one.
   # The suffix is the fork's own count, so upstream's next number never meets our markup.
-  REPORT_BODY_CACHE_VERSION = "6-family-5"
+  REPORT_BODY_CACHE_VERSION = "6-family-6"
   # Every parameter the body is built from, as a background rebuild repeats
   # it and as part of the cache key: the period, the tag and entry filters,
   # the breakdown's sort and the trend chart's selection.
@@ -587,6 +587,13 @@ class ReportsController < ApplicationController
         expense_change = calculate_percentage_change(previous_expenses, current_expenses)
       end
 
+      # A balance belongs to no trip, so there is none under a tag filter.
+      if filter_tags.none?
+        cash = Reports::Savings.new(Current.family, user: Current.user, period: @period)
+        savings = cash.balance
+        savings_change = cash.change unless @period_type == :all_time
+      end
+
       # Get budget performance for current period
       budget_percent = calculate_budget_performance
 
@@ -596,6 +603,8 @@ class ReportsController < ApplicationController
         current_expenses: current_expenses,
         expense_change: expense_change,
         net_savings: net_savings,
+        savings: savings,
+        savings_change: savings_change,
         outside_statistics: outside_statistics,
         budget_percent: budget_percent
       }

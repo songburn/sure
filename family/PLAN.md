@@ -410,6 +410,9 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
     the report was built stands at the bottom; no print button on phones;
   - income, expenses and savings in one row, whole amounts, the change beside the heading;
   - the change compares calendar periods, an unfinished one with the same days of the one before;
+  - savings are what is in the cash accounts at the end of the period, or now, and the percentage is
+    how that changed since the period began (owner, 2026-12-26: income less expenses was confusing
+    there). It stays in the months table. No savings under a trip filter (`Reports::Savings`);
   - sections: by category, trends, net worth, investments. A member who has dragged sections
     keeps their own order. A single month has no trends section;
   - on phones the breakdown and the months are lists that fit the width; subcategories open on tap;
@@ -445,7 +448,7 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
   usual spending. It works as investments do: apart, but not lost.
   - Not counted: income, expenses, categories, the daily line, «normal», and the sums of a day and of
     what the filters found in «Операции»;
-  - counted: savings, a branch of its own in «Денежный поток», the cost of a trip, balances. The page
+  - counted: the net of a month, a branch of its own in «Денежный поток», the cost of a trip, balances. The page
     of a merchant counts it too;
   - a line under the summary, «Вне статистики», opens the list of such operations (a filter of
     «Операции»). The months table says that its net counts them;

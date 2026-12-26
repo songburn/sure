@@ -2,9 +2,11 @@
 <%
   figures = [
     { label: t("reports.summary.total_income"), amount: metrics[:current_income], change: metrics[:income_change], change_hint: t("reports.summary.vs_previous") },
-    { label: t("reports.summary.total_expenses"), amount: metrics[:current_expenses], change: metrics[:expense_change], change_hint: t("reports.summary.vs_previous"), good: :down },
-    { label: t("reports.summary.net_savings"), amount: metrics[:net_savings], color: metrics[:net_savings] >= 0 ? "text-success" : "text-destructive" }
+    { label: t("reports.summary.total_expenses"), amount: metrics[:current_expenses], change: metrics[:expense_change], change_hint: t("reports.summary.vs_previous"), good: :down }
   ]
+  if metrics[:savings]
+    figures << { label: t("reports.compact.savings"), amount: metrics[:savings], change: metrics[:savings_change], change_hint: t("reports.compact.over_period"), color: ("text-destructive" if metrics[:savings].negative?) }
+  end
 %>
 <div class="space-y-4">
   <div class="bg-container rounded-xl shadow-border-xs p-4 @lg:p-6">

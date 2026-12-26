@@ -848,7 +848,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_select "h3", text: I18n.t("reports.summary.total_income")
     assert_select "h3", text: I18n.t("reports.summary.total_expenses")
-    assert_select "h3", text: I18n.t("reports.summary.net_savings")
+    assert_select "h3", text: I18n.t("reports.compact.savings")
   end
 
   test "index builds trends data" do
@@ -2410,7 +2410,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 25, @user.reload.preferences["reports_biggest_expenses_limit"]
   end
 
-  test "what is outside the statistics has a line of its own and lowers the savings" do
+  test "what is outside the statistics has a line of its own and lowers the printed savings" do
     travel, = seed_tagged_month
     create_transaction(account: accounts(:depository), date: TAGGED_MONTH + 10.days, name: "Car", amount: 3000, tags: [ travel ]).update!(excluded: true)
     period = { start_date: TAGGED_MONTH, end_date: TAGGED_MONTH.end_of_month }
@@ -2418,11 +2418,12 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     get reports_path(period_type: :monthly, **period)
 
     assert_equal "$1,100", summary_value("Total Expenses")
-    assert_equal "-$3,590", summary_value("Net Savings")
     assert_select "[data-testid=outside-statistics][href=?]", transactions_path(q: { statistics: [ "outside" ], **period }), text: /1 transaction.*-\$3,000/m
 
-    get reports_path(period_type: :monthly, filter_tag_ids: [ travel.id ], **period)
-    assert_equal "-$3,040", summary_value("Net Savings")
+    get print_reports_path(period_type: :monthly, **period)
+    assert_select ".tufte-metric-card-value", text: "-$3,590.00"
+    get print_reports_path(period_type: :monthly, filter_tag_ids: [ travel.id ], **period)
+    assert_select ".tufte-metric-card-value", text: "-$3,040.00"
   end
 
   test "without anything outside the statistics there is no line about it" do

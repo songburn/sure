@@ -34,6 +34,8 @@ ru:
       per_year: "%{amount} в год"
       period_gain: За период
       portfolio: Портфель
+      savings: Сбережения
+      over_period: за период
       subscriptions: Подписки
       to_normal: "%{amount} к обычному"
       view_aria: Вид
