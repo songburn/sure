@@ -50,11 +50,11 @@ class Reports::CashFlowTest < ActiveSupport::TestCase
     assert_equal [ [ uncategorized, center, 1000.0 ], [ center, uncategorized, 300.0 ], [ center, left, 700.0 ] ], links
   end
 
-  test "spending above income is covered by a deficit" do
+  test "spending above income is covered by savings" do
     book(-100, @salary)
     book 250, @clothes
 
-    assert_includes links, [ I18n.t("pages.dashboard.cashflow_preview.node_labels.deficit"), center, 150.0 ]
+    assert_includes links, [ I18n.t("reports.compact.savings"), center, 150.0 ]
   end
 
   test "nothing to draw without operations" do
