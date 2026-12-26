@@ -38,7 +38,7 @@ Commits use the GitHub noreply address (repo-local `user.email`). Never press Gi
 - **Upstream updates:** `git fetch upstream --tags`, then merge the next *stable* tag
   (date tags without a suffix, e.g. `v2026.12.20`) into `main`. Avoid merging upstream `main`
   directly: it is the alpha channel. Before each merge, do the
-  [privacy check](#privacy-check-before-an-upstream-update).
+  [privacy check](#privacy-check-before-an-upstream-update) and the [library check](#library-check).
 - Upstream uses two tag schemes; date tags (`v2026.M.D`) are the current releases, the
   `v0.7.x` tags are legacy compatibility aliases.
 
@@ -78,6 +78,40 @@ git show $new:app/models/usage.rb
 - After the NAS updates, the site's `Content-Security-Policy` header must not list PostHog.
 - Tried on v2026.11.30 → v2026.12.9: step 2 finds the new daily API event; step 1 finds nothing,
   because it went to the same address. So neither step replaces the other.
+
+The whole code was looked through on 2026-12-26 at v2026.12.9 plus the fork's own changes: no hidden
+sign-in, sender or disguised code found by searches, Brakeman and reading the sign-in and API code.
+`mobile/` and `desktop/` were left out. From here only the difference between two releases needs
+reading. The difference from Maybe is no shortcut: about nine lines in ten were written after it.
+
+### Library check
+
+Before each upstream merge, and once a month without one. Fixes for libraries reach upstream's
+alpha `main` weeks before a stable tag, and the fork's image is built without checking them.
+
+```bash
+# 1. Known vulnerabilities of the gems and of the JavaScript libraries
+bundle exec bundle-audit check --update
+bin/importmap audit
+
+# 2. How upstream fixed them, and what a new release changes (old, new as above)
+git fetch upstream main && git log --oneline $old..upstream/main -- Gemfile Gemfile.lock
+git diff $old $new -- Gemfile Gemfile.lock .bundler-audit.yml vendor/javascript
+
+# 3. The YAML library in use: 5.5.4 or newer
+bundle exec ruby -e 'require "psych"; puts Psych::VERSION'
+```
+
+- Take the versions upstream already runs, so that the next merge finds the same lines. Then run
+  all tests.
+- `bundle-audit` reads `Gemfile.lock` only. A library that ships with Ruby and is not in that file
+  goes unseen: upstream lost its `psych` fix this way, so our `Gemfile` names `psych` itself. When
+  a gem disappears from `Gemfile.lock`, check which version is used instead.
+- `.bundler-audit.yml` hides findings on purpose. Read it: now it holds one, CVE-2026-159134
+  (a crafted PDF keeps `pdf-reader` busy, no fix released). Import only PDF files from your own bank
+  until it is fixed.
+- A changed file in `vendor/javascript` must be the same as the published build it names.
+- Done 2026-12-26: 12 gems with known vulnerabilities updated ahead of upstream's next stable tag.
 
 ## Local tests on the owner's Mac
 
@@ -542,6 +576,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/controllers/application_controller.rb`, `app/controllers/api/v1/base_controller.rb` | `start_session_for_scripts`: a page opened without a session can run its scripts; skipped for the API. Drop both at the next merge: upstream has its own fix (#6144) |
 | `config/routes.rb` | one line: `resources :quick_entries, only: :create` in `api/v1` (feature 4) |
 | `.github/workflows/family-image.yml` | a new file, but in an upstream folder: GitHub reads workflows only from there |
+| `Gemfile`, `Gemfile.lock`, `.bundler-audit.yml` | upstream's own security updates taken early, and one line of ours: `psych` ([library check](#library-check)). On a merge conflict take upstream's files, put the `psych` line back and run `bundle lock` |
 | `Dockerfile` | `BUILD_COMMIT_SHA` is set at the end of the last stage, not in `base`: there it changed with every commit and the gems were installed anew each time. On a merge conflict keep it after the last `COPY` |
 | `test/models/background_job_health_test.rb` | one `require`: it leaned on another test file to load the class, which four test jobs keep apart |
 | `app/controllers/transactions_controller.rb`, `app/views/transactions/index.html.erb`, `config/routes.rb` | phones get their own form and «+» (complaints): one `include`, the launcher instead of the button, `resources :phone_entry_names` |
