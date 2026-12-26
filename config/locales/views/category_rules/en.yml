@@ -1,0 +1,12 @@
+---
+en:
+  category_rules:
+    question:
+      all: Past ones too
+      close: Close
+      description:
+        one: "%{count} more operation of this shop has another category."
+        other: "%{count} more operations of this shop have another category."
+      message: "%{shop}: always “%{category}”?"
+      new: All new ones
+      this: Only this one

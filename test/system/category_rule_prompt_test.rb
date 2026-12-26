@@ -3,120 +3,83 @@ require "application_system_test_case"
 class CategoryRulePromptTest < ApplicationSystemTestCase
   include ActionView::RecordIdentifier
 
+  # The shop has a rule and a payment the rule filled, so another category raises the question.
   setup do
     sign_in @user = users(:family_admin)
-    @user.update!(rule_prompts_disabled: false, rule_prompt_dismissed_at: nil)
-    @entry = @user.family.entries.transactions.order(date: :desc).first
-    ruled_category_ids = Rule::Action.joins(:rule)
-                                     .where(rules: { family_id: @user.family_id }, action_type: "set_transaction_category")
-                                     .pluck(:value)
-    # Filtered in Ruby: rule action values are free-form strings, and a non-UUID one
-    # would turn a SQL NOT IN into NOT IN (NULL), which matches nothing.
-    @categories = @user.family.categories.alphabetically.reject do |category|
-      category.id.in?(ruled_category_ids) || category.id == @entry.entryable.category_id
-    end.first(2)
-    assert_equal 2, @categories.size, "fixtures need two categories without a rule"
+    @user.update!(rule_prompts_disabled: false)
+    @family = @user.family
+    @family.rules.destroy_all
+    @groceries = @family.categories.create!(name: "Shop groceries", color: "#4da568")
+    @categories = [ "Shop cafe", "Shop gifts" ].map { |name| @family.categories.create!(name: name, color: "#e99537") }
+    @rule = @family.rules.create!(name: "Zabka", resource_type: "transaction", active: true,
+      conditions: [ Rule::Condition.new(condition_type: "transaction_name", operator: "starts_with", value: "Zabka") ],
+      actions: [ Rule::Action.new(action_type: "set_transaction_category", value: @groceries.id) ])
+    @past = pay("Zabka Z1")
+    @entry = pay("Zabka Z2")
     page.current_window.resize_to(1280, 900)
   end
 
-  test "closing the prompt hides only that prompt and does not snooze future ones" do
+  test "a shop with nothing else to change is remembered without a word" do
+    @past.destroy!
     visit transactions_url
     assign_category @categories.first
 
-    within "#cta" do
-      assert_text "Updated to #{@categories.first.name}"
-      assert_text "Always categorize similar transactions?"
+    assert_no_selector "#cta *", visible: :all
+    assert_equal @categories.first.id, @rule.actions.sole.reload.value
+  end
+
+  test "closing the question changes nothing and it comes back next time" do
+    visit transactions_url
+    assign_category @categories.first
+
+    within("#cta") do
+      assert_text "Zabka: always “#{@categories.first.name}”?"
+      assert_text "1 more operation of this shop has another category."
+      click_button "Close"
     end
-
-    # The X sits in the toast's top-right corner (not pushed down by the content stack).
-    offsets = page.evaluate_script(<<~JS)
-      (() => {
-        const toast = document.querySelector("#cta > div");
-        const close = toast.querySelector("button[aria-label='Close']");
-        const t = toast.getBoundingClientRect(), c = close.getBoundingClientRect();
-        return { top: c.top - t.top, right: t.right - c.right };
-      })()
-    JS
-    assert_operator offsets["top"], :<=, 12
-    assert_operator offsets["right"], :<=, 12
-
-    within("#cta") { click_button "Close" }
-
-    assert_no_text "Updated to #{@categories.first.name}"
-    assert_nil @user.reload.rule_prompt_dismissed_at
+    assert_no_selector "#cta *", visible: :all
+    assert_equal @groceries.id, @rule.actions.sole.reload.value
 
     assign_category @categories.second
-    assert_selector "#cta", text: "Updated to #{@categories.second.name}"
+    assert_selector "#cta", text: "Zabka: always “#{@categories.second.name}”?"
   end
 
-  test "not today snoozes rule prompts" do
+  test "only this one ends the questions about the shop" do
     visit transactions_url
     assign_category @categories.first
+    within("#cta") { click_button "Only this one" }
+    assert_no_selector "#cta *", visible: :all
 
-    within("#cta") { click_button "Not today" }
-
-    assert_no_text "Updated to #{@categories.first.name}"
-    assert_not_nil @user.reload.rule_prompt_dismissed_at
-    assert_not @user.rule_prompts_disabled
-
-    # While snoozed, the next eligible category change doesn't prompt either.
     assign_category @categories.second
-    assert_no_text "Updated to #{@categories.second.name}"
-
-    # Once the snooze is over a day old, prompts come back.
-    @user.update!(rule_prompt_dismissed_at: 25.hours.ago)
-    assign_category @categories.first
-    assert_selector "#cta", text: "Updated to #{@categories.first.name}"
+    assert_no_selector "#cta *", visible: :all
+    assert_equal @groceries.id, @rule.actions.sole.reload.value
   end
 
-  test "the prompt's buttons stay inside the toast when their labels are long" do
-    # French has the longest labels of the shipped locales, and the desktop tray
-    # is only 20rem wide, so the button row has to wrap rather than overflow.
-    # A user-named category: system names such as "Income" are shown
-    # translated, so assign_category could not search for them in French.
-    category = @user.family.categories.create!(name: "Layout check", color: "#123456")
-    @user.update!(locale: "fr")
+  test "past ones too redraws their rows" do
     visit transactions_url
-    assign_category category
-    assert_selector "#cta form button", text: "Pas aujourd'hui"
-    assert_selector "#cta form a", text: "Créer une règle"
+    assign_category @categories.first
+    within("#cta") { click_button "Past ones too" }
+
+    assert_selector "##{dom_id(@past.entryable, 'category_menu_desktop')} [data-testid='category-name']", text: @categories.first.name
+    assert_equal @categories.first.id, @rule.actions.sole.reload.value
+  end
+
+  test "the buttons of the question stay inside it in Russian on a phone" do
+    @user.update!(locale: "ru")
+    visit transactions_url
+    assign_category @categories.first
+    assert_selector "#cta button", text: "Все новые"
+    page.current_window.resize_to(500, 900)
 
     overflow = page.evaluate_script(<<~JS)
       (() => {
         const toast = document.querySelector("#cta > div").getBoundingClientRect();
-        return [...document.querySelectorAll("#cta form a, #cta form button")]
+        return [...document.querySelectorAll("#cta button")]
           .map((el) => el.getBoundingClientRect())
           .filter((r) => r.left < toast.left - 0.5 || r.right > toast.right + 0.5).length;
       })()
     JS
-    assert_equal 0, overflow, "every button must stay inside the toast"
-  end
-
-  test "turning rule suggestions off from the prompt can be undone in preferences" do
-    visit transactions_url
-    assign_category @categories.first
-
-    within("#cta") { click_button "Turn off rule suggestions" }
-
-    assert_no_text "Updated to #{@categories.first.name}"
-    assert @user.reload.rule_prompts_disabled
-
-    assign_category @categories.second
-    assert_no_text "Updated to #{@categories.second.name}"
-
-    visit settings_preferences_url
-    assert_not find("#user_rule_suggestions", visible: :all).checked?
-    find("label[for='user_rule_suggestions']").click
-    assert_selector "#user_rule_suggestions:checked", visible: :all
-    # The preferences form saves itself after the change, so give it a moment.
-    Timeout.timeout(5) { sleep 0.1 while @user.reload.rule_prompts_disabled }
-    assert_not @user.rule_prompts_disabled
-    assert_nil @user.rule_prompt_dismissed_at, "turning suggestions off must not start the 24-hour snooze"
-
-    # Back on, suggestions show again right away.
-    visit transactions_url
-    assign_category @categories.first
-    assert_selector "#cta", text: "Updated to #{@categories.first.name}"
+    assert_equal 0, overflow
   end
 
   test "a prompt from the transaction drawer waits until the drawer closes" do
@@ -128,7 +91,7 @@ class CategoryRulePromptTest < ApplicationSystemTestCase
     assert_no_selector "#cta *", visible: :all
 
     close_drawer
-    assert_selector "#cta", text: "Updated to #{@categories.first.name}"
+    assert_selector "#cta", text: "Zabka: always “#{@categories.first.name}”?"
   end
 
   test "a held prompt survives the drawer being replaced by another one" do
@@ -143,7 +106,7 @@ class CategoryRulePromptTest < ApplicationSystemTestCase
     assert_no_selector "#cta *", visible: :all
 
     close_drawer
-    assert_selector "#cta", text: "Updated to #{@categories.first.name}"
+    assert_selector "#cta", text: "Zabka: always “#{@categories.first.name}”?"
   end
 
   test "a held prompt shows when the open dialog is removed without closing" do
@@ -155,7 +118,7 @@ class CategoryRulePromptTest < ApplicationSystemTestCase
     # Like a stream replacing the modal frame with an empty one: no close event fires.
     page.execute_script(%(document.querySelector("turbo-frame#drawer").replaceChildren()))
 
-    assert_selector "#cta", text: "Updated to #{@categories.first.name}"
+    assert_selector "#cta", text: "Zabka: always “#{@categories.first.name}”?"
   end
 
   test "a held prompt shows when the open attribute is removed from the dialog" do
@@ -166,10 +129,15 @@ class CategoryRulePromptTest < ApplicationSystemTestCase
 
     page.execute_script(%(document.querySelector("turbo-frame#drawer dialog[open]").removeAttribute("open")))
 
-    assert_selector "#cta", text: "Updated to #{@categories.first.name}"
+    assert_selector "#cta", text: "Zabka: always “#{@categories.first.name}”?"
   end
 
   private
+    def pay(name)
+      accounts(:depository).entries.create!(name: name, amount: 5, currency: "USD", date: Date.current,
+        entryable: Transaction.new(category: @groceries))
+    end
+
     def open_drawer(entry)
       page.execute_script <<~JS
         document.querySelector("turbo-frame#drawer").src = "#{transaction_url(entry)}"

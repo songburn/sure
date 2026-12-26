@@ -44,67 +44,51 @@ class TransactionCategoriesControllerTest < ActionDispatch::IntegrationTest
     assert_nil category.reload.last_used_at
   end
 
-  test "offers a rule prompt when the chosen category's existing rule does not cover this transaction" do
-    category = categories(:income)
-    @entry.update!(name: "AMZN Mktp UK")
-    rule = @entry.account.family.rules.build(name: "Amazon", resource_type: "transaction", active: true)
-    rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "AMAZON.CO.UK")
-    rule.actions.build(action_type: "set_transaction_category", value: category.id.to_s)
-    rule.save!
-
-    patch transaction_category_url(@entry),
-      params: { entry: { entryable_type: "Transaction", entryable_attributes: { id: @transaction.id, category_id: category.id } } },
-      as: :turbo_stream
-
-    assert_response :success
-    # The prompt is rendered into the turbo-stream response (flash is cleared once rendered).
-    assert_match %r{/rules/new\?[^"]*action_value=#{category.id}}, response.body
-    assert_match %r{/rules/new\?[^"]*name=AMZN\+Mktp\+UK}, response.body
-  end
-
-  test "the offered rule looks for the shop, not for the terminal's whole text" do
+  test "remembers the shop's category without a word" do
     @entry.update!(name: "Zabka Z6845 k.2")
 
-    patch transaction_category_url(@entry),
-      params: { entry: { entryable_type: "Transaction", entryable_attributes: { id: @transaction.id, category_id: categories(:income).id } } },
-      as: :turbo_stream
+    pick categories(:income)
 
-    assert_match %r{/rules/new\?[^"]*name=Zabka[&"]}, response.body
+    assert_equal "Zabka", @entry.account.family.rules.ordered.last.name
+    assert_not_includes response.body, %(target="cta")
   end
 
-  test "does not offer a rule prompt when an existing rule already covers this transaction" do
-    category = categories(:income)
-    @entry.update!(name: "AMZN Mktp UK")
-    rule = @entry.account.family.rules.build(name: "Amazon", resource_type: "transaction", active: true)
-    rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "AMZN")
-    rule.actions.build(action_type: "set_transaction_category", value: category.id.to_s)
-    rule.save!
+  test "asks how far the category reaches when other operations would change" do
+    learned_shop_with_a_filled_payment
 
-    patch transaction_category_url(@entry),
-      params: { entry: { entryable_type: "Transaction", entryable_attributes: { id: @transaction.id, category_id: category.id } } },
-      as: :turbo_stream
+    assert_no_difference -> { @entry.account.family.rules.count } do
+      pick categories(:income)
+    end
 
-    assert_response :success
-    assert_not_includes response.body, "action_type=set_transaction_category"
+    assert_match %(target="cta"), response.body
+    assert_match transaction_category_rule_path(@entry), response.body
+    assert_match "Zabka: always “Income”?", CGI.unescapeHTML(response.body)
   end
 
-  test "does not offer guests to create a rule they cannot save" do
-    category = categories(:income)
-    @entry.update!(name: "AMZN Mktp UK")
-    rule = @entry.account.family.rules.build(name: "Amazon", resource_type: "transaction", active: true)
-    rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "AMAZON.CO.UK")
-    rule.actions.build(action_type: "set_transaction_category", value: category.id.to_s)
-    rule.save!
+  test "remembers nothing when the person switched it off" do
+    users(:family_admin).update!(rule_prompts_disabled: true)
+    @entry.update!(name: "Zabka Z6845 k.2")
+
+    assert_no_difference("Rule.count") { pick categories(:income) }
+  end
+
+  test "guests teach no rules" do
+    @entry.update!(name: "Zabka Z6845 k.2")
     @entry.account.update!(owner: family_guest)
     sign_in family_guest
 
-    patch transaction_category_url(@entry),
-      params: { entry: { entryable_type: "Transaction", entryable_attributes: { id: @transaction.id, category_id: category.id } } },
-      as: :turbo_stream
+    assert_no_difference("Rule.count") { pick categories(:income) }
+    assert_equal categories(:income).id, @transaction.reload.category_id
+  end
+
+  test "a rule that cannot be written does not take the category away" do
+    @entry.update!(name: "Zabka Z6845 k.2")
+    Rule.any_instance.stubs(:save!).raises(ActiveRecord::RecordInvalid)
+
+    pick categories(:income)
 
     assert_response :success
-    assert_equal category.id, @transaction.reload.category_id
-    assert_not_includes response.body, "action_type=set_transaction_category"
+    assert_equal categories(:income).id, @transaction.reload.category_id
   end
 
   test "a matched transfer's inflow leg does not take a category" do
@@ -133,6 +117,21 @@ class TransactionCategoriesControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def pick(category)
+      patch transaction_category_url(@entry),
+        params: { entry: { entryable_type: "Transaction", entryable_attributes: { id: @transaction.id, category_id: category.id } } },
+        as: :turbo_stream
+    end
+
+    def learned_shop_with_a_filled_payment
+      @entry.update!(name: "Zabka Z6845 k.2")
+      @entry.account.family.rules.create!(name: "Zabka", resource_type: "transaction", active: true,
+        conditions: [ Rule::Condition.new(condition_type: "transaction_name", operator: "starts_with", value: "Zabka") ],
+        actions: [ Rule::Action.new(action_type: "set_transaction_category", value: categories(:food_and_drink).id) ])
+      @entry.account.entries.create!(name: "Zabka Z1", amount: 5, currency: "USD", date: Date.current,
+        entryable: Transaction.new(category: categories(:food_and_drink)))
+    end
+
     def create_contribution_transfer
       outflow = Transaction.create!(kind: "investment_contribution")
       Entry.create!(account: accounts(:depository), entryable: outflow, name: "Contribution", amount: 500, currency: "USD", date: Date.current)

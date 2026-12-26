@@ -58,6 +58,17 @@ class Rule::Layout
     end
   end
 
+  # Moves a rule to right before another one, or before the whole group that one is in, so that it
+  # runs first. A rule that was in a group leaves it.
+  def place_before_rule!(rule, anchor_rule)
+    with_lock do
+      rule.update!(rule_group: nil) if rule.rule_group_id
+
+      anchor = anchor_rule.reload.rule_group || anchor_rule
+      place_after_position!(rule, anchor.position - 1)
+    end
+  end
+
   # Sets the order of the top-level items. keys lists every group and every
   # rule without a group exactly once (Item#key), so a stale page cannot drop
   # an item or put a rule outside its group.

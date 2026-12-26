@@ -51,6 +51,26 @@ class RecordedEntryOnPhoneTest < ApplicationSystemTestCase
     assert_equal @bus, category
   end
 
+  test "a shop is remembered in silence, and the question waits for the window to close" do
+    open_entry
+    within(WINDOW) { click_on "Bus" }
+    assert_eventually { shop_category == @bus.id }
+    find(WINDOW).send_keys :escape
+    assert_no_selector WINDOW
+    assert_no_selector "#cta *", visible: :all
+
+    # The rule has filled a payment by now, and that one would change too.
+    add "Corner", 6, @bus
+    open_entry visit_window: true
+    pick_from_all "Cafe"
+    assert_eventually { category == @cafe }
+    find(WINDOW).send_keys :escape
+    within("#cta") { click_on "All new ones" }
+
+    assert_no_selector "#cta *", visible: :all
+    assert_eventually { shop_category == @cafe.id }
+  end
+
   test "a category from the screen of all of them is saved, and so is none" do
     open_entry
     pick_from_all "Rare"
@@ -258,6 +278,8 @@ class RecordedEntryOnPhoneTest < ApplicationSystemTestCase
     end
 
     def rate = Transaction.find(@entry.entryable_id).exchange_rate
+
+    def shop_category = Rule.find_by(family: @user.family, name: "Corner")&.actions&.first&.value
 
     def category = Transaction.find(@entry.entryable_id).category
 
