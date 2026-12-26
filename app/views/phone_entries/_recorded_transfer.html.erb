@@ -1,0 +1,107 @@
+<%# locals: (transfer:) %>
+<%# A recorded transfer on a phone: the window of a new one (phone_entries/_transfer), filled in. There
+    is nothing to submit. The accounts, the day, the amount and the rate depend on each other, so they
+    are saved together by transfer-form; every other field saves itself. %>
+<% outflow = transfer.outflow_transaction.entry %>
+<% inflow = transfer.inflow_transaction.entry %>
+<% locked = !@editable || Transfer::Editor.locked?(transfer) %>
+
+<%= render DS::Dialog.new(
+      frame: "drawer",
+      **phone_window_options(controller: "phone-entry", phone_entry_recorded_value: true)
+    ) do |dialog| %>
+  <% dialog.with_body do %>
+    <%= tag.div class: PhoneEntriesHelper::FIELDS_CLASSES, data: {
+          controller: "transfer-form",
+          action: "turbo:submit-end->transfer-form#saved",
+          transfer_form_recorded_value: true,
+          transfer_form_exchange_rate_url_value: exchange_rate_path,
+          transfer_form_account_currencies_value: @accounts.to_h { |account| [ account.id, account.currency ] }.to_json
+        } do %>
+      <section class="<%= PhoneEntriesHelper::TYPES_CLASSES %>">
+        <%# Focused first, or the button beside it would be drawn with a ring. %>
+        <h2 id="<%= dialog.title_id %>" class="grow font-medium text-primary outline-none" tabindex="-1" autofocus><%= t("transfers.form.transfer") %></h2>
+        <%= dialog.close_button %>
+      </section>
+
+      <%= render "phone_entries/transfer_remark", transfer: transfer %>
+
+      <%= styled_form_with model: transfer, class: "contents" do |f| %>
+        <%= hidden_field_tag nil, outflow.currency, id: nil, data: { transfer_form_target: "currency" } %>
+
+        <%= render "phone_entries/amount", form: f,
+              required: true,
+              min: 0,
+              value: outflow.amount,
+              input_class: "privacy-sensitive privacy-sensitive-interactive privacy-open",
+              disabled: locked,
+              hide_currency: true,
+              currency_value_override: outflow.currency,
+              currency_source: "[data-transfer-form-target=currency]",
+              amount_data: { transfer_form_target: "amount", phone_entry_target: "amount", action: "input->transfer-form#onSourceAmountChange focusout->transfer-form#saveAmount" } %>
+
+        <% [ outflow, inflow ].each do |entry| %>
+          <%= render "phone_entries/marks", entry: entry %>
+        <% end %>
+
+        <%= tag.div class: class_names("opacity-60" => locked), data: { action: "click->phone-entry#leaveForList" } do %>
+          <%= render "transfers/accounts", form: f, from_id: outflow.account_id, to_id: inflow.account_id, searchable: false, column_class: PhoneEntriesHelper::COLUMN_CLASSES, disabled: locked %>
+        <% end %>
+
+        <%= tag.fieldset disabled: locked, class: "min-w-0 disabled:opacity-60" do %>
+          <%= render "phone_entries/days", name: "transfer[date]", date: outflow.date,
+                data: { transfer_form_target: "date", action: "change->phone-entry#showDay change->transfer-form#checkCurrencyDifference" } %>
+        <% end %>
+
+        <% if !locked %>
+          <%= render "phone_entries/exchange_rate", form: f, controller: "transfer-form", save: "change->transfer-form#save",
+                value: (Transfer::Editor.rate(transfer)&.round(14) if outflow.currency != inflow.currency) %>
+        <% elsif outflow.currency != inflow.currency %>
+          <dl><%= render DS::DetailRow.new(label: t("shared.exchange_rate_tabs.destination_amount"), value: format_money(-inflow.amount_money), value_class: "font-medium privacy-sensitive privacy-open") %></dl>
+        <% end %>
+      <% end %>
+
+      <%= render layout: "phone_entries/more" do %>
+        <%= render "phone_entries/transfer_details", transfer: transfer %>
+
+        <%= styled_form_with model: transfer, data: { controller: "auto-submit-form" }, class: "space-y-2" do |f| %>
+          <%= render DS::TagSelect.new(
+                form: f,
+                tags: @tags,
+                selected_ids: transfer.outflow_transaction.tag_ids,
+                disabled: !@editable,
+                auto_submit: true,
+                update_url: tags_transfer_path(transfer)
+              ) %>
+        <% end %>
+        <%= styled_form_with model: transfer, data: { controller: "auto-submit-form" } do |f| %>
+          <%= f.text_area :notes,
+                label: t("transfers.show.note_label"),
+                placeholder: t("transfers.show.note_placeholder"),
+                rows: 2,
+                disabled: !@editable,
+                data: { auto_submit_form_target: "auto", autosubmit_trigger_event: "change" } %>
+        <% end %>
+
+        <% if @can_mark_as_recurring_transfer %>
+          <%= render "transfers/mark_recurring", transfer: transfer %>
+        <% end %>
+        <%= render "transfers/deletions/settings", transfer: transfer, deletion: false %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if transfer.deletable_by?(Current.user) %>
+    <% dialog.with_action(
+          text: t("transactions.show.delete"),
+          variant: :outline_destructive,
+          size: :lg,
+          class: "shrink-0",
+          href: transfer_deletion_path(transfer),
+          method: :post,
+          confirm: CustomConfirm.new(title: t("transfers.deletions.settings.delete_title"), body: t("transfers.deletions.settings.delete_subtitle"), btn_text: t("transfers.deletions.settings.delete"), destructive: true),
+          frame: "_top"
+        ) %>
+  <% end %>
+  <% dialog.with_action(text: t("phone_entries.recorded.done"), size: :lg, full_width: true, data: { action: "phone-entry#leave DS--dialog#close" }) %>
+<% end %>

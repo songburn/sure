@@ -8,11 +8,130 @@ export default class extends ExchangeRateFormController {
     "toAccount",
     "currency"
   ];
+  // Recorded: the fields save themselves, and what arrived says the rate already.
+  static values = { recorded: Boolean };
 
+  connect() {
+    if (!this.recordedValue) return super.connect();
+
+    this.dialog = this.element.closest("dialog");
+    this.dialog.addEventListener("close", this.#refreshPage);
+    // Locked, it has no fields to save.
+    if (!this.hasRequiredExchangeRateTargets()) return;
+
+    this.activeTab = "convert";
+    this.savedAmount = this.amountTarget.value;
+    this.pair = this.#pair;
+    this.rates = new Map();
+    this.#rememberRate();
+    this.#leaveOutChosen();
+    if (this.#exchanged) this.#showRate(this.rates.get(this.pair));
+  }
+
+  disconnect() {
+    this.dialog?.removeEventListener("close", this.#refreshPage);
+  }
+
+  // A recorded transfer keeps its rate until it is between other currencies. Swapped, or back between
+  // those it had before, it goes on with the rate it had then.
   checkCurrencyDifference() {
     this.#leaveOutChosen();
     this.#showCurrency();
+    if (this.recordedValue) {
+      if (this.pair === this.#pair) return this.save();
+      this.pair = this.#pair;
+      if (this.#exchanged && this.rates.has(this.pair)) {
+        this.#showRate(this.rates.get(this.pair));
+        return this.save();
+      }
+    }
     super.checkCurrencyDifference();
+  }
+
+  showExchangeRateField(rate) {
+    super.showExchangeRateField(rate);
+    if (this.recordedValue) this.save();
+  }
+
+  // Saved all the same: the server says that it needs a rate.
+  showManualExchangeRateField() {
+    super.showManualExchangeRateField();
+    if (this.recordedValue) this.save();
+  }
+
+  hideExchangeRateField() {
+    if (this.recordedValue && this.#exchanged) {
+      return this.showManualExchangeRateField();
+    }
+    super.hideExchangeRateField();
+    if (this.recordedValue) this.save();
+  }
+
+  // The other tab starts with what this one shows, not empty as in a new transfer.
+  onExchangeRateTabClick(event) {
+    const received = Number.parseFloat(
+      this.convertDestinationDisplayTarget.textContent,
+    );
+    const before = this.activeTab;
+    super.onExchangeRateTabClick(event);
+    if (!this.recordedValue || this.activeTab === before) return;
+
+    if (this.activeTab === "convert") {
+      if (this.rates.has(this.pair)) this.#showRate(this.rates.get(this.pair));
+    } else if (received) {
+      this.destinationAmountTarget.value = received;
+      this.calculateRateFromAmounts();
+    }
+  }
+
+  // All that depends on each other goes at once.
+  save() {
+    if (!this.recordedValue) return;
+
+    this.#rememberRate();
+    this.savedAmount = this.amountTarget.value;
+    this.amountTarget.form.requestSubmit();
+  }
+
+  saveAmount() {
+    if (this.amountTarget.value !== this.savedAmount) this.save();
+  }
+
+  // The rows behind may belong under another day or on another page by now.
+  saved({ detail: { success } }) {
+    this.changed ||= success;
+    if (!this.dialog.open) this.#refreshPage();
+  }
+
+  #refreshPage = () => {
+    if (!this.changed) return;
+
+    this.changed = false;
+    window.Turbo.visit(window.location.href, { action: "replace" });
+  };
+
+  #rememberRate() {
+    const rate = Number(this.exchangeRateFieldTarget.value);
+    if (!rate) return;
+
+    this.rates.set(this.pair, rate);
+    this.rates.set(this.pair.split(">").reverse().join(">"), 1 / rate);
+  }
+
+  #showRate(rate) {
+    [this.sourceCurrency, this.destinationCurrency] = this.pair.split(">");
+    super.showExchangeRateField(rate);
+  }
+
+  get #pair() {
+    return this.#accounts
+      .map(({ value }) => this.accountCurrenciesValue[value])
+      .join(">");
+  }
+
+  get #exchanged() {
+    const [from, to] = this.#pair.split(">");
+    return from !== to;
   }
 
   // Both lists hold the same accounts, so what they show changes places as it is: the choice, or none

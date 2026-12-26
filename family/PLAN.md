@@ -560,10 +560,11 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/splits/new.html.erb` | parts of a split start with the operation's tags (feature 7) |
 | `app/models/transfer.rb` | one line: includes `WholeDeletion`, which deletes a transfer with both its operations (complaints) |
 | `config/routes.rb` | one line: `resource :deletion` in `transfers` (complaints) |
-| `app/views/transfers/show.html.erb` | the delete row replaced by our «Unlink» and «Delete transfer» rows (complaints) |
+| `app/views/transfers/show.html.erb` | the delete row replaced by our «Unlink» and «Delete transfer» rows, two rows moved to partials (complaints) |
 | `app/controllers/concerns/entryable_resource.rb`, `app/controllers/transactions/bulk_deletions_controller.rb` | deleting one half of a transfer deletes the other (complaints) |
 | `app/controllers/cryptos_controller.rb`, `app/views/cryptos/_form.html.erb`, `app/views/accounts/_form.html.erb` | a crypto account opens with BTC and its price instead of a balance (feature 6) |
-| `app/controllers/transfers_controller.rb`, `app/views/transfers/_form.html.erb` | the BTC bought with a transfer (feature 6); the phone's window, the remark on a refused transfer, the accounts from `transfers/_accounts` (complaints) |
+| `app/controllers/transfers_controller.rb`, `app/views/transfers/_form.html.erb` | the BTC bought with a transfer (feature 6); the phone's window, the remark on a refused transfer, the accounts from `transfers/_accounts`, the changes of a recorded one (complaints) |
+| `app/views/transfers/update.turbo_stream.erb`, `app/helpers/styled_form_builder.rb` | the parts of the phone's window drawn again after a change; a select can be disabled (complaints) |
 | `app/javascript/controllers/transfer_form_controller.js`, `app/javascript/controllers/select_controller.js` | the accounts of a transfer: swapped, and the one chosen left out of the other list (complaints) |
 | `app/models/investment_statement.rb` | the cost of a holding in a method of its own, which `InCurrency` overrides (feature 6) |
 | `app/controllers/{portfolios,accounts}_controller.rb`, `app/views/portfolios/{show,_holdings,_holding_positions,_accounts}.html.erb`, `app/views/accounts/_balance_card.html.erb` | the overview, the currency menu, amounts in the picked currency (feature 6) |
@@ -710,7 +711,7 @@ Collected 2026-12-22; the owner wants the other features first.
       beside «Удалить».
     - The type never follows the category, and a second tap on the chosen category does not take
       it away; «Без категории» is in «Все».
-    - Recorded transfers, and everything on a computer, keep the usual window.
+    - Everything on a computer keeps the usual window; recorded transfers did until 2026-12-26.
     - Since the evening of 2026-12-25 (owner: changing an operation must not differ from entering one)
       both windows are drawn by one partial, `phone_entries/_fields`, so a fix reaches both. With it the
       window of a recorded operation got the screen of currencies, past names and the exchange rate,
@@ -739,7 +740,15 @@ Collected 2026-12-22; the owner wants the other features first.
     - An account chosen on one side is not offered on the other, and a button swaps the two
       (`transfers/_accounts`, on a computer too). Without an account its list opens; it was a 404.
     - A transfer the model refuses comes back with a remark; it was an error page.
-    - The window of a recorded transfer is as before: the server changes neither its accounts nor its day.
+  - 2026-12-26, chosen by the owner: a recorded transfer has that window too (`phone_entries/_recorded_transfer`),
+    and its accounts, day, amount and rate can be changed there. They were fixed before. `Transfer::Editor`
+    keeps the rest in step: the names given by the app, the fees, whether it counts as a contribution, the
+    BTC bought with it, the balances of the accounts it left.
+    - The rate stays as it was until the currencies change; a swap turns it round. The amount and the fees
+      keep their numbers and take the currency of the new account.
+    - What came from a bank or belongs to a split keeps its accounts, day and amount. A suggested match
+      keeps the usual window, which compares its two sides.
+    - The page behind is loaded anew as the window closes, so the row stands under its new day.
 
 ## Open questions
 

@@ -1,0 +1,3 @@
+<%# locals: (transfer:, remark: nil) %>
+<%# Why the last change was not saved, see TransfersController#refuse_update. %>
+<div id="<%= dom_id(transfer, :remark) %>" role="alert" class="empty:hidden text-sm text-destructive"><%= t("transfers.update.refused", remark: remark) if remark %></div>

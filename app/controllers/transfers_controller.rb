@@ -10,6 +10,10 @@ class TransfersController < ApplicationController
   # On a phone a new transfer has the window of a new operation, phone_entries/_transfer.
   before_action(only: %i[new create]) { request.variant = :phone if phone? }
 
+  # What Transfer::Editor changes, sent together by the window on a phone.
+  EDITED_PARAMS = %i[from_account_id to_account_id date amount exchange_rate].freeze
+  private_constant :EDITED_PARAMS
+
   helper_method :new_transfer_idempotency_key
 
   def new
@@ -19,22 +23,8 @@ class TransfersController < ApplicationController
   end
 
   def show
-    @categories = Current.family.categories.alphabetically_by_hierarchy
-    @tags = Current.family.tags.alphabetically
-
-    # Whether the current user can hit `mark_as_recurring` (feature flag on)
-    # or switch the investment contribution: both need write access to BOTH
-    # transfer endpoints. Gating the view controls on this avoids showing a
-    # CTA that the controller would reject via `require_account_permission!`
-    # for read-only sharers.
-    endpoint_ids = [ @transfer.from_account&.id, @transfer.to_account&.id ].compact
-    # The drawer opens with access to the inflow side only; each side's own
-    # transaction name is shown only to a user who can see that side's account.
-    @readable_account_ids = Account.accessible_by(Current.user).where(id: endpoint_ids).distinct.pluck(:id)
-    writable_endpoint_count = Account.writable_by(Current.user).where(id: endpoint_ids).distinct.count
-    both_endpoints_writable = endpoint_ids.size == 2 && writable_endpoint_count == 2
-    @can_mark_as_recurring_transfer = !Current.family.recurring_transactions_disabled? && both_endpoints_writable
-    @can_switch_investment_contribution = both_endpoints_writable && @transfer.investment_contribution_switchable?
+    set_window
+    request.variant = :phone if @phone_window
   end
 
   def create
@@ -113,28 +103,43 @@ class TransfersController < ApplicationController
     # Confirming or rejecting rewrites the kind of both legs
     return unless require_account_permission!(inflow_account, redirect_path: transactions_url)
 
+    from_account, to_account = transfer_update_params.values_at(:from_account_id, :to_account_id).map do |id|
+      accessible_accounts.find(id) if id.present?
+    end
+    return unless [ from_account, to_account ].compact.all? { |account| require_account_permission!(account, redirect_path: transactions_url) }
+
     Transfer.transaction do
       # The transfer row before any leg, the order unlinking, confirm! and
       # Entry#unsplit! take them in, so an edit racing an unlink cannot deadlock.
       Transfer.lock.find(@transfer.id)
       update_transfer_status
-      update_transfer_fees_and_amount
+      edit_transfer(from_account: from_account, to_account: to_account)
+      update_transfer_fees
       BitcoinPurchase.follow!(@transfer)
       update_transfer_details
       update_investment_contribution
     end
 
+    @transfer.reload
+    set_window if phone?
     @view_ctx = view_ctx_from_referer
     respond_to do |format|
       format.html { redirect_back_or_to transactions_url, notice: t(".success") }
       format.turbo_stream do
         # The switch moves the amount in or out of the page's expense totals,
         # which the row replacements in update.turbo_stream would leave stale.
-        if transfer_update_params.key?(:investment_contribution)
+        # The window on a phone stays, and the page is loaded anew once it closes.
+        if transfer_update_params.key?(:investment_contribution) && !@phone_window
           stream_redirect_to(request.referer.presence || transactions_url)
         end
       end
     end
+  rescue ActiveRecord::RecordInvalid => error
+    refuse_update(error.record.errors.full_messages.to_sentence)
+  rescue Money::ConversionError
+    refuse_update(t("transfers.create.exchange_rate_unavailable"))
+  rescue Date::Error
+    refuse_update("#{t("transfers.form.date")} #{t("transfers.create.date_invalid")}")
   end
 
   def update_tags
@@ -247,6 +252,35 @@ class TransfersController < ApplicationController
       end
 
       @transfer = accessible.first!
+    end
+
+    def set_window
+      @categories = Current.family.categories.alphabetically_by_hierarchy
+      @tags = Current.family.tags.alphabetically
+
+      # Whether the current user can hit `mark_as_recurring` (feature flag on)
+      # or switch the investment contribution: both need write access to BOTH
+      # transfer endpoints. Gating the view controls on this avoids showing a
+      # CTA that the controller would reject via `require_account_permission!`
+      # for read-only sharers.
+      endpoint_ids = [ @transfer.from_account&.id, @transfer.to_account&.id ].compact
+      # The drawer opens with access to the inflow side only; each side's own
+      # transaction name is shown only to a user who can see that side's account.
+      @readable_account_ids = Account.accessible_by(Current.user).where(id: endpoint_ids).distinct.pluck(:id)
+      writable_endpoint_count = Account.writable_by(Current.user).where(id: endpoint_ids).distinct.count
+      both_endpoints_writable = endpoint_ids.size == 2 && writable_endpoint_count == 2
+      @editable = both_endpoints_writable
+      @can_mark_as_recurring_transfer = !Current.family.recurring_transactions_disabled? && both_endpoints_writable
+      @can_switch_investment_contribution = both_endpoints_writable && @transfer.investment_contribution_switchable?
+
+      # On a phone a confirmed transfer opens in the window of a new one, phone_entries/_recorded_transfer.
+      # A suggested match keeps the usual one, which compares its two sides.
+      @phone_window = phone? && @transfer.confirmed? && @readable_account_ids.size == 2
+      return unless @phone_window
+
+      offered = Current.family.accounts.active.writable_by(Current.user)
+      @accounts = Current.family.accounts.where(id: offered.pluck(:id) | endpoint_ids)
+                         .alphabetically.includes(:account_providers, logo_attachment: :blob)
     end
 
     def rejecting?
@@ -387,7 +421,36 @@ class TransfersController < ApplicationController
     end
 
     def transfer_update_params
-      params.require(:transfer).permit(:notes, :status, :category_id, :amount, :source_fee_amount, :destination_fee_amount, :investment_contribution)
+      params.require(:transfer).permit(:notes, :status, :category_id, :amount, :source_fee_amount, :destination_fee_amount, :investment_contribution, :from_account_id, :to_account_id, :date, :exchange_rate)
+    end
+
+    # The fields in the phone's window stay as the user left them, with the reason above. The usual one
+    # has no place for it.
+    def refuse_update(remark)
+      # As it was before the change.
+      @transfer.reload
+      set_window
+      respond_to do |format|
+        format.html { redirect_back_or_to transactions_url, alert: remark }
+        format.turbo_stream do
+          next stream_redirect_back_or_to(transactions_url, alert: remark) unless @phone_window
+
+          render turbo_stream: turbo_stream.replace(helpers.dom_id(@transfer, :remark), partial: "phone_entries/transfer_remark", locals: { transfer: @transfer, remark: remark }),
+                 status: :unprocessable_entity
+        end
+      end
+    end
+
+    def edit_transfer(**accounts)
+      return if transfer_update_params.slice(*EDITED_PARAMS).empty?
+
+      Transfer::Editor.new(
+        @transfer,
+        **accounts,
+        date: transfer_update_params[:date].presence&.then { |date| Date.iso8601(date) },
+        amount: transfer_update_params[:amount].presence&.to_d,
+        exchange_rate: transfer_update_params[:exchange_rate].presence&.to_d
+      ).save!
     end
 
     def update_transfer_status
@@ -426,58 +489,15 @@ class TransfersController < ApplicationController
       end
     end
 
-    def update_transfer_fees_and_amount
-      new_amount = transfer_update_params[:amount]
-      new_source_fee = transfer_update_params[:source_fee_amount]
-      new_destination_fee = transfer_update_params[:destination_fee_amount]
+    def update_transfer_fees
+      { source: @transfer.from_account, destination: @transfer.to_account }.each do |side, account|
+        new_fee = transfer_update_params[:"#{side}_fee_amount"]&.to_d
+        current_fee = @transfer.public_send(:"derived_#{side}_fee_amount")
+        next if new_fee.nil? || new_fee == current_fee
 
-      current_source_fee = @transfer.derived_source_fee_amount
-      current_destination_fee = @transfer.derived_destination_fee_amount
-      source_fee_changed = new_source_fee.present? && new_source_fee.to_d != current_source_fee
-      dest_fee_changed = new_destination_fee.present? && new_destination_fee.to_d != current_destination_fee
-      # A split part's amount belongs to the split: changing it here would make
-      # the parts stop adding up to the parent.
-      amount_changed = new_amount.present? && new_amount.to_d != @transfer.amount.to_d && !split_part_leg?
-
-      return unless amount_changed || source_fee_changed || dest_fee_changed
-
-      @transfer.amount = new_amount.to_d if amount_changed
-
-      if amount_changed
-        outflow_entry = @transfer.outflow_transaction.entry
-        outflow_entry.amount = @transfer.amount
-        outflow_entry.save!
-
-        inflow_entry = @transfer.inflow_transaction.entry
-        converted = Money.new(@transfer.amount, @transfer.from_account.currency)
-                      .exchange_to(@transfer.to_account.currency, date: @transfer.date)
-        inflow_entry.amount = -(converted.amount)
-        inflow_entry.save!
+        update_fee_transaction(account: account, old_fee: current_fee, new_fee: new_fee, name: "Transfer fee — #{@transfer.name}")
+        account.sync_later(window_start_date: @transfer.date)
       end
-
-      if source_fee_changed
-        update_fee_transaction(
-          account: @transfer.from_account,
-          old_fee: current_source_fee,
-          new_fee: new_source_fee.to_d,
-          name: "Transfer fee — #{@transfer.name}"
-        )
-      end
-
-      if dest_fee_changed
-        update_fee_transaction(
-          account: @transfer.to_account,
-          old_fee: current_destination_fee,
-          new_fee: new_destination_fee.to_d,
-          name: "Transfer fee — #{@transfer.name}"
-        )
-      end
-
-      @transfer.save!
-    end
-
-    def split_part_leg?
-      [ @transfer.outflow_transaction, @transfer.inflow_transaction ].any? { |transaction| transaction.entry.split_child? }
     end
 
     def update_fee_transaction(account:, old_fee:, new_fee:, name:)

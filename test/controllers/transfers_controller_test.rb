@@ -1,6 +1,8 @@
 require "test_helper"
 
 class TransfersControllerTest < ActionDispatch::IntegrationTest
+  IPHONE = { "User-Agent" => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1" }.freeze
+
   include EntriesTestHelper
 
   setup do
@@ -1270,6 +1272,82 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     assert_equal 60, part.reload.amount
     assert_equal(-60, transfer.inflow_transaction.entry.reload.amount)
     assert_equal "Principal", transfer.reload.notes
+  end
+
+  test "update changes the accounts, the day and the amount" do
+    transfer = create_confirmed_transfer(to: accounts(:investment))
+
+    patch transfer_url(transfer), params: { transfer: { from_account_id: accounts(:depository).id, to_account_id: accounts(:credit_card).id, date: Date.yesterday, amount: "75" } }
+
+    transfer.reload
+    assert_equal [ accounts(:depository), accounts(:credit_card) ], [ transfer.from_account, transfer.to_account ]
+    assert_equal [ Date.yesterday, 75, -75 ], [ transfer.date, transfer.outflow_transaction.entry.amount, transfer.inflow_transaction.entry.amount ]
+  end
+
+  test "update takes no account of someone else's" do
+    transfer = create_confirmed_transfer(to: accounts(:investment))
+    loan = member_loan
+    params = { transfer: { to_account_id: loan.id } }
+
+    patch transfer_url(transfer), params: params
+    assert_response :not_found
+
+    AccountShare.create!(account: loan, user: users(:family_admin), permission: "read_only")
+    patch transfer_url(transfer), params: params
+    assert_redirected_to transactions_url
+    assert_equal accounts(:investment), transfer.reload.to_account
+  end
+
+  test "update says in the window why a change was refused" do
+    transfer = create_confirmed_transfer(to: accounts(:investment))
+
+    { { to_account_id: accounts(:depository).id } => "different accounts", { date: "soon" } => "Date" }.each do |change, remark|
+      patch transfer_url(transfer, format: :turbo_stream), params: { transfer: change }, headers: IPHONE
+      assert_response :unprocessable_entity
+      assert_select "turbo-stream[target='remark_transfer_#{transfer.id}']", text: /#{remark}/
+
+      patch transfer_url(transfer, format: :turbo_stream), params: { transfer: change }
+      assert_select "turbo-stream[action='redirect']"
+      assert_match(/#{remark}/, flash[:alert])
+    end
+  end
+
+  test "on a phone the window stays when the contribution is switched or the category chosen" do
+    transfer = create_confirmed_transfer(to: accounts(:investment))
+    get transfer_url(transfer), headers: IPHONE
+    assert_select "#details_transfer_#{transfer.id} input[name='transfer[investment_contribution]']"
+
+    { category_id: categories(:food_and_drink).id, investment_contribution: "0" }.each do |field, value|
+      patch transfer_url(transfer, format: :turbo_stream), params: { transfer: { field => value } }, headers: IPHONE
+      assert_response :success
+      assert_select "turbo-stream[target='details_transfer_#{transfer.id}']"
+      assert_select "turbo-stream[action='redirect']", count: 0
+    end
+    assert_equal categories(:food_and_drink), transfer.reload.outflow_transaction.category
+    assert_not transfer.investment_contribution?
+  end
+
+  test "an emptied fee is taken away" do
+    transfer = create_confirmed_transfer(to: accounts(:investment))
+    patch transfer_url(transfer), params: { transfer: { source_fee_amount: "2" } }
+    assert_equal 2, transfer.reload.derived_source_fee_amount
+
+    patch transfer_url(transfer), params: { transfer: { source_fee_amount: "" } }
+    assert_empty transfer.reload.fee_transactions
+  end
+
+  test "on a phone a confirmed transfer has the window of a new one, a suggested match the usual one" do
+    transfer = create_confirmed_transfer(to: accounts(:investment))
+
+    get transfer_url(transfer), headers: IPHONE
+    assert_select "[data-controller='transfer-form']"
+    get transfer_url(transfer)
+    assert_select "[data-controller='transfer-form']", count: 0
+
+    transfer.update!(status: "pending")
+    get transfer_url(transfer), headers: IPHONE
+    assert_response :success
+    assert_select "[data-controller='transfer-form']", count: 0
   end
 
   private

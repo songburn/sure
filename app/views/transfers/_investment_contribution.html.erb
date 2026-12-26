@@ -1,0 +1,10 @@
+<%# locals: (transfer:) %>
+<%= styled_form_with model: transfer,
+      data: { controller: "auto-submit-form" },
+      class: "flex items-center justify-between gap-4 py-1" do |f| %>
+  <div class="space-y-1">
+    <p class="text-sm text-primary"><%= t("transfers.show.investment_contribution_title") %></p>
+    <p class="text-xs text-secondary"><%= t("transfers.show.investment_contribution_subtitle") %></p>
+  </div>
+  <%= f.toggle :investment_contribution, data: { auto_submit_form_target: "auto" } %>
+<% end %>

@@ -1,0 +1,36 @@
+<%# locals: (transfer:) %>
+<%# What a recorded transfer has depending on its accounts: drawn again once they are saved. %>
+<% legs = [ transfer.outflow_transaction, transfer.inflow_transaction ].map(&:entry) %>
+<div id="<%= dom_id(transfer, :details) %>" class="space-y-2">
+  <%# The bank's or the user's own names, and the days if there are two. %>
+  <% if legs.map(&:date).uniq.many? || legs.any? { |leg| !leg.name.match?(Transfer::Editor::GENERATED_NAME) } %>
+    <dl class="px-3 py-1 space-y-2">
+      <% legs.each do |leg| %>
+        <%= render DS::DetailRow.new(label: leg.account.name, value: "#{leg.name} · #{l(leg.date, format: :long)}") %>
+      <% end %>
+    </dl>
+  <% end %>
+
+  <%= styled_form_with model: transfer, data: { controller: "auto-submit-form" }, class: "space-y-2" do |f| %>
+    <% { source: :outgoing_fee, destination: :incoming_fee }.each do |side, label| %>
+      <% fee = transfer.public_send(:"derived_#{side}_fee_amount") %>
+      <%= f.number_field :"#{side}_fee_amount",
+            value: (number_with_precision(fee, precision: 4, strip_insignificant_zeros: true, locale: :en, delimiter: "") if fee.positive?),
+            label: t("transfers.form.#{label}"),
+            min: 0, step: "any", placeholder: "0.00", inputmode: "decimal",
+            disabled: !@editable,
+            data: { auto_submit_form_target: "auto" } %>
+    <% end %>
+  <% end %>
+
+  <% if transfer.categorizable? %>
+    <%= styled_form_with model: transfer, data: { controller: "auto-submit-form" } do |f| %>
+      <%= f.collection_select :category_id, @categories, :id, :name,
+            { label: t("transfers.show.category"), include_blank: t("transfers.show.uncategorized"), selected: transfer.outflow_transaction.category_id, variant: :badge, searchable: true },
+            { disabled: !@editable } %>
+    <% end %>
+  <% end %>
+  <% if @can_switch_investment_contribution %>
+    <%= render "transfers/investment_contribution", transfer: transfer %>
+  <% end %>
+</div>

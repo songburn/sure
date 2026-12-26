@@ -1,6 +1,7 @@
-<%# locals: (form:, controller: "transaction-form", save: nil) %>
+<%# locals: (form:, controller: "transaction-form", save: nil, **options) %>
 <%# Shown by the controller of the form (an exchange_rate_form_controller) when the money changes its
-    currency. `save` is an action for the rate once it is settled, where a field saves itself. %>
+    currency. `save` is an action for the rate once it is settled, where a field saves itself; `value`
+    is the rate, where the object of the form does not hold it. %>
 <% key = controller.underscore %>
 <% convert_input = capture do %>
   <%= form.number_field :exchange_rate,
@@ -9,6 +10,7 @@
         step: "0.00000000000001",
         placeholder: "1.0",
         class: "form-field__input",
+        **options.slice(:value),
         data: { "#{key}_target": "exchangeRateField", action: class_names("input->#{controller}#onConvertExchangeRateChange", save) } %>
 <% end %>
 <% destination_input = capture do %>

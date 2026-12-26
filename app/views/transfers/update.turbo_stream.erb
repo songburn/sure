@@ -29,4 +29,9 @@
   <%= turbo_stream.replace dom_id(@transfer.outflow_transaction, "transfer_match"),
                           partial: "transactions/transfer_match",
                           locals: { transaction: @transfer.outflow_transaction } %>
+
+  <% if @phone_window %>
+    <%= turbo_stream.replace dom_id(@transfer, :remark), partial: "phone_entries/transfer_remark", locals: { transfer: @transfer } %>
+    <%= turbo_stream.replace dom_id(@transfer, :details), partial: "phone_entries/transfer_details", locals: { transfer: @transfer } %>
+  <% end %>
 <% end %>

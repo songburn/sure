@@ -87,6 +87,7 @@ class StyledFormBuilder < ActionView::Helpers::FormBuilder
         container_class: options[:container_class],
         label_tooltip: options[:label_tooltip],
         scoped_ids: options.fetch(:scoped_ids, false),
+        disabled: html_options[:disabled],
         html_options: html_options
       )
     )

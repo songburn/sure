@@ -159,7 +159,124 @@ class TransferOnPhoneTest < ApplicationSystemTestCase
     assert_not_equal "transfer_amount", page.evaluate_script("document.activeElement.id")
   end
 
+  test "a recorded transfer has the same window, and opening it changes nothing" do
+    transfer = record(to: euros, exchange_rate: 0.8)
+    open_recorded transfer
+    within "#drawer dialog" do
+      assert_equal [ @from.name, "Euros" ], chosen
+      assert_text "80.00 EUR"
+      assert_field "Exchange rate", with: "0.80"
+      assert_not_includes offered("to"), @from.name
+      assert_no_changes -> { transfer.reload.inflow_transaction.entry.updated_at } do
+        find("#transfer_amount").click
+        click_on "Done"
+      end
+    end
+    assert_no_selector "dialog[open]"
+  end
+
+  test "the account of a recorded transfer is changed, and the list behind says so" do
+    transfer = record(to: euros, exchange_rate: 0.8)
+    open_recorded transfer
+    choose_account "to", @to
+    assert_eventually { transfer.reload.to_account == @to }
+    assert_equal(-100, transfer.inflow_transaction.entry.amount)
+    assert_no_field "Exchange rate"
+
+    click_on "Done"
+    assert_selector row(transfer), text: @to.name
+  end
+
+  test "a recorded transfer is swapped in one go at the rate it had, and back" do
+    transfer = record(to: euros, exchange_rate: 0.8)
+    open_recorded transfer
+    click_on "Swap accounts"
+    assert_eventually { [ transfer.reload.from_account, transfer.to_account ] == [ euros, @from ] }
+    assert_equal(-125, transfer.inflow_transaction.entry.amount)
+    assert_selector "[data-money-field-target='symbol']", text: "€"
+
+    click_on "Swap accounts"
+    assert_eventually { [ transfer.reload.from_account, transfer.to_account ] == [ @from, euros ] }
+    assert_equal(-80, transfer.inflow_transaction.entry.amount)
+  end
+
+  test "the amount and the day of a recorded transfer are saved, also when the window is closed at once" do
+    transfer = record(to: euros, exchange_rate: 0.8)
+    open_recorded transfer
+    click_on "Yesterday"
+    assert_eventually { transfer.reload.date == Date.yesterday }
+
+    find("#transfer_amount").set("50")
+    click_on "Done"
+    assert_eventually { transfer.reload.outflow_transaction.entry.amount == 50 }
+    assert_equal [ -40, Date.yesterday ], transfer.inflow_transaction.entry.then { |entry| [ entry.amount, entry.date ] }
+    assert_selector row(transfer), text: "$50.00"
+  end
+
+  test "the rate of a recorded transfer is typed in or worked out from what arrived" do
+    transfer = record(to: euros, exchange_rate: 0.8)
+    open_recorded transfer
+    find_field("Exchange rate").set("0.9").send_keys(:tab)
+    assert_eventually { transfer.reload.inflow_transaction.entry.amount == -90 }
+
+    click_on "Calculate FX rate"
+    assert_equal "90", find("#transfer_form_destination_amount").value
+    find("#transfer_form_destination_amount").set("75").send_keys(:tab)
+    assert_eventually { transfer.reload.inflow_transaction.entry.amount == -75 }
+  end
+
+  test "without a rate the window says why the account was not saved, until one is given" do
+    zloty = @user.family.accounts.create!(name: "Zloty", balance: 1, currency: "PLN", accountable: Depository.new)
+    transfer = record(to: @to)
+    open_recorded transfer
+    choose_account "to", zloty
+    assert_selector "[role='alert']", text: "Not saved. Exchange rate unavailable"
+    assert_equal @to, transfer.reload.to_account
+
+    find_field("Exchange rate").set("4").send_keys(:tab)
+    assert_eventually { transfer.reload.to_account == zloty }
+    assert_no_selector "[role='alert']"
+    assert_equal(-400, transfer.inflow_transaction.entry.amount)
+  end
+
+  test "a transfer from the bank keeps its accounts, day and amount, but takes a note" do
+    transfer = record(to: @to)
+    transfer.inflow_transaction.entry.update!(external_id: "bank-1", source: "plaid")
+    open_recorded transfer
+    within "#drawer dialog" do
+      assert_field "transfer_amount", disabled: true
+      assert_button "Yesterday", disabled: true
+      assert_no_button "Swap accounts"
+      assert_selector "#to_account_id_trigger[disabled]"
+      find("summary", text: "MORE").click
+      find_field("Notes").set("Rent").send_keys(:tab)
+    end
+    assert_eventually { transfer.reload.notes == "Rent" }
+  end
+
+  test "a recorded transfer is deleted from its window" do
+    transfer = record(to: @to)
+    open_recorded transfer
+    click_on "Delete"
+    within("#confirm-dialog") { click_on "Delete transfer" }
+    assert_eventually { !Transfer.exists?(transfer.id) }
+  end
+
   private
+    def euros = @euros ||= @user.family.accounts.create!(name: "Euros", balance: 1000, currency: "EUR", accountable: Depository.new)
+
+    def record(to:, **options)
+      Transfer::Creator.new(family: @user.family, source_account_id: @from.id, destination_account_id: to.id, date: Date.current, amount: 100, **options).create
+    end
+
+    def row(transfer) = "##{dom_id(transfer.outflow_transaction.entry)}"
+
+    def open_recorded(transfer)
+      visit transactions_path
+      find("#{row(transfer)} a[href='#{transfer_path(transfer)}']", match: :first).click
+      assert_selector "#drawer dialog[open] [data-controller~='transfer-form']"
+    end
+
     def open_form
       find("[data-testid='phone-entry']").click
       assert_selector "#phone_entry_form"
