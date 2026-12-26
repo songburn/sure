@@ -44,6 +44,19 @@ class CategoryRulePromptTest < ApplicationSystemTestCase
     assert_selector "#cta", text: "Zabka: always “#{@categories.second.name}”?"
   end
 
+  test "the page behind the question is dimmed, and a click there closes it" do
+    visit transactions_url
+    assign_category @categories.first
+    assert_selector "#cta button", text: "All new ones"
+
+    corners = "[[5, 5], [innerWidth - 5, 5], [5, innerHeight - 5], [innerWidth - 5, innerHeight - 5]]"
+    assert page.evaluate_script("#{corners}.every(([x, y]) => document.elementFromPoint(x, y).matches('[data-testid=cta-backdrop]'))")
+
+    page.driver.browser.action.move_to_location(20, 700).click.perform
+    assert_no_selector "#cta *", visible: :all
+    assert_equal @groceries.id, @rule.actions.sole.reload.value
+  end
+
   test "only this one ends the questions about the shop" do
     visit transactions_url
     assign_category @categories.first

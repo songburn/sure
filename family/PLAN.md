@@ -206,7 +206,8 @@ Each entry: what to reuse, what to build, open points.
     goes above it.
   - A question comes only when operations the rules have filled would change: «Только эту» (the
     rule stays and never asks about this shop again, `rules.category_settled`), «Все новые»,
-    «И прошлые». Categories picked by hand are locked and never count.
+    «И прошлые». Categories picked by hand are locked and never count. The page behind it is dimmed
+    (the owner's request).
   - Nothing is learned from transfers and their fees, parts of a split, bills and operations
     without a name. Before this a rule by name could reach a transfer and its fee.
   - Off switch: Настройки → «Запоминать категории магазинов» (upstream's `rule_prompts_disabled`).
@@ -519,7 +520,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/layouts/_dark_mode_check.html.erb`, `app/javascript/controllers/theme_controller.js` | the system theme is asked of the system (complaints) |
 | `test/controllers/{transactions,accounts}_controller_test.rb`, `test/system/transactions_test.rb` | parts of the list in place of pages; filters go without a page load (speed) |
 | `app/controllers/pages_controller.rb` | `/` leads to «Операции»; the code that builds the dashboard, its views and the settings behind it stay in place unused, so that merges don't conflict (feature 8) |
-| `app/controllers/{transactions,transaction_categories}_controller.rb`, `app/views/rules/_category_rule_cta.html.erb`, `config/locales/views/settings/preferences/en.yml`, their tests and `test/system/category_rule_prompt_test.rb` | a picked category is learned instead of offering a rule; `Transaction::Ruleable` and its test are removed, the texts of the old prompt and `rule_prompt_settings` stay unused (feature 3) |
+| `app/controllers/{transactions,transaction_categories}_controller.rb`, `app/views/rules/_category_rule_cta.html.erb`, `app/views/shared/notifications/_cta.html.erb`, `config/locales/views/settings/preferences/en.yml`, their tests and `test/system/category_rule_prompt_test.rb` | a picked category is learned instead of offering a rule; `Transaction::Ruleable` and its test are removed, the texts of the old prompt and `rule_prompt_settings` stay unused (feature 3) |
 | `app/models/rule/layout.rb`, `config/routes.rb`, `db/schema.rb` | `place_before_rule!`, one route, one column of `rules` (feature 3) |
 | `app/views/rules/_form.html.erb`, `app/views/rule/conditions/_condition_group.html.erb` | one class each: the rows wrap, or the window of a rule is wider than a phone (complaints) |
 | `app/views/layouts/application.html.erb` | budgets, goals and Home left out of the menus; sticky top bar on phones (features 1, 8) |
