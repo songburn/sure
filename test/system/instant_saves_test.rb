@@ -376,6 +376,8 @@ class InstantSavesTest < ApplicationSystemTestCase
   test "a window closed before the server answers stays closed" do
     hold_requests
     click_on @entry.name
+    # Still on its way up, the window would take the tap somewhere else.
+    settled
     within("dialog[open]") { find("[aria-label='Close']").click }
     assert_no_selector "dialog[open]"
     release_requests

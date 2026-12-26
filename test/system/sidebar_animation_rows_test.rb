@@ -149,7 +149,9 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
     mouse = page.driver.browser.action
     # The drag's own pointer id (Chromium gives the mouse 1, Firefox can give 0).
     page.execute_script(%(document.querySelector(#{handle.to_json}).addEventListener("pointerdown", (event) => { window.dragPointerId = event.pointerId }, { once: true })))
-    mouse.move_to(find(handle, visible: :all).native).click_and_hold.perform
+    # The move is there for the capture: it takes effect with the next pointer event, and one released
+    # before that is not reported lost.
+    mouse.move_to(find(handle, visible: :all).native).click_and_hold.move_by(2, 0).perform
     pointer_id = Integer(page.evaluate_script("window.dragPointerId"))
     captured = page.evaluate_script(<<~JS)
       (() => {

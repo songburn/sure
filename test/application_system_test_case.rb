@@ -20,6 +20,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     end
 
     reset_viewport
+    write_numbers_in_english
   end
 
   if ENV["SELENIUM_REMOTE_URL"].present?
@@ -67,14 +68,20 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
           chrome_options.add_argument("--headless=new") if headless
           chrome_options.add_argument("--no-sandbox")
           chrome_options.add_argument("--disable-dev-shm-usage")
+          # Not the language and the theme of the computer the tests run on.
+          chrome_options.add_argument("--accept-lang=en-US")
+          chrome_options.add_argument("--blink-settings=preferredColorScheme=1")
         end
       end
 
-      Capybara::Selenium::Driver.new(
-        app,
-        browser: local_browser,
-        options: options
-      )
+      driver_options = { browser: local_browser, options: options }
+      # Runs side by side look for a free port each. Starting from the same one they could pick the same,
+      # share a driver, and lose their browser when the other run quits it.
+      if local_browser == :chrome
+        driver_options[:service] = Selenium::WebDriver::Service.chrome(port: 20_000 + (Process.pid % 1000) * 20)
+      end
+
+      Capybara::Selenium::Driver.new(app, **driver_options)
     end
 
     driven_by :selenium_local_chrome, screen_size: [ 1400, 1400 ]
@@ -108,6 +115,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
     def reset_viewport
       page.current_window.resize_to(DEFAULT_VIEWPORT_WIDTH, DEFAULT_VIEWPORT_HEIGHT) if page&.current_window
+    end
+
+    # Scripts write numbers and dates the way of the system, whatever language the browser asks for.
+    def write_numbers_in_english
+      cdp "Emulation.setLocaleOverride", locale: "en-US" if page.driver.browser.respond_to?(:execute_cdp)
     end
 
     def sign_in(user)

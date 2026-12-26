@@ -152,6 +152,19 @@ class MobileReleaseWorkflowTest < ActiveSupport::TestCase
       end
     end
 
+    # The workflows run on Linux; the `date` of a Mac cannot read a date.
+    def gnu_date(dir)
+      bin = FileUtils.mkdir_p(File.join(dir, "bin")).first
+      File.write(File.join(bin, "date"), <<~RUBY)
+        #!#{RbConfig.ruby}
+        require "date"
+        abort unless ARGV in [ "-u", "-d", day, /\\A\\+/ => format ]
+        puts Date.strptime(day, "%Y-%m-%d").strftime(format.delete_prefix("+"))
+      RUBY
+      FileUtils.chmod(0755, File.join(bin, "date"))
+      bin
+    end
+
     def workflow(name)
       YAML.load_file(Rails.root.join(".github/workflows/#{name}.yml"))
     end
@@ -162,6 +175,7 @@ class MobileReleaseWorkflowTest < ActiveSupport::TestCase
         FileUtils.cp(Rails.root.join("mobile/pubspec.yaml"), File.join(dir, "mobile/pubspec.yaml"))
         output_path = File.join(dir, "output")
         env = env.merge("GITHUB_ENV" => output_path, "GITHUB_OUTPUT" => output_path)
+        env["PATH"] = "#{gnu_date(dir)}:#{ENV.fetch('PATH')}" unless system("date -u -d 2026-01-01", out: File::NULL, err: File::NULL)
         script = workflow(file).fetch("jobs").fetch(job).fetch("steps").find { |step| step["name"] == step_name }.fetch("run")
         output, status = Open3.capture2e(env, "bash", "-c", script, chdir: dir)
         assert status.success?, output
