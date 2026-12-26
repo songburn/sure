@@ -451,8 +451,14 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
     of the six months before (the owner chose it over the month before). Months from before the first
     operation don't count. The usual sum is said here only, so «По категориям» leaves it out;
   - «Доходы и расходы» in place of the trends: the same months as bars or as a table. A month is
-    shown at the end of its half year, a period over two years by year. The category trend is under
-    the table;
+    shown at the end of its half year, a period over two years by year. Upstream's category trend
+    under the table is not shown (owner, 2026-12-26): its code stays unused;
+  - a category's months (owner, 2026-12-26): in a report of three months or more an open category of
+    the list shows its spending as a column a month, split into subcategories by shades of its
+    colour, whose list below is the legend. A tap on a column gives that month's amounts and links,
+    and only dims the others: no frame. A period over two years goes by year. The average is of
+    finished months. Built from the list's own figures (`Reports::CategoryMonths`), drawn as plain
+    boxes. On a computer it stands in for the subcategory rows while it is open;
   - «Денежный поток» for any period. Neither it nor the daily line shows under a trip filter. What
     was spent above the income comes from «Сбережения», in blue, not from a «Дефицит» (owner, 2026-12-26):
     it was earned in an earlier month;
@@ -564,7 +570,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/reports/index.html.erb` | the link to trips beside the print button (feature 7) |
 | `app/views/portfolios/_holdings.html.erb` | on phones a list instead of the table (feature 6) |
 | `app/views/reports/{index,_summary_dashboard,_breakdown_table,_transactions_breakdown,_trends_insights,_period_picker}.html.erb` | the short header and summary, phone lists, Russian months in the picker; the table of months moved out into `_months_table` (feature 8) |
-| `app/controllers/reports_controller.rb` | the period compared with, month names, the sections from Home, refunds, our own body cache version (feature 8) |
+| `app/controllers/reports_controller.rb` | the period compared with, month names, the sections from Home, refunds, our own body cache version, months of a category in the breakdown (feature 8) |
+| `app/javascript/controllers/row_expander_controller.js` | an open detail row can stand in for other rows (feature 8) |
 | `app/models/income_statement.rb`, `app/models/income_statement/{daily_expense_totals,spending_comparison}.rb` | income by day and category; the length of «normal» is a parameter (feature 8) |
 | `app/javascript/controllers/{spending,sankey,bar}_chart_controller.js` | amounts written in the language of the app, whole in the cash flow, without the currency on the axis (feature 8) |
 | `app/views/reports/{_net_worth,_investment_performance}.html.erb` | one row of figures instead of cards (feature 8) |
@@ -579,7 +586,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/javascript/controllers/time_series_chart_controller.js` | axis dates come from the server, in the family's format (feature 8) |
 | `config/locales/views/reports/ru.yml` | three shorter headings in the summary (feature 8) |
 | `config/locales/views/imports/ru.yml`, `config/locales/views/settings/appearances/ru.yml` | «К операциям» instead of «Назад к панели», nothing about the dashboard in the settings (feature 8) |
-| `test/controllers/reports_controller_test.rb`, `test/system/reports_test.rb`, `test/models/user_test.rb` | follow the changes above (feature 8) |
+| `test/controllers/reports_controller_test.rb`, `test/system/reports_test.rb`, `test/models/user_test.rb` | follow the changes above (feature 8); `test/system/reports_category_trend_test.rb` is gone with its chart |
 | `app/views/splits/new.html.erb` | parts of a split start with the operation's tags (feature 7) |
 | `app/models/transfer.rb` | one line: includes `WholeDeletion`, which deletes a transfer with both its operations (complaints) |
 | `config/routes.rb` | one line: `resource :deletion` in `transfers` (complaints) |

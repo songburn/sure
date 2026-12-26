@@ -1,0 +1,114 @@
+<%# locals: (months:, category:) %>
+<%# One category's spending by month (Reports::CategoryMonths): a column a month, split into the
+    subcategories, whose list is the legend too. A tap on a column gives its amounts in place of the
+    period's, a second one brings the period back. `category` is the category's row of the
+    breakdown, with its link. The columns are plain boxes, so that they are there at once when the
+    category is opened. %>
+<%
+  currency = Current.family.currency
+  whole = ->(amount) { Money.new(amount, currency).format(precision: 0) }
+  percent = ->(share) { share.positive? && share < 1 ? "<1%" : "#{share.round}%" }
+  parts = months.split? ? months.parts : []
+  average = months.average
+  # What the text and the links say for the period, then for each column.
+  views = [ nil, *months.columns.each_index ].map do |index|
+    column = months.columns[index] if index
+    {
+      caption: ("#{column.label}: #{whole.call(months.totals[index])}" if column),
+      link: column ? t("reports.compact.all_operations_of", period: column.label) : t("reports.compact.all_operations"),
+      start: column&.start, finish: column&.finish,
+      parts: parts.map { |part| [ whole.call(index ? part.values[index] : part.total), percent.call(months.share(part, index)) ] }
+    }.compact
+  end
+  # On a phone a dozen names don't fit side by side; the last one always stays.
+  count = months.columns.size
+  every = { narrow: (count / 7.0).ceil, wide: (count / 14.0).ceil }
+  amounts_shown = count <= 6
+  ticks = months.ticks
+  shades = months.parts.map(&:color).uniq
+  tick_label = ->(tick) { number_with_delimiter(tick == tick.to_i ? tick.to_i : tick.to_f) }
+%>
+<div class="group/months @container text-sm" style="<%= shades.each_with_index.map { |color, index| "--shade-#{index}:#{color}" }.join(";") %>" data-controller="category-months" data-category-months-views-value="<%= views.to_json %>" data-testid="category-months">
+  <div class="@2xl:flex @2xl:items-start @2xl:gap-8">
+    <div class="min-w-0 @2xl:flex-1">
+      <p class="min-h-4 text-xs text-secondary privacy-sensitive privacy-open" aria-live="polite">
+        <span data-category-months-target="caption" class="font-medium text-primary" hidden></span>
+        <span data-category-months-target="average" class="flex items-center gap-1.5">
+          <% if average %>
+            <span class="w-4 border-t border-dashed border-current text-secondary" aria-hidden="true"></span>
+            <%= t(months.yearly? ? "reports.compact.average_a_year" : "reports.compact.average_a_month", amount: whole.call(average)) %>
+          <% end %>
+        </span>
+      </p>
+
+      <div class="flex gap-2 pt-6">
+        <div class="relative h-36 @2xl:h-48 shrink-0 text-right text-xs text-subdued tabular-nums privacy-sensitive privacy-open" aria-hidden="true">
+          <span class="invisible"><%= ticks.map(&tick_label).max_by(&:length) %></span>
+          <% ticks.each do |tick| %>
+            <span class="absolute right-0 translate-y-1/2 leading-none" style="bottom: <%= months.position(tick) %>%"><%= tick_label.call(tick) %></span>
+          <% end %>
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <div class="relative h-36 @2xl:h-48">
+            <% ticks.each do |tick| %>
+              <span class="absolute inset-x-0 border-t border-subdued" style="bottom: <%= months.position(tick) %>%"></span>
+            <% end %>
+
+            <%# The classes of the columns and their pieces stand once, here: a page has hundreds of them. %>
+            <div class="absolute inset-0 flex *:relative *:flex-1 *:min-w-0 *:rounded-sm *:transition-opacity *:enabled:cursor-pointer group-data-selected/months:*:opacity-35 *:aria-pressed:opacity-100! [&_i]:absolute [&_i]:inset-x-0"
+                 data-category-months-target="columns" data-action="click->category-months#choose">
+              <% months.columns.each_with_index do |column, index| %>
+                <%= tag.button type: "button", disabled: column.future, aria: { pressed: false, label: views[index + 1][:caption] } do %>
+                  <span class="absolute inset-y-0 left-1/2 w-2/3 max-w-10 -translate-x-1/2<%= " opacity-60" unless column.whole %>">
+                    <%- if amounts_shown && months.totals[index].nonzero? -%>
+                    <span class="absolute left-1/2 -translate-x-1/2 pb-1 text-xs text-primary whitespace-nowrap tabular-nums privacy-sensitive privacy-open" style="bottom:<%= months.position([ months.totals[index], 0 ].max) %>%"><%= number_with_delimiter(months.totals[index].round) %></span>
+                    <%- end -%>
+                    <%- months.segments(index).each do |segment| -%>
+                    <i<%= ' class="rounded-t-sm"'.html_safe if segment.last %> style="bottom:<%= segment.bottom %>%;height:max(1px,calc(<%= segment.height %>% - 1px));background:var(--shade-<%= shades.index(segment.color) %>)"></i>
+                    <%- end -%>
+                  </span>
+                <% end %>
+              <% end %>
+            </div>
+
+            <% if average %>
+              <span class="absolute inset-x-0 border-t border-dashed border-current text-secondary pointer-events-none" style="bottom: <%= months.position(average) %>%"></span>
+            <% end %>
+          </div>
+
+          <div class="flex pt-1.5 text-xs text-secondary whitespace-nowrap *:flex *:flex-1 *:min-w-0 *:justify-center" aria-hidden="true">
+            <% months.columns.each_with_index do |column, index| %>
+              <% back = count - 1 - index %>
+              <span class="<%= class_names("invisible" => back % every[:narrow] != 0, "@2xl:visible" => back % every[:wide] == 0) %>"><%= column.short_label %></span>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="-mx-2 pt-2 @2xl:ml-0 @2xl:pt-0 @2xl:w-80 @2xl:shrink-0">
+      <% parts.each_with_index do |part, index| %>
+        <%
+          content = capture do
+            concat tag.span(class: "size-3 shrink-0 rounded-xs", style: "background:var(--shade-#{shades.index(part.color)})")
+            concat tag.span(part.item ? part.item[:category_name] : t("reports.compact.no_subcategory"), class: "min-w-0 flex-1 truncate text-primary")
+            concat tag.span(views.first[:parts][index].first, class: "shrink-0 text-primary tabular-nums privacy-sensitive privacy-open", data: { category_months_target: "amount" })
+            concat tag.span(views.first[:parts][index].last, class: "w-9 shrink-0 text-right text-xs text-subdued", data: { category_months_target: "share" })
+          end
+          css = "flex items-center gap-2 p-2 rounded-lg"
+        %>
+        <% if part.item&.dig(:href) %>
+          <%= link_to content, part.item[:href], class: "#{css} hover:bg-container-hover focus-ring", data: { category_months_target: "link", turbo_frame: "_top", turbo_prefetch: false } %>
+        <% else %>
+          <%= tag.div content, class: css %>
+        <% end %>
+      <% end %>
+      <% if category[:href] %>
+        <%= link_to category[:href], class: "block p-2 rounded-lg text-secondary hover:bg-container-hover focus-ring", data: { category_months_target: "link", turbo_frame: "_top", turbo_prefetch: false } do %>
+          <span data-category-months-target="linkText"><%= views.first[:link] %></span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

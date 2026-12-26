@@ -1,4 +1,4 @@
-<%# locals: (bars:, trends_data:, **trend_locals) %>
+<%# locals: (bars:, trends_data:) %>
 <%# Income and spending by month: the same figures as bars or as a table. %>
 <div data-controller="report-view" data-report-view-key-value="reports:income_expenses:view">
   <div class="flex items-center justify-between gap-3 mb-4">
@@ -31,6 +31,5 @@
 
   <div data-report-view-target="panel" data-view="table" class="@container space-y-8" hidden>
     <%= render "reports/months_table", trends_data: trends_data %>
-    <%= render "reports/trends_insights", **trend_locals if trend_locals[:category_trend] %>
   </div>
 </div>

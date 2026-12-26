@@ -1,5 +1,5 @@
 <%# Renders a breakdown table for income or expense groups %>
-<%# Local variables: groups, total, type (:income or :expense), amount_sort_params, current_sort_by, current_sort_direction, start_date, end_date, filter_tags, overview (Reports::CategoryOverview, for expenses) %>
+<%# Local variables: groups, total, type (:income or :expense), amount_sort_params, current_sort_by, current_sort_direction, start_date, end_date, filter_tags, overview (Reports::CategoryOverview) and month_columns (Reports::MonthColumns), both for expenses %>
 
 <%
   color_class = type == :income ? "text-success" : "text-primary"
@@ -17,9 +17,15 @@
   </div>
 
   <%
+    month_columns = local_assigns[:month_columns]
+    month_columns = nil unless month_columns&.enough?
+    linked = ->(item) { item.merge(href: breakdown_transactions_path(item, start_date, end_date, tags: local_assigns[:filter_tags] || [])) }
     rows = groups.flat_map do |group|
-      [ group.merge(level: :category), *Array(group[:subcategories]).map { |subcategory| subcategory.merge(level: :subcategory) } ]
-    end.map { |item| item.merge(href: breakdown_transactions_path(item, start_date, end_date, tags: local_assigns[:filter_tags] || [])) }
+      group = linked.call(group).merge(subcategories: Array(group[:subcategories]).map(&linked))
+      chart = Reports::CategoryMonths.new(group, month_columns) if month_columns
+      [ group.merge(level: :category, chart: chart),
+        *group[:subcategories].map { |subcategory| subcategory.merge(level: :subcategory, parent_id: group[:category_id]) } ]
+    end
     if (overview = local_assigns[:overview])
       rows.each { |item| item[:change] = overview.notable_change(item[:category_id]) if item[:level] == :category }
     end
@@ -37,13 +43,28 @@
   <div class="hidden sm:block">
   <%= render DS::Table.new(
         rows: rows,
+        id: "breakdown-#{type}",
         inset: true,
         label: t(title_key),
         row_class: ->(_item) { "text-secondary group/category-row" },
-        row_opts: ->(item) { { data: { category: "category-#{item[:category_id]}" } } }
+        row_opts: ->(item) { { data: { category: "category-#{item[:category_id]}", subcategory_of: item[:parent_id] }.compact } },
+        # As wide as the frame, not as the table, which can scroll sideways: the last month stays in view.
+        row_detail: ->(item) { tag.div(render("reports/category_months", months: item[:chart], category: item), class: "sticky left-4 max-w-[calc(100cqw-2.5rem)]") if item[:chart] }
       ) do |table| %>
-    <% table.with_column(t("reports.transactions_breakdown.table.category")) do |item| %>
-      <%= render "reports/category_name", item: item %>
+    <% table.with_column(t("reports.transactions_breakdown.table.category")) do |item, index| %>
+      <div class="flex items-center gap-1">
+        <%= render "reports/category_name", item: item %>
+        <% if item[:chart] %>
+          <%= render DS::Button.new(
+                variant: :icon,
+                size: :sm,
+                icon: "chevron-right",
+                class: "shrink-0 transition-transform",
+                data: { controller: "row-expander", action: "row-expander#toggle", row_expander_replaces_value: "[data-subcategory-of='#{item[:category_id]}']" },
+                aria: { expanded: false, controls: table.row_detail_id(index), label: t("reports.compact.by_month", category: item[:category_name]) }
+              ) %>
+        <% end %>
+      </div>
       <% if item[:change] %>
         <div class="pl-8"><%= render "reports/category_change", change: item[:change] %></div>
       <% end %>

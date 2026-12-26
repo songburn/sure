@@ -5,7 +5,7 @@ class ReportsController < ApplicationController
 
   # Bump when the body's markup changes, so a deploy never serves the old one.
   # The suffix is the fork's own count, so upstream's next number never meets our markup.
-  REPORT_BODY_CACHE_VERSION = "6-family-8"
+  REPORT_BODY_CACHE_VERSION = "6-family-9"
   # Every parameter the body is built from, as a background rebuild repeats
   # it and as part of the cache key: the period, the tag and entry filters,
   # the breakdown's sort and the trend chart's selection.
@@ -53,8 +53,7 @@ class ReportsController < ApplicationController
   end
 
   def print
-    # The print view does not render the chart, so skip its bucket queries.
-    setup_report_data(show_flash: false, include_trend: false)
+    setup_report_data(show_flash: false)
     @biggest_expenses = build_biggest_expenses(Current.user.reports_biggest_expenses_limit)
 
     render layout: "print"
@@ -201,7 +200,7 @@ class ReportsController < ApplicationController
       @nav = build_period_navigation
     end
 
-    def setup_report_data(show_flash: false, include_trend: true)
+    def setup_report_data(show_flash: false)
       setup_report_period(show_flash: show_flash)
 
       # Get aggregated data
@@ -227,7 +226,6 @@ class ReportsController < ApplicationController
 
       # Transactions breakdown
       @transactions = build_transactions_breakdown
-      @category_trend = include_trend ? build_category_trend : nil
 
       # Investment metrics
       @investment_metrics = build_investment_metrics
@@ -396,7 +394,7 @@ class ReportsController < ApplicationController
           partial: "reports/income_expenses",
           locals: trend_section_locals,
           # A single month has no trend: its one row repeats the summary.
-          visible: @has_accounts && (@months_data.many? || category_selection.selected_values.any?),
+          visible: @has_accounts && @months_data.many?,
           collapsible: true
         },
         {
@@ -415,6 +413,7 @@ class ReportsController < ApplicationController
             overview: Reports::CategoryOverview.new(groups: @transactions, comparison: @spending_comparison),
             show_normal: daily_spending&.normal.nil?,
             transactions: @transactions,
+            month_columns: Reports::MonthColumns.new(start_date: @start_date, end_date: @end_date, yearly: long_period?),
             period_type: @period_type,
             start_date: @start_date,
             end_date: @end_date,
@@ -813,6 +812,7 @@ class ReportsController < ApplicationController
           type: type,
           total: 0,
           count: 0,
+          months: Hash.new(0),
           has_transactions: false,
           subcategories: {}
         }
@@ -828,6 +828,7 @@ class ReportsController < ApplicationController
           category_icon: category.lucide_icon,
           total: 0,
           count: 0,
+          months: Hash.new(0),
           has_transactions: false
         }
       end
@@ -844,6 +845,7 @@ class ReportsController < ApplicationController
 
         # Money back for a purchase lowers the spending of its category
         type, converted_amount = "expense", -converted_amount if type == "income" && @refunds.of?(category)
+        month = entry.date.beginning_of_month
 
         if category.nil?
           # Uncategorized or Other Investments (for trades)
@@ -864,6 +866,7 @@ class ReportsController < ApplicationController
           grouped_data[parent_key][:subcategories][category.id] ||= init_subcategory.call(category)
           grouped_data[parent_key][:subcategories][category.id][:count] += 1
           grouped_data[parent_key][:subcategories][category.id][:total] += converted_amount
+          grouped_data[parent_key][:subcategories][category.id][:months][month] += converted_amount
           grouped_data[parent_key][:subcategories][category.id][:has_transactions] = true unless is_trade
         else
           # This is a root category (no parent)
@@ -873,6 +876,7 @@ class ReportsController < ApplicationController
 
         grouped_data[parent_key][:count] += 1
         grouped_data[parent_key][:total] += converted_amount
+        grouped_data[parent_key][:months][month] += converted_amount
         grouped_data[parent_key][:has_transactions] = true unless is_trade
       end
 
@@ -917,40 +921,10 @@ class ReportsController < ApplicationController
       @start_date.present? && @end_date.present? && @start_date.advance(months: 24) < @end_date
     end
 
-    # Category trends are a preview. The model scopes only the chart; the
-    # report totals and tables stay unfiltered.
-    def build_category_trend
-      return nil unless preview_features_enabled?
-
-      Reports::CategoryTrend.new(
-        @income_statement,
-        # The months of the table above it
-        period: Period.custom(start_date: [ @start_date, @months_data.first[:calendar_month] ].min, end_date: @end_date),
-        selection: category_selection,
-        granularity: trend_granularity,
-        tag_ids: filter_tags.map(&:id)
-      )
-    end
-
-    # Preview users get the trend locals. Building the category options for
-    # everyone costs a query and objects that the view never renders.
+    # Upstream's trend by category is not built: a category's months are inside the category, in
+    # the list of the breakdown (Reports::CategoryMonths).
     def trend_section_locals
-      locals = {
-        bars: Reports::IncomeExpenseBars.new(@months_data, yearly: long_period?),
-        trends_data: @months_data,
-        period_type: @period_type,
-        start_date: @start_date,
-        end_date: @end_date,
-        trend_granularity: trend_granularity
-      }
-      return locals unless @category_trend
-
-      locals.merge(
-        category_trend: @category_trend,
-        category_options: category_selection.options,
-        selected_category_values: category_selection.selected_values,
-        selected_category_count: category_selection.selected_count
-      )
+      { bars: Reports::IncomeExpenseBars.new(@months_data, yearly: long_period?), trends_data: @months_data }
     end
 
     def build_investment_metrics

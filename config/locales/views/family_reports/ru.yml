@@ -11,7 +11,11 @@ ru:
       in_savings: Итог учитывает и операции вне статистики.
     compact:
       all_operations: Все операции
+      all_operations_of: "Все операции: %{period}"
       average: В среднем
+      average_a_month: В среднем %{amount} в месяц
+      average_a_year: В среднем %{amount} в год
+      by_month: "%{category} по месяцам"
       periods:
         all_time: Всё время
         custom: Даты
@@ -25,6 +29,7 @@ ru:
       gain: Прибыль
       income_expenses: Доходы и расходы
       more: Подробнее
+      no_subcategory: Без подкатегории
       normal: Обычно за такой срок
       normal_so_far: Обычно к этому дню
       now: Сейчас

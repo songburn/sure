@@ -1,4 +1,4 @@
-<%# locals: (overview:, show_normal:, transactions:, period_type:, start_date:, end_date:, filter_tags:) %>
+<%# locals: (overview:, show_normal:, transactions:, month_columns:, period_type:, start_date:, end_date:, filter_tags:) %>
 <%# One section for where the money went: the main categories as a map, or everything as a list. %>
 <div class="@container" data-controller="report-view" data-report-view-key-value="reports:categories:view">
   <div class="flex items-center justify-between gap-4 mb-4">
@@ -20,6 +20,6 @@
   </div>
 
   <div data-report-view-target="panel" data-view="list" hidden>
-    <%= render "reports/transactions_breakdown", transactions: transactions, overview: overview, period_type: period_type, start_date: start_date, end_date: end_date, filter_tags: filter_tags %>
+    <%= render "reports/transactions_breakdown", transactions: transactions, overview: overview, month_columns: month_columns, period_type: period_type, start_date: start_date, end_date: end_date, filter_tags: filter_tags %>
   </div>
 </div>

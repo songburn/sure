@@ -13,7 +13,11 @@ en:
       in_savings: Net counts transactions outside the statistics too.
     compact:
       all_operations: All operations
+      all_operations_of: "All operations: %{period}"
       average: Average
+      average_a_month: Average %{amount} a month
+      average_a_year: Average %{amount} a year
+      by_month: "%{category} by month"
       periods:
         all_time: All time
         custom: Custom
@@ -27,6 +31,7 @@ en:
       gain: Gain
       income_expenses: Income and expenses
       more: More
+      no_subcategory: No subcategory
       normal: Normal for this long
       normal_so_far: Normal by this day
       now: Now
