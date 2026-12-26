@@ -437,7 +437,7 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
     shown at the end of its half year, a period over two years by year. The category trend is under
     the table;
   - «Денежный поток» for any period. Neither it nor the daily line shows under a trip filter. What
-    was spent above the income comes from «Сбережения», not from a «Дефицит» (owner, 2026-12-26):
+    was spent above the income comes from «Сбережения», in blue, not from a «Дефицит» (owner, 2026-12-26):
     it was earned in an earlier month;
   - «normal» is the average of six months for a period of up to half a year, of a year for a longer
     one. The API keeps a year;

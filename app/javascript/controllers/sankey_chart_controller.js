@@ -43,6 +43,7 @@ export default class extends Controller {
   static CSS_VAR_MAP = {
     "var(--color-success)": "#10A861",
     "var(--color-destructive)": "#EC2222",
+    "var(--color-info)": "#1570EF",
     "var(--color-gray-400)": "#9E9E9E",
     "var(--color-gray-500)": "#737373",
   };

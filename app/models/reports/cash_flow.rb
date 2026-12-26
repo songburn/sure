@@ -48,8 +48,9 @@ class Reports::CashFlow
           add_link(center, add_node("invested_node", label(:invested), invested, all, IncomeStatement::Sankey::INVESTED_COLOR))
         end
         add_link(center, add_node("surplus_node", label(:surplus), left, all, "var(--color-success)")) if left.positive?
-        # Spending more than came in is no trouble by itself: the rest was earned before.
-        add_link(add_node("savings_node", I18n.t("reports.compact.savings"), -left, all, "var(--color-success)"), center) if left.negative?
+        # Spending more than came in is no trouble by itself: the rest was earned before. Blue tells
+        # it from income, which is often green.
+        add_link(add_node("savings_node", I18n.t("reports.compact.savings"), -left, all, "var(--color-info)"), center) if left.negative?
       end
 
       { nodes: @nodes, links: @links }

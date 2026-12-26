@@ -5,7 +5,7 @@ class ReportsController < ApplicationController
 
   # Bump when the body's markup changes, so a deploy never serves the old one.
   # The suffix is the fork's own count, so upstream's next number never meets our markup.
-  REPORT_BODY_CACHE_VERSION = "6-family-7"
+  REPORT_BODY_CACHE_VERSION = "6-family-8"
   # Every parameter the body is built from, as a background rebuild repeats
   # it and as part of the cache key: the period, the tag and entry filters,
   # the breakdown's sort and the trend chart's selection.
