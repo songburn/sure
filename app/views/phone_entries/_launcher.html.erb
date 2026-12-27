@@ -16,7 +16,8 @@
           # The form is here already, and Safari puts the tap off until the timer of the prefetch runs out.
           turbo_prefetch: false,
           testid: "phone-entry"
-        } %>
+        },
+        tap_area_data: { action: "click->phone-entry-launcher#open", testid: "phone-entry-tap-area" } %>
   <template data-phone-entry-launcher-target="template">
     <%= render "phone_entries/dialog", entry: entry, deferred: deferred %>
   </template>

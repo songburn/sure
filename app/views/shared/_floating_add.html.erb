@@ -1,15 +1,18 @@
-<%# locals: (href:, label:, class_name: nil, data: {}) %>
+<%# locals: (href:, label:, class_name: nil, data: {}, tap_area_data: nil) %>
 <%# The one main action of a phone screen, floating over the bar at the bottom. It grows under the finger,
     where other buttons pale. %>
+<% place = class_names("fixed inset-x-0 mx-auto bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-full", class_name) %>
+<%# Safari gives a tap to what is under the finger some time after it was lifted. A button that shrinks
+    away by then needs this in its place, or the tap goes to the list behind it. %>
+<%= tag.span class: [ place, "size-18" ], aria: { hidden: true }, data: tap_area_data if tap_area_data %>
 <%= render DS::Link.new(
       icon: "plus",
       variant: "icon-inverse",
       size: :xl,
       href: href,
       frame: :modal,
-      class: class_names("fixed inset-x-0 mx-auto bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lg [&_svg]:size-9",
-        "active:scale-(--motion-press-scale) active:opacity-100! motion-safe:transition-transform motion-safe:duration-change motion-safe:ease-window",
-        class_name
+      class: class_names(place, "shadow-lg [&_svg]:size-9",
+        "active:scale-(--motion-press-scale) active:opacity-100! motion-safe:transition-transform motion-safe:duration-change motion-safe:ease-window"
       ),
       aria: { label: label },
       data: { early_tap: true, **data }

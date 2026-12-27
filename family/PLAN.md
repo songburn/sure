@@ -899,6 +899,11 @@ Collected 2026-12-22; the owner wants the other features first.
     - What came from a bank or belongs to a split keeps its accounts, day and amount. A suggested match
       keeps the usual window, which compares its two sides.
     - The page behind is loaded anew as the window closes, so the row stands under its new day.
+  - 2026-12-27, reported by the owner with a recording: after a round of the tabs a tap on «+» only dimmed
+    the page for half a second, or opened the operation under the button. The button shrinks as the
+    finger lets go, and Safari gives the tap to what is there when it comes: 40 ms later as a rule, about
+    60 ms for the first tap on a new page, more on the phone. An unseen area of the button's size now
+    lies under it and opens the window too. Seen before and after in the simulator, iOS 26.5.
 
 ## Open questions
 

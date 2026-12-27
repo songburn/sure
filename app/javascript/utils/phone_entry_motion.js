@@ -19,7 +19,8 @@ const WINDOW = 'dialog[data-controller~="phone-entry"]';
 const COLUMN = ".group\\/entry";
 const TYPES = ".segmented-control";
 const CHOSEN = "segmented-control__segment--active";
-const BUTTON = '[data-action~="phone-entry-launcher#open"]';
+// Not the tap area under it, which stays as it is.
+const BUTTON = 'a[data-action~="phone-entry-launcher#open"]';
 // The rows every type has. Whatever else a window holds belongs to its type.
 const SHARED = [
   TYPES,

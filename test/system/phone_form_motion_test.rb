@@ -86,6 +86,28 @@ class PhoneFormMotionTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open]"
   end
 
+  # Safari gives the tap to what is under the finger by then: an operation of the list, before.
+  test "a tap that comes when the button is gone still opens the window" do
+    slow_down
+    release_button
+    under_finger = page.evaluate_script(<<~JS)
+      (() => {
+        const button = document.querySelector("[data-testid='phone-entry']");
+        const { x, y, width, height } = button.getBoundingClientRect();
+        for (const animation of button.getAnimations()) {
+          animation.pause();
+          animation.currentTime = animation.effect.getComputedTiming().endTime;
+        }
+        const found = document.elementFromPoint(x + width * 0.8, y + height * 0.3);
+        found.click();
+        return [button.getBoundingClientRect().width, found.dataset.testid];
+      })()
+    JS
+
+    assert_equal [ 0, "phone-entry-tap-area" ], under_finger
+    assert_selector "dialog[open][data-phone-entry-fresh-value='true']"
+  end
+
   test "the fields appear from top to bottom, and the button is back behind them" do
     slow_down
     release_button

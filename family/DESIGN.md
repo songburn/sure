@@ -45,6 +45,9 @@ Pick the row by what happens, not by the number.
 - Any change of focus holds the page up, a tap on a button too. A movement that covers for the wait
   starts before it, when the finger lets go; one that follows starts after `drawn()`, or it would be
   half over once it is seen.
+- A tap goes to what is under the finger 40–60 ms after it was lifted, later still at times. A button that
+  shrinks away by then leaves its place to an unseen tap area (`tap_area_data` of `shared/_floating_add`),
+  or the tap falls through to the list behind it.
 - A field that is to get the focus while things move gets it after they have stopped: `standIn` and
   `focusLater` in `phone_entry_motion.js`.
 - The height of the keyboard differs between phones. Each one remembers its own
