@@ -609,7 +609,7 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
     post recurring_transactions_url, params: {
       recurring_transaction: {
         name: "Pet Cover", amount: "54.73", account_id: accounts(:depository).id,
-        first_due_on: (Date.current + 5).iso8601, frequency_preset: "monthly",
+        first_due_on: Date.current.iso8601, frequency_preset: "monthly",
         category_id: categories(:food_and_drink).id
       }
     }
