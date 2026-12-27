@@ -263,6 +263,8 @@ class User < ApplicationRecord
   end
 
   def ai_available?
+    return false unless AiFeatures.enabled?
+
     effective_type = family&.effective_assistant_type || "builtin"
     return false if effective_type == "mcp_only"
     return true unless Rails.application.config.app_mode.self_hosted?
@@ -282,6 +284,9 @@ class User < ApplicationRecord
   def anthropic_configured?
     Provider::Anthropic.configured?
   end
+
+  # The intro layout is a chat and little else, so without AI its people get the usual pages.
+  def ui_layout_intro? = super && AiFeatures.enabled?
 
   def ai_enabled?
     ai_enabled && ai_available?
@@ -1056,7 +1061,7 @@ class User < ApplicationRecord
     end
 
     def apply_role_based_ui_defaults
-      if ui_layout_intro?
+      if ui_layout == "intro"
         if guest?
           self.show_sidebar = false
           self.show_ai_sidebar = false

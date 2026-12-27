@@ -50,6 +50,8 @@ x-rails-env: &rails_env
   MARKET_DATA_SYNC_TIMEZONE: ${MARKET_DATA_SYNC_TIMEZONE:-Europe/Warsaw}
   # Connections to banks, brokers and exchanges: pages, addresses and syncing. true brings them back.
   BANK_CONNECTIONS_ENABLED: ${BANK_CONNECTIONS_ENABLED:-false}
+  # The AI assistant, its chat and everything else that talks to an AI model.
+  AI_ENABLED: ${AI_ENABLED:-false}
   # Let a job missed while Docker was down run once when the worker is back (1 day).
   SIDEKIQ_CRON_GRACE_PERIOD_SECONDS: ${SIDEKIQ_CRON_GRACE_PERIOD_SECONDS:-86400}
   # Phone notifications (README, "Phone notifications"). Empty: notifications stay off.

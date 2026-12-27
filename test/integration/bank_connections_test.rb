@@ -19,7 +19,7 @@ class BankConnectionsTest < ActionDispatch::IntegrationTest
       bank = route.defaults[:controller].match?(BANK_CONTROLLERS) ||
         (route.defaults[:controller] == plaid[:controller] && route.defaults[:action].match?(plaid[:action]))
 
-      assert_equal bank, path.match?(BankConnections::PATHS), "#{route.defaults[:controller]}##{route.defaults[:action]} at #{path}"
+      assert_equal bank, path.match?(BankConnections.paths), "#{route.defaults[:controller]}##{route.defaults[:action]} at #{path}"
     end
   end
 

@@ -3,17 +3,19 @@
   <% unless Current.user&.guest? %>
     <% if @rules.any? %>
       <%= render DS::Menu.new do |menu| %>
-        <% menu.with_item(
-          variant: "button",
-          text: t("rules.clear_ai_cache.button"),
-          href: clear_ai_cache_rules_path,
-          icon: "refresh-cw",
-          method: :post,
-          confirm: CustomConfirm.new(
-            title: t("rules.clear_ai_cache.confirm_title"),
-            body: t("rules.clear_ai_cache.confirm_body"),
-            btn_text: t("rules.clear_ai_cache.confirm_button")
-          )) %>
+        <% if AiFeatures.enabled? %>
+          <% menu.with_item(
+            variant: "button",
+            text: t("rules.clear_ai_cache.button"),
+            href: clear_ai_cache_rules_path,
+            icon: "refresh-cw",
+            method: :post,
+            confirm: CustomConfirm.new(
+              title: t("rules.clear_ai_cache.confirm_title"),
+              body: t("rules.clear_ai_cache.confirm_body"),
+              btn_text: t("rules.clear_ai_cache.confirm_button")
+            )) %>
+        <% end %>
         <% menu.with_item(
           variant: "button",
           text: t(".delete_all_rules"),

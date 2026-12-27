@@ -2,7 +2,7 @@ require "sidekiq/web"
 require "sidekiq/cron/web"
 
 Rails.application.routes.draw do
-  match "*path", to: BankConnections::CLOSED, via: :all, constraints: ->(request) { BankConnections.closed?(request) }
+  match "*path", to: FeatureSwitch::CLOSED, via: :all, constraints: ->(request) { FeatureSwitch.closed?(request) }
 
   resources :web_push_subscriptions, only: [ :create, :show, :destroy ] do
     post :test_notification, on: :member

@@ -8,7 +8,7 @@ class Assistant::External < Assistant::Base
     end
 
     def configured?
-      config.url.present? && config.token.present? && config.model.present?
+      AiFeatures.enabled? && config.url.present? && config.token.present? && config.model.present?
     end
 
     def available_for?(user)

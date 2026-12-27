@@ -38,7 +38,7 @@ module Family::AiSettings
   end
 
   def assistant_enabled?
-    effective_assistant_type != "mcp_only"
+    AiFeatures.enabled? && effective_assistant_type != "mcp_only"
   end
 
   # The provider that will actually categorize this family's transactions,

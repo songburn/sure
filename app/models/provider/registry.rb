@@ -80,6 +80,8 @@ class Provider::Registry
       end
 
       def openai
+        return nil unless AiFeatures.enabled?
+
         access_token = ENV["OPENAI_ACCESS_TOKEN"].presence || Setting.openai_access_token
 
         return nil unless access_token.present?
@@ -96,6 +98,8 @@ class Provider::Registry
       end
 
       def anthropic
+        return nil unless AiFeatures.enabled?
+
         access_token = ENV["ANTHROPIC_ACCESS_TOKEN"].presence ||
                        ENV["ANTHROPIC_API_KEY"].presence ||
                        Setting.anthropic_access_token
@@ -109,6 +113,8 @@ class Provider::Registry
       end
 
       def jev
+        return nil unless AiFeatures.enabled?
+
         api_key = Provider::Jev.api_key # pipelock:ignore
 
         return nil unless api_key.present?

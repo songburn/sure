@@ -17,9 +17,12 @@ class Ai::Config
     freeze
   end
 
+  NONE = new
+
   class << self
     # The snapshot for this request or job, rebuilt when its ENV or `Setting` inputs change.
     def current
+      return NONE unless AiFeatures.enabled?
       return @override if @override
 
       fingerprint = Ai::LegacyEnvConfig.fingerprint

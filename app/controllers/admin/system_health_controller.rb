@@ -14,6 +14,7 @@ module Admin
     def show
       @hosted_usage_available = hosted_usage_available?
       tabs = %w[background_jobs ai configuration]
+      tabs.delete("ai") unless AiFeatures.enabled?
       tabs << "hosted_usage" if @hosted_usage_available
       @active_tab = params[:tab].presence_in(tabs) || "background_jobs"
       @configuration_health = ConfigurationHealth.new

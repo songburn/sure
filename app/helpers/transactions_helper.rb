@@ -29,6 +29,7 @@ module TransactionsHelper
       filters << { key: "balance_updates_filter", label: t("transactions.search.filters.balance_updates"), icon: "scale" }
     end
 
+    exclude += %w[ai_filter] unless AiFeatures.enabled?
     filters.reject { |filter| exclude.include?(filter[:key]) }
   end
 

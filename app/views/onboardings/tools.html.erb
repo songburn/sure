@@ -54,7 +54,7 @@
       <p class="text-xs text-secondary"><%= t(".starting_point.hint") %></p>
     </section>
 
-    <% unless @user.guest? %>
+    <% if AiFeatures.enabled? && !@user.guest? %>
     <section class="group space-y-3" aria-labelledby="onboarding-ai-preference">
       <div class="space-y-1">
         <p class="text-xs uppercase text-secondary"><%= t(".ai.eyebrow") %></p>

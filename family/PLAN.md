@@ -575,7 +575,7 @@ upstream merge a conflict, so one switch closes it: `BANK_CONNECTIONS_ENABLED`, 
 [`compose.yml`](deploy/compose.yml). Without the variable it is on, as upstream has it and as its
 tests expect.
 
-- Off means: the addresses answer 404 before any of their code runs (`BankConnections::PATHS`, one
+- Off means: the addresses answer 404 before any of their code runs (`BankConnections.paths`, one
   line at the top of `config/routes.rb`), nothing offers a connection, and no connection is synced,
   nightly or on a schedule. Prices and exchange rates are separate and go on.
 - A new account opens its form at once: the step that asked «by hand or through a bank» had one answer
@@ -583,6 +583,24 @@ tests expect.
 - To connect a bank: `BANK_CONNECTIONS_ENABLED=true` in `.env` on the NAS, then `docker compose up -d`.
 - After an upstream merge `test/integration/bank_connections_test.rb` fails if a new connection has an
   address the switch does not close, or if the switch closes something else.
+
+### AI switched off
+
+The owner does not use the assistant and does not plan to (2026-12-27): for an analysis they hand the
+data over themselves, so exports stay. About 33 thousand lines more, closed the same way:
+`AI_ENABLED`, `false` in [`compose.yml`](deploy/compose.yml), on without the variable. Both switches
+are a `FeatureSwitch`.
+
+- Off means: no provider is built even if a key is set (`Provider::Registry`, `Ai::Config.current`,
+  `Assistant::External`), so nothing can be sent, by a page or by a job. The chat, its panel and tab,
+  the assistant's settings, the filter «AI», «clear AI cache» and the AI tab of System Health are gone.
+- Closed as well: the MCP server and the sign-in only its clients use (`/register`,
+  `/.well-known/oauth-*`). `/oauth/*` and API keys stay, for the phone app and quick entries.
+- Not closed: the classifier of categories and the matcher of merchants, which count words on this
+  server; PDF bank statements are no longer offered for import, because only AI reads them.
+- A guest, whose pages are a chat and little else, gets the usual pages instead.
+- To bring it back: `AI_ENABLED=true` in `.env` on the NAS, then `docker compose up -d`.
+- After an upstream merge `test/integration/ai_features_test.rb` fails if a new AI address is left open.
 
 ## Core changes
 
@@ -593,6 +611,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/controllers/application_controller.rb`, `app/controllers/api/v1/base_controller.rb` | `start_session_for_scripts`: a page opened without a session can run its scripts; skipped for the API. Drop both at the next merge: upstream has its own fix (#6144) |
 | `config/routes.rb` | one line: `resources :quick_entries, only: :create` in `api/v1` (feature 4) |
 | `config/routes.rb`, `app/models/{family,family/syncer,provider/factory}.rb`, `app/jobs/sync_{hourly,scheduled_items}_job.rb`, `app/controllers/accounts_controller.rb`, `app/helpers/settings_helper.rb`, `app/views/settings/_settings_nav.html.erb`, `app/views/accounts/_account.html.erb`, `app/views/{credit_cards,cryptos,depositories,investments,loans}/new.html.erb` | a line or two each: they ask `BankConnections.enabled?` ([bank connections](#bank-connections-switched-off)) |
+| `app/models/provider/registry.rb`, `app/models/ai/config.rb`, `app/models/assistant/external.rb`, `app/models/{user,family/ai_settings}.rb`, `app/controllers/admin/system_health_controller.rb`, `app/helpers/{settings,transactions}_helper.rb`, `app/views/{settings/_settings_nav,settings/hostings/show,rules/index,onboardings/tools,admin/system_health/show}.html.erb` | a line or two each: they ask `AiFeatures.enabled?` ([AI](#ai-switched-off)) |
 | `app/controllers/oauth/authorizations_controller.rb`, `app/controllers/{lunchflow,mercury}_items_controller.rb`, their tests | two weak places found by CodeQL on 2026-12-26: consent for another app needs the form's own token, and the Cancel link stays on this site. Drop ours when upstream has its own |
 | `.github/workflows/family-image.yml` | a new file, but in an upstream folder: GitHub reads workflows only from there |
 | `Gemfile`, `Gemfile.lock`, `.bundler-audit.yml` | upstream's own security updates taken early, and one line of ours: `psych` ([library check](#library-check)). On a merge conflict take upstream's files, put the `psych` line back and run `bundle lock` |
