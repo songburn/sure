@@ -74,6 +74,8 @@ class Provider::Factory
     # @param account_type [String] The account type class name (e.g., "Depository", "CreditCard")
     # @return [Array<Class>] List of adapter classes that support this account type
     def adapters_for_account_type(account_type)
+      return [] unless BankConnections.enabled?
+
       registered_adapters.select do |adapter_class|
         adapter_class.supported_account_types.include?(account_type)
       end

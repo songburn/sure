@@ -45,6 +45,8 @@ class Family::Syncer
 
   private
     def child_syncables
+      return family.accounts.manual unless BankConnections.enabled?
+
       provider_items = self.class.syncable_item_associations.flat_map do |association|
         family.public_send(association).syncable
       end

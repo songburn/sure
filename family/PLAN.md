@@ -567,6 +567,23 @@ time their numbers moved, with no switch of their own. He needs neither the push
 - «Who» on a transaction.
 - Far back burner: PIT-38 helper / tax-grade FX for realized gains (taxes are done elsewhere).
 
+### Bank connections switched off
+
+The owner connects no banks (2026-12-27) and wants that code out of the way: 27 connections to banks,
+brokers and exchanges, about 102 thousand lines, a third of the app. Deleting it would make every
+upstream merge a conflict, so one switch closes it: `BANK_CONNECTIONS_ENABLED`, `false` in
+[`compose.yml`](deploy/compose.yml). Without the variable it is on, as upstream has it and as its
+tests expect.
+
+- Off means: the addresses answer 404 before any of their code runs (`BankConnections::PATHS`, one
+  line at the top of `config/routes.rb`), nothing offers a connection, and no connection is synced,
+  nightly or on a schedule. Prices and exchange rates are separate and go on.
+- A new account opens its form at once: the step that asked «by hand or through a bank» had one answer
+  left.
+- To connect a bank: `BANK_CONNECTIONS_ENABLED=true` in `.env` on the NAS, then `docker compose up -d`.
+- After an upstream merge `test/integration/bank_connections_test.rb` fails if a new connection has an
+  address the switch does not close, or if the switch closes something else.
+
 ## Core changes
 
 Upstream files changed by the fork, kept short on purpose. Update with every feature.
@@ -575,6 +592,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | --- | --- |
 | `app/controllers/application_controller.rb`, `app/controllers/api/v1/base_controller.rb` | `start_session_for_scripts`: a page opened without a session can run its scripts; skipped for the API. Drop both at the next merge: upstream has its own fix (#6144) |
 | `config/routes.rb` | one line: `resources :quick_entries, only: :create` in `api/v1` (feature 4) |
+| `config/routes.rb`, `app/models/{family,family/syncer,provider/factory}.rb`, `app/jobs/sync_{hourly,scheduled_items}_job.rb`, `app/controllers/accounts_controller.rb`, `app/helpers/settings_helper.rb`, `app/views/settings/_settings_nav.html.erb`, `app/views/accounts/_account.html.erb`, `app/views/{credit_cards,cryptos,depositories,investments,loans}/new.html.erb` | a line or two each: they ask `BankConnections.enabled?` ([bank connections](#bank-connections-switched-off)) |
+| `app/controllers/oauth/authorizations_controller.rb`, `app/controllers/{lunchflow,mercury}_items_controller.rb`, their tests | two weak places found by CodeQL on 2026-12-26: consent for another app needs the form's own token, and the Cancel link stays on this site. Drop ours when upstream has its own |
 | `.github/workflows/family-image.yml` | a new file, but in an upstream folder: GitHub reads workflows only from there |
 | `Gemfile`, `Gemfile.lock`, `.bundler-audit.yml` | upstream's own security updates taken early, and one line of ours: `psych` ([library check](#library-check)). On a merge conflict take upstream's files, put the `psych` line back and run `bundle lock` |
 | `Dockerfile` | `BUILD_COMMIT_SHA` is set at the end of the last stage, not in `base`: there it changed with every commit and the gems were installed anew each time. On a merge conflict keep it after the last `COPY` |

@@ -6,6 +6,8 @@ class SyncScheduledItemsJob < ApplicationJob
   sidekiq_options lock: :until_executed, on_conflict: :log
 
   def perform
+    return unless BankConnections.enabled?
+
     SyncSchedule.due.find_each do |schedule|
       # A provider removed from the app leaves rows no validation accepts, so
       # they could never be advanced.
