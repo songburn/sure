@@ -9,7 +9,7 @@
   <% if files.any? %>
     <ul class="rounded-xl bg-container-inset overflow-hidden divide-y divide-subdued">
       <% files.each do |file| %>
-        <li class="flex items-center gap-1 pr-1.5 text-sm">
+        <li class="flex items-center gap-1 pr-2 pointer-coarse:pr-1 text-sm">
           <%= link_to transaction_attachment_path(transaction, file, disposition: :inline), target: "_blank", rel: "noopener",
                 class: "min-w-0 flex-1 flex items-center gap-3 px-3 py-2 hover:bg-container-inset-hover focus-ring" do %>
             <%= icon file.image? ? "image" : "file-text", size: "sm" %>

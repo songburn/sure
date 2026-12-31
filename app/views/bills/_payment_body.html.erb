@@ -39,11 +39,10 @@
   <% if window.undoable || window.payable? %>
     <div class="space-y-2">
       <% if (closed = window.undoable) %>
-        <div class="flex items-center gap-2 rounded-xl bg-container-inset pl-3.5 pr-1 py-0.5 text-primary" data-testid="payment-outcome">
+        <%= render layout: "bills/action_row", locals: { css: "bg-container-inset", action: t("bills.window.undo"), href: undo_bill_payment_path(closed), testid: "payment-outcome" } do %>
           <%= icon closed.skipped? ? "skip-forward" : "check", size: "sm", color: closed.skipped? ? "default" : "success" %>
           <span class="min-w-0 truncate"><%= bills_outcome(closed, income: window.income?) %></span>
-          <%= render DS::Button.new(text: t("bills.window.undo"), variant: "ghost", href: undo_bill_payment_path(closed), form: { class: "ml-auto shrink-0" }, class: "h-11 text-link") %>
-        </div>
+        <% end %>
       <% end %>
       <% if window.payable? %>
         <%= render DS::Button.new(text: t("bills.window.#{window.income? ? "receive" : "pay"}"), size: :lg, full_width: true, href: pay_bill_payment_path(window.occurrence)) %>

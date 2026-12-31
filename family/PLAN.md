@@ -715,6 +715,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/models/investment_statement.rb` | the cost of a holding in a method of its own, which `InCurrency` overrides (feature 6) |
 | `app/controllers/{portfolios,accounts}_controller.rb`, `app/views/portfolios/{show,_holdings,_holding_positions,_accounts}.html.erb`, `app/views/accounts/_balance_card.html.erb` | the overview, the currency menu, amounts in the picked currency (feature 6) |
 | `app/components/UI/account/chart.{rb,html.erb}`, `app/models/account/chartable.rb`, `app/models/balance/linked_investment_series_normalizer.rb` | an investment account's chart in the picked currency (feature 6) |
+| `app/views/{holdings/index,accounts/show/_activity,rules/index}.html.erb`, `app/components/UI/account/activity_feed.html.erb` | equal gaps around the button in the corner: a padding class each (complaints) |
 | `app/controllers/{portfolios,accounts}_controller.rb`, `app/helpers/portfolios_helper.rb`, `app/views/portfolios/show.html.erb`, `app/views/accounts/show.html.erb`, `app/components/UI/{account_page,account/chart}.{rb,html.erb}`, `app/components/UI/account/activity_feed.html.erb` | the period chosen as in Reports; without a `period_selection` the chart shows upstream's list, as for loans (feature 6) |
 | `test/controllers/{portfolios_controller,accounts_controller,concerns/periodable}_test.rb`, `test/components/UI/account/chart_test.rb`, `test/system/{period_picker_back,account_chart_drag_select,chart_touch}_test.rb` | they pick the period the new way; `periodable_test` goes through a loan (feature 6) |
 | `app/models/market_data_importer.rb` | one line: the rates of picked currencies (feature 6) |
@@ -898,6 +899,8 @@ Collected 2026-12-22; the owner wants the other features first.
     kind, picked by the owner from two mock-ups: wide buttons and, for a state, a field or a switch as
     tall (`transactions/_switch`), without explanations. «Сделать регулярным» gives way to the payment
     the operation is linked to. The same in the window of a transfer.
+    Asked for after it: a button in a frame has equal gaps at its edges, everywhere (measured on the
+    main pages; the rule is in DESIGN.md).
   - 2026-12-26, asked for by the owner: the window jumped as the keyboard came, and the operations
     showed under the button. Safari tells of the keyboard once, so the way there is a transition of the
     panel's height, the tiles, the gaps and «Ещё», all of 300 ms (`PhoneEntriesHelper::MOTION`); the

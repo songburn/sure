@@ -78,6 +78,8 @@ Pick the row by what happens, not by the number.
 - What else can be done with an operation stands under «Ещё» as wide outlined buttons of one size
   (`size: :lg, full_width: true`), a switch as a row as tall (`transactions/_switch`). No fold inside a
   fold, no text beside a small button; what needs explaining is explained in the question that follows.
+- A button in the corner or at the end of a frame stands equally far from the edges it is near, also when
+  its background shows only under a finger. In a row it is as tall as the row allows: `bills/_action_row`.
 - An answer given in a window («Paid», «Skip», yes or no) leaves the window open: the outcome stands
   where the button was, with «Undo» beside it. A way back is never hidden in a menu, nor called by the
   name of a state («Reopen»): `bills/_payment_body`.

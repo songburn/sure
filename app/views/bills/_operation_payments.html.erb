@@ -2,15 +2,15 @@
 <%# In an operation's window: the payments it is linked to (BillsHelper#entry_bill_allocations), each
     a field with the way to the payment and, if the link is wrong, out of it. `released` is the cycle
     it was just parted from. %>
-<% field = "flex items-center justify-between gap-3 px-4 py-2 rounded-xl border border-secondary" %>
 <% if allocations.any? || released %>
   <div class="space-y-2" id="<%= dom_id(entry, :payments) %>" data-testid="operation-payments">
     <% allocations.each do |allocation| %>
       <% occurrence = allocation.recurring_occurrence %>
-      <div class="<%= field %>">
-        <div class="min-w-0">
+      <% answer = { action: t("bills.window.detach"), href: detach_bill_payment_path(occurrence, allocation_id: allocation.id, from: "operation") } if bills_detachable?(allocation) %>
+      <%= render layout: "bills/action_row", locals: { css: "border border-secondary", **answer.to_h } do %>
+        <div class="min-w-0 flex-1">
           <p class="text-xs text-secondary"><%= t("transactions.show.applied_to_title") %></p>
-          <p class="truncate text-base text-primary">
+          <p class="truncate text-base">
             <%= link_to "#{occurrence.recurring_transaction.display_name}, #{bills_day(occurrence.due_on)}",
                         bill_path(occurrence.recurring_transaction, occurrence: occurrence.id),
                         class: "hover:underline",
@@ -22,22 +22,18 @@
           <% end %>
         </div>
         <% if allocation.allocation_suggested? %>
-          <span class="shrink-0 text-sm text-warning"><%= t("transactions.show.applied_to_unreviewed") %></span>
-        <% elsif bills_detachable?(allocation) %>
-          <%= render DS::Button.new(text: t("bills.window.detach"), variant: "ghost", class: "text-link -mr-3",
-                href: detach_bill_payment_path(occurrence, allocation_id: allocation.id, from: "operation"), form: { class: "shrink-0" }) %>
+          <span class="shrink-0 pr-3 text-sm text-warning"><%= t("transactions.show.applied_to_unreviewed") %></span>
         <% end %>
-      </div>
+      <% end %>
     <% end %>
     <% if released %>
-      <div class="<%= field %>">
+      <%= render layout: "bills/action_row", locals: { css: "border border-secondary", action: t("bills.window.undo"),
+            href: link_bill_payment_path(released, entry_id: entry.id, from: "operation") } do %>
         <div class="min-w-0">
           <p class="truncate text-xs text-secondary"><%= released.recurring_transaction.display_name %></p>
-          <p class="text-base text-primary"><%= t("bills.window.detached") %></p>
+          <p class="text-base"><%= t("bills.window.detached") %></p>
         </div>
-        <%= render DS::Button.new(text: t("bills.window.undo"), variant: "ghost", class: "text-link -mr-3",
-              href: link_bill_payment_path(released, entry_id: entry.id, from: "operation"), form: { class: "shrink-0" }) %>
-      </div>
+      <% end %>
     <% end %>
   </div>
 <% end %>

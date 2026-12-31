@@ -113,7 +113,7 @@ class BillDrawerTest < ApplicationSystemTestCase
       assert_text I18n.t("bills.window.pick_nothing_found")
       fill_in "q", with: "0042"
       click_on "CITY WATER 0042"
-      assert_selector "[data-testid=payment-outcome]"
+      within("[data-testid=payment-outcome]") { assert_even_gaps I18n.t("bills.window.undo") }
       find("[data-testid=payment-history] a[href='#{entry_path(entry)}']").click
     end
 
@@ -121,6 +121,7 @@ class BillDrawerTest < ApplicationSystemTestCase
     payments = find("[data-testid=operation-payments]", visible: :all)
     payments.find(:xpath, "ancestor::details[1]").find("summary").click unless payments.visible?
     within("[data-testid=operation-payments]") do
+      assert_even_gaps I18n.t("bills.window.detach")
       click_on I18n.t("bills.window.detach")
       assert_text I18n.t("bills.window.detached")
       click_on I18n.t("bills.window.undo")
@@ -141,4 +142,18 @@ class BillDrawerTest < ApplicationSystemTestCase
 
     assert_field "entry[name]", with: "CITY WATER 0042"
   end
+
+  private
+    # A button at the end of a framed row is equally far from its top, right and bottom edge.
+    def assert_even_gaps(name)
+      top, right, bottom = evaluate_script(<<~JS, find_button(name))
+        (() => {
+          const button = arguments[0].getBoundingClientRect()
+          const row = arguments[0].closest(".rounded-xl").getBoundingClientRect()
+          return [ button.top - row.top, row.right - button.right, row.bottom - button.bottom ]
+        })()
+      JS
+      assert_in_delta top, right, 0.6
+      assert_in_delta top, bottom, 0.6
+    end
 end
