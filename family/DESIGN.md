@@ -85,3 +85,7 @@ Pick the row by what happens, not by the number.
   name of a state («Reopen»): `bills/_payment_body`.
 - A list has no filter for what is usual: everything is shown, and a switch only sorts it. What is
   paused or finished is folded below: `bills/_payments`.
+- Something that is no operation yet and waits for the person (a BLIK payment without its amount) stands
+  over the days in a tray of its own, in a dashed frame on the tray itself, its words paler than those of
+  an operation: `transactions/_unfinished`. The whole row opens the form, what to do is said in it as a
+  link, and «×» at its end deletes after a question.

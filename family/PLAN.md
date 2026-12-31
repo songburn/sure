@@ -592,6 +592,10 @@ phones (Revolut in Russian, Millennium in Polish and English). They stay out of 
   request with the headers of «Sure Pay» and a JSON body of `app` (Приложение), `title`
   (Название), `body` (Текст) and `date` (Дата as ISO 8601 with the time); then, only if `message`
   has a value, a notification with it.
+- The API key says whose payment it is, so each person needs a key of their own, in «Sure Pay» as
+  well: with one key for two, their equal payments pass for one and their BLIK payments are mixed up.
+  Anybody signed in can make one at `/settings/api_keys`; the menu shows that page to admins alone.
+  The Cloudflare token only opens the door and may be shared.
 - Local run of the whole suite: with `CI=true`. Without it the routes load lazily, and a worker
   that first needs them inside a test posing as production lacks the `/api/v1/test` ones.
 
