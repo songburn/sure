@@ -681,6 +681,7 @@ class TransactionsController < ApplicationController
         @entry.mark_user_modified!
         @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
         Trip.mark(@entry, user: Current.user)
+        QuickEntry::Reports.new(@entry.transaction).add("person", user: Current.user)
         true
       end
     end

@@ -1,0 +1,117 @@
+# A notification of a bank's app, passed on by a phone automation as it came. Only the wordings of a
+# card payment seen in real notifications are read. Everything else is left alone, not guessed at:
+# banks also send adverts and reminders with sums of money in them.
+class BankNotification
+  include ActiveModel::Model
+
+  # `amount` as displayed, without the minus some banks put before it.
+  Payment = Data.define(:amount, :shop)
+
+  REVOLUT_PAYMENT = /\A[^\p{L}\p{N}]*Оплата: ?(?<amount>.+)\z/
+
+  MILLENNIUM_PAYMENTS = [
+    /\ADebit card payment: ?Amount: ?[-−](?<amount>.+?), ?Card: ?.+\z/,
+    /\APłatność kartą debetową: ?Kwota: ?[-−](?<amount>.+?), ?Karta: ?.+\z/
+  ].freeze
+  # All the bank ever says about a BLIK payment: neither the amount nor the shop.
+  MILLENNIUM_BLIK = [
+    /\ATap here to confirm BLIK transaction/,
+    /\APotwierdź transakcję BLIK/
+  ].freeze
+
+  # A phone passes a notification on at once. Any other time is a mistake of the automation.
+  PLAUSIBLE_AGE = -5.minutes..2.days
+
+  attr_accessor :user, :app, :title, :body, :date
+  # :recorded, :known (there was an operation of this payment already), :blik, :ignored
+  attr_reader :status, :entry, :message
+
+  # @return [Boolean] false when it is a payment that could not be recorded
+  def save
+    if payment
+      record
+    else
+      @status = blik? ? :blik : :ignored
+      @message = I18n.t("bank_notifications.blik") if blik?
+      true
+    end
+  end
+
+  private
+    def record
+      quick_entry = QuickEntry.new(
+        user: user, amount: payment.amount, merchant: payment.shop, notes: (note if payment.shop.blank?),
+        reported_by: "bank", paid_at: sent_at, key: key
+      )
+      unless quick_entry.save
+        errors.merge!(quick_entry.errors)
+        return false
+      end
+
+      @entry = quick_entry.entry
+      @status = quick_entry.outcome.in?(%i[created bill]) ? :recorded : :known
+      @message = message_about(quick_entry.outcome)
+      true
+    end
+
+    # Nothing is said twice: Wallet's own automation has shown its message already.
+    def message_about(outcome)
+      amount = entry.amount_money.format
+
+      case outcome
+      when :created
+        payment.shop.present? ? "#{amount} · #{entry.name}" : I18n.t("bank_notifications.no_shop", amount: amount)
+      when :bill then I18n.t("bank_notifications.bill", amount: amount, name: entry.name)
+      when :typed then I18n.t("bank_notifications.typed", amount: amount, name: entry.name)
+      end
+    end
+
+    def payment
+      return @payment if defined?(@payment)
+
+      @payment = case bank
+      when "revolut"
+        match = REVOLUT_PAYMENT.match(lines.first.to_s)
+        Payment.new(amount: match[:amount], shop: tidy(title)) if match && tidy(title).present?
+      when "millennium"
+        match = MILLENNIUM_PAYMENTS.lazy.filter_map { |pattern| pattern.match(lines.join(" ")) }.first
+        Payment.new(amount: match[:amount], shop: nil) if match
+      end
+    end
+
+    def blik?
+      bank == "millennium" && [ title, body ].any? { |text| MILLENNIUM_BLIK.any? { |pattern| pattern.match?(tidy(text)) } }
+    end
+
+    def bank
+      name = tidy(app).downcase
+      %w[revolut millennium].find { |known| name.include?(known) }
+    end
+
+    def lines
+      @lines ||= body.to_s.lines.map { |line| tidy(line) }.compact_blank
+    end
+
+    # Direction marks and non-breaking spaces come with amounts, decomposed letters with some phones.
+    def tidy(text)
+      text.to_s.unicode_normalize(:nfc).gsub(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/, "").squish
+    end
+
+    def note
+      I18n.t("bank_notifications.note", bank: tidy(app), time: I18n.l(sent_at || Time.current, format: "%H:%M"))
+    end
+
+    def sent_at
+      return @sent_at if defined?(@sent_at)
+
+      time = Time.iso8601(date.to_s.strip).in_time_zone
+      @sent_at = (time if PLAUSIBLE_AGE.cover?(Time.current - time))
+    rescue ArgumentError
+      @sent_at = nil
+    end
+
+    # Without a time to the second, two equal payments of one minute would pass for one sent twice.
+    def key
+      Digest::SHA256.hexdigest([ bank, title, body, sent_at.iso8601 ].join("\n")) if sent_at
+    end
+end

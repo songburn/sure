@@ -6090,6 +6090,103 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v1/bank_notifications":
+    post:
+      summary: Record the payment a bank notification tells of
+      tags:
+      - Bank notifications
+      description: Takes the notification of a banking app as the phone received it
+        and records the card payment in the default account of the API key owner.
+        A payment already recorded by a quick entry, a bill or by hand is not recorded
+        again. Adverts and unknown texts are ignored.
+      security:
+      - apiKeyAuth: []
+      parameters: []
+      responses:
+        '201':
+          description: payment recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - transaction_id
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - recorded
+                    - known
+                    - blik
+                    - ignored
+                  message:
+                    type: string
+                    nullable: true
+                    description: A notification text, null when there is nothing to
+                      say
+                  transaction_id:
+                    type: string
+                    format: uuid
+                    nullable: true
+        '200':
+          description: 'nothing recorded: known already, or not a payment'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - transaction_id
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - recorded
+                    - known
+                    - blik
+                    - ignored
+                  message:
+                    type: string
+                    nullable: true
+                    description: A notification text, null when there is nothing to
+                      say
+                  transaction_id:
+                    type: string
+                    format: uuid
+                    nullable: true
+        '422':
+          description: unreadable amount, zero amount or no default account
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                app:
+                  type: string
+                  description: The name of the app. Revolut and Millennium are known.
+                  example: Millennium
+                title:
+                  type: string
+                  example: Bank Millennium
+                body:
+                  type: string
+                  example: 'Debit card payment: Amount: -12.50 PLN, Card: Visa ****
+                    1111, Date:18/11/2026 14:30'
+                date:
+                  type: string
+                  description: When the notification came, ISO 8601 with seconds.
+                    Lets the same notification be sent twice without a second transaction.
+                    Now, when absent.
+                  example: '2026-11-18T14:30:05+01:00'
+        required: true
   "/api/v1/budget_categories":
     get:
       summary: List budget categories

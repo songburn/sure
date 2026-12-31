@@ -1,0 +1,8 @@
+---
+en:
+  bank_notifications:
+    bill: "%{amount} · %{name}, a regular payment"
+    blik: 'BLIK: the bank does not say the amount, add the payment by hand.'
+    no_shop: "%{amount} · the bank does not name the shop, add it in the app"
+    note: "%{bank}, %{time}"
+    typed: 'Already there: %{amount} · %{name}'

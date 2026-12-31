@@ -12,6 +12,22 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
   # Bills has always linked out to transactions. Until now nothing linked back,
   # so a transaction that settled a bill was a dead end. The link-back is part
   # of the preview-gated bills surface, so the viewer needs the flag.
+  test "remembers who typed an operation, without showing it" do
+    account = accounts(:depository)
+    post transactions_url, params: { entry: {
+      account_id: account.id, name: "Lunch", date: Date.current, currency: "USD", amount: 20, nature: "outflow",
+      entryable_type: "Transaction", entryable_attributes: { category_id: categories(:food_and_drink).id }
+    } }
+
+    entry = account.entries.find_by!(name: "Lunch")
+    assert QuickEntry::Reports.new(entry.transaction).told_by?("person")
+    assert_equal entry, QuickEntry::Reports.typed(account, user: users(:family_admin), amount: 20, currency: "USD", at: Time.current)
+
+    get transaction_url(entry)
+    assert_response :success
+    assert_no_match QuickEntry::Reports::KEY, response.body
+  end
+
   test "index lazy loads filters with selected merchants in the frame URL" do
     get transactions_url(q: { merchants: [ "Amazon" ] })
 

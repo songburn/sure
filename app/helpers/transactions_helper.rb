@@ -322,6 +322,9 @@ module TransactionsHelper
     return nil unless tx.respond_to?(:extra) && tx.extra.present?
 
     extra = tx.extra
+    # Bookkeeping of our own, nothing to show
+    extra = extra.except(QuickEntry::Reports::KEY) if extra.is_a?(Hash)
+    return nil if extra.blank?
 
     if extra.is_a?(Hash) && extra["simplefin"].present?
       sf = extra["simplefin"]

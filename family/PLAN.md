@@ -558,6 +558,37 @@ result into price and exchange rate, tax-grade gains (taxes are done in another 
 - The migration takes a single transfer of exactly the vehicle's opening balance for its purchase. A
   vehicle with other transfers goes up or down by them at the next sync.
 
+### 11. Payments from bank notifications
+
+Agreed with the owner on 2026-12-31, after a few days of collecting real notifications from both
+phones (Revolut in Russian, Millennium in Polish and English). They stay out of this repository.
+
+- iOS 27 can run a shortcut when an app sends a notification. The shortcut passes it on as it came,
+  one request to `POST /api/v1/bank_notifications` (`app`, `title`, `body`, `date`); the server
+  reads it (`BankNotification`). `message` is null when there is nothing to show.
+- Only the wordings of card payments that were really seen are read. Adverts and reminders have
+  sums in them too, so everything else is ignored, never guessed at. Not seen yet, so not recorded:
+  income, refunds, transfers, declined payments, Revolut in another language.
+- Revolut names the shop, Millennium does not: such a payment is «Без названия» with the bank and
+  the time in its notes. BLIK sends neither amount nor shop, the phone reminds to add it by hand.
+- One payment is one operation, whoever tells of it. Each operation remembers its reports in
+  `transactions.extra["quick_entry"]` (`QuickEntry::Reports`):
+  - Wallet («Sure Pay») and the bank: same person, amount and currency within 10 minutes. Wallet is
+    normally first; if it is late, it fills in the shop. Two equal payments in a row stay two;
+  - a regular payment (`QuickEntry::BillPayment`): the same name within 3 days and 25 % of the
+    amount, or the very same amount within a day (Apple charges for iCloud). The operation written
+    in the morning gets the real amount; a charge that comes before the morning pays the bill;
+  - typed by the same person on the same day with the same amount;
+  - the same notification sent again, by its time to the second.
+- The automation on the phone («Sure Bank», made by hand on each phone, with that person's own
+  key): trigger «Уведомление» from the banking apps, run at once and also when locked; one
+  request with the headers of «Sure Pay» and a JSON body of `app` (Приложение), `title`
+  (Название), `body` (Текст) and `date` (Дата as ISO 8601 with the time); then, only if `message`
+  has a value, a notification with it. It also keeps appending to `bank-log.txt` in iCloud, which
+  is where the wordings not seen yet will turn up.
+- Local run of the whole suite: with `CI=true`. Without it the routes load lazily, and a worker
+  that first needs them inside a test posing as production lacks the `/api/v1/test` ones.
+
 ### Notifications
 
 The owner got too many (2026-12-23): insights pushed the same text for everything and again each
@@ -620,7 +651,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | File | Why |
 | --- | --- |
 | `app/controllers/application_controller.rb`, `app/controllers/api/v1/base_controller.rb` | `start_session_for_scripts`: a page opened without a session can run its scripts; skipped for the API. Drop both at the next merge: upstream has its own fix (#6144) |
-| `config/routes.rb` | one line: `resources :quick_entries, only: :create` in `api/v1` (feature 4) |
+| `config/routes.rb` | two lines in `api/v1`: `quick_entries` (feature 4), `bank_notifications` (feature 11) |
+| `app/controllers/transactions_controller.rb`, `app/helpers/transactions_helper.rb`, `test/controllers/transactions_controller_test.rb` | a typed operation remembers who typed it; that bookkeeping is not shown among its details (feature 11) |
 | `config/routes.rb`, `app/models/{family,family/syncer,provider/factory}.rb`, `app/jobs/sync_{hourly,scheduled_items}_job.rb`, `app/controllers/accounts_controller.rb`, `app/helpers/settings_helper.rb`, `app/views/settings/_settings_nav.html.erb`, `app/views/accounts/_account.html.erb`, `app/views/{credit_cards,cryptos,depositories,investments,loans}/new.html.erb` | a line or two each: they ask `BankConnections.enabled?` ([bank connections](#bank-connections-switched-off)) |
 | `app/models/provider/registry.rb`, `app/models/ai/config.rb`, `app/models/assistant/external.rb`, `app/models/{user,family/ai_settings}.rb`, `app/controllers/admin/system_health_controller.rb`, `app/helpers/{settings,transactions}_helper.rb`, `app/views/{settings/_settings_nav,settings/hostings/show,rules/index,onboardings/tools,admin/system_health/show}.html.erb` | a line or two each: they ask `AiFeatures.enabled?` ([AI](#ai-switched-off)) |
 | `app/controllers/oauth/authorizations_controller.rb`, `app/controllers/{lunchflow,mercury}_items_controller.rb`, their tests | two weak places found by CodeQL on 2026-12-26: consent for another app needs the form's own token, and the Cancel link stays on this site. Drop ours when upstream has its own |
