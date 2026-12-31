@@ -1,0 +1,6 @@
+<%# locals: (label:, for_id:) %>
+<%# A switch as wide and as tall as the buttons it stands among; the block is the switch itself. %>
+<div class="flex items-center justify-between gap-4 px-4 rounded-xl border border-secondary">
+  <%= label_tag for_id, label, class: "flex-1 min-w-0 py-3 cursor-pointer text-base font-medium text-primary" %>
+  <%= yield %>
+</div>

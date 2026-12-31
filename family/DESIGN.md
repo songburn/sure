@@ -75,6 +75,9 @@ Pick the row by what happens, not by the number.
   `view_key` in the section. What belongs to one view only, such as the legend of a chart, is inside
   that view. Filters and switches between pages are not that and stay above what they change.
 - The main action is a wide button at the bottom, above the keyboard.
+- What else can be done with an operation stands under «Ещё» as wide outlined buttons of one size
+  (`size: :lg, full_width: true`), a switch as a row as tall (`transactions/_switch`). No fold inside a
+  fold, no text beside a small button; what needs explaining is explained in the question that follows.
 - An answer given in a window («Paid», «Skip», yes or no) leaves the window open: the outcome stands
   where the button was, with «Undo» beside it. A way back is never hidden in a menu, nor called by the
   name of a state («Reopen»): `bills/_payment_body`.

@@ -120,6 +120,7 @@ class Bills::PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=operation-payments]", text: /Garage rent/ do
       assert_select "form[action=?]", detach_bill_payment_path(@occurrence, allocation_id: allocation.id, from: "operation")
     end
+    assert_select "a[href=?]", new_recurring_transaction_path(entry_id: entry.id), { count: 0 }, "it is a recurring payment already"
 
     answer :detach, from: transactions_url, allocation_id: allocation.id, **from_operation
     assert_replaced ActionView::RecordIdentifier.dom_id(entry, :payments)

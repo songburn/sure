@@ -77,18 +77,15 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_match bill_path(series), response.body, "the bill must be reachable from the transaction"
 
     translations = {
-      "transactions.show.create_bill" => "Rechnung hinzufügen",
       "transactions.show.applied_to_title" => "Damit bezahlte Rechnungen",
-      "transactions.show.applied_to_detail" => "%{amount} für die am %{date} fällige Rechnung",
       "transactions.show.applied_to_unreviewed" => "Prüfung erforderlich"
     }
     translations.each do |key, text|
       assert_equal text, I18n.t(key, locale: :de, fallback: false)
     end
 
-    assert_match translations.fetch("transactions.show.create_bill"), response.body
+    assert_select "a[href=?]", new_recurring_transaction_path(entry_id: @entry.id), { count: 0 }, "it pays a bill already"
     assert_match translations.fetch("transactions.show.applied_to_title"), response.body
-    assert_match(/für die am .* fällige Rechnung/, response.body)
   end
 
   test "the drawer lists only the active bill a payment paid, not an ended twin's allocation" do

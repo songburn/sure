@@ -56,7 +56,7 @@ en:
       back: "Back"
       curve: How the amount changed
       detach: "Detach"
-      detached: "Detached from “%{name}”"
+      detached: "Detached"
       edit: Edit
       in_year: "%{amount} in %{year}"
       is_income: "Is this the income for %{cycle}?"

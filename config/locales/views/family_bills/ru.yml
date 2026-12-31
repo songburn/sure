@@ -68,7 +68,7 @@ ru:
       back: "Назад"
       curve: Как менялась сумма
       detach: "Отвязать"
-      detached: "Отвязано от «%{name}»"
+      detached: "Отвязан"
       edit: Редактировать
       in_year: "%{amount} за %{year}"
       is_income: "Это поступление за %{cycle}?"

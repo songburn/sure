@@ -894,7 +894,10 @@ Collected 2026-12-22; the owner wants the other features first.
   - 2026-12-31, asked for by the owner: «Вложения» was a second fold inside «Ещё», with a frame to
     choose a file and a button to send it. Now one button, «Прикрепить файл», opens the choice of files
     and sends what was chosen (`transactions/_attachments`, `attachment_picker_controller`); the files
-    are listed without a fold.
+    are listed without a fold. What stood below it as loose text with small buttons is now of the same
+    kind, picked by the owner from two mock-ups: wide buttons and, for a state, a field or a switch as
+    tall (`transactions/_switch`), without explanations. «Сделать регулярным» gives way to the payment
+    the operation is linked to. The same in the window of a transfer.
   - 2026-12-26, asked for by the owner: the window jumped as the keyboard came, and the operations
     showed under the button. Safari tells of the keyboard once, so the way there is a transition of the
     panel's height, the tiles, the gaps and «Ещё», all of 300 ms (`PhoneEntriesHelper::MOTION`); the

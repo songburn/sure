@@ -323,11 +323,11 @@ ru:
       delete_title: Удалить операцию
       description: Описание
       details: Детали
-      exclude: Не учитывать в статистике
+      exclude: Не учитывать
       exclude_description: Не войдёт в расходы, доходы и средние. В балансе, сбережениях и поездках останется.
       keep_both: Нет, оставить обе
       loan_payment: Платеж по кредиту
-      mark_recurring: Отметить как регулярную
+      mark_recurring: Сделать регулярным
       mark_recurring_subtitle: Подписка, аренда или другой платёж, который повторяется.
       mark_recurring_title: Регулярный платёж
       memo: Заметка
@@ -361,8 +361,8 @@ ru:
       transfer_matcher_description: Свяжите эту операцию с ее аналогом на другом счете.
       transfer_or_debt_payment: Перевод или платеж по долгу?
       uncategorized: "(без категории)"
-      create_bill: Создать
-      applied_to_title: Платежи, оплаченные этой операцией
+      create_bill: Сделать регулярным
+      applied_to_title: Регулярный платёж
       applied_to_detail: '%{amount} в счёт платежа со сроком %{date}'
       applied_to_unreviewed: Требует проверки
     split_parent_row:

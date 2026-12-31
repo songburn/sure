@@ -285,56 +285,44 @@
             offers both. %>
         <% if can_edit_entry? %>
           <% unless @entry.split_child? %>
-            <!-- Pending Duplicate Merger -->
-            <% if @entry.entryable.is_a?(Transaction) && @entry.entryable.pending? %>
-              <div class="flex items-center justify-between gap-4 p-3">
-                <div class="text-sm space-y-1">
-                  <h4 class="text-primary"><%= t("transactions.show.pending_duplicate_merger_title") %></h4>
-                  <p class="text-secondary"><%= t("transactions.show.pending_duplicate_merger_description") %></p>
-                </div>
-                <%= render DS::Link.new(
-                  text: t("transactions.show.pending_duplicate_merger_button"),
-                  icon: "merge",
-                  variant: "outline",
-                  href: new_transaction_pending_duplicate_merges_path(@entry),
-                  frame: :modal
-                ) %>
-              </div>
+            <% if transaction.pending? %>
+              <%= render DS::Link.new(
+                text: t(".pending_duplicate_merger_button"),
+                icon: "merge",
+                variant: "outline",
+                size: :lg,
+                full_width: true,
+                href: new_transaction_pending_duplicate_merges_path(@entry),
+                frame: :modal
+              ) %>
             <% end %>
-            <!-- Convert to Trade (trade-capable accounts, not already converted) -->
-            <% if @entry.account.supports_trades? && @entry.entryable.is_a?(Transaction) && !@entry.excluded? %>
-              <div class="flex items-center justify-between gap-2 p-3">
-                <div class="text-sm space-y-1">
-                  <h4 class="text-primary"><%= t(".convert_to_trade_title") %></h4>
-                  <p class="text-secondary"><%= t(".convert_to_trade_description") %></p>
-                </div>
-                <%= render DS::Button.new(
-                  text: t(".convert"),
-                  variant: "outline",
-                  icon: "arrow-right-left",
-                  href: convert_to_trade_transaction_path(@entry.transaction),
-                  method: :get,
-                  frame: :modal
-                ) %>
-              </div>
+            <%# Accounts that hold securities, unless it is converted already. %>
+            <% if @entry.account.supports_trades? && !@entry.excluded? %>
+              <%= render DS::Button.new(
+                text: t(".convert_to_trade_button"),
+                variant: "outline",
+                icon: "arrow-right-left",
+                size: :lg,
+                full_width: true,
+                href: convert_to_trade_transaction_path(transaction),
+                method: :get,
+                frame: :modal
+              ) %>
             <% end %>
-            <%= render "bills/operation_payments", entry: @entry %>
-
-            <%= render "transactions/mark_recurring", entry: @entry %>
+            <% paid_bills = entry_bill_allocations(@entry) %>
+            <%= render "bills/operation_payments", entry: @entry, allocations: paid_bills %>
+            <% if paid_bills.none?(&:allocation_confirmed?) %>
+              <%= render "transactions/mark_recurring", entry: @entry %>
+            <% end %>
           <% end %>
           <% unless @entry.split_parent? %>
             <%= styled_form_with model: @entry,
                   url: transaction_path(@entry),
-                  class: "p-3",
                   data: { controller: "auto-submit-form" } do |f| %>
               <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
-              <div class="flex cursor-pointer items-center gap-4 justify-between">
-                <div class="text-sm space-y-1">
-                  <h4 class="text-primary"><%= t(".exclude") %></h4>
-                  <p class="text-secondary"><%= t(".exclude_description") %></p>
-                </div>
+              <%= render layout: "transactions/switch", locals: { label: t(".exclude"), for_id: f.field_id(:excluded) } do %>
                 <%= f.toggle :excluded, { data: { auto_submit_form_target: "auto" } } %>
-              </div>
+              <% end %>
             <% end %>
           <% end %>
           <%# Differs from the switch above only in that Reports still list it among the biggest
@@ -342,44 +330,31 @@
           <% if transaction.one_time? && !@entry.split_child? %>
             <%= styled_form_with model: @entry,
                   url: transaction_path(@entry),
-                  class: "p-3",
                   data: { controller: "auto-submit-form" } do |f| %>
               <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
               <%= f.fields_for :entryable do |ef| %>
-                <div class="flex cursor-pointer items-center gap-4 justify-between">
-                  <div class="text-sm space-y-1">
-                    <h4 class="text-primary"><%= t(".one_time_title", type: @entry.amount.negative? ? t("transactions.form.income") : t("transactions.form.expense")) %></h4>
-                    <p class="text-secondary"><%= t(".one_time_description") %></p>
-                  </div>
+                <%= render layout: "transactions/switch", locals: { label: t(".one_time_title", type: @entry.amount.negative? ? t("transactions.form.income") : t("transactions.form.expense")), for_id: ef.field_id(:kind) } do %>
                   <%= ef.toggle :kind, {
-                        checked: @entry.transaction.one_time?,
+                        checked: transaction.one_time?,
                         data: { auto_submit_form_target: "auto" }
                       }, "one_time", "standard" %>
-                </div>
+                <% end %>
               <% end %>
             <% end %>
           <% end %>
           <% if @entry.account.investment? || @entry.account.crypto? %>
             <%= styled_form_with model: @entry,
                   url: transaction_path(@entry),
-                  class: "p-3",
                   data: { controller: "auto-submit-form" } do |f| %>
               <%= hidden_field_tag :grouped, "true" if params[:grouped] == "true" %>
               <%= f.fields_for :entryable do |ef| %>
-                <div class="flex cursor-pointer items-center gap-4 justify-between">
-                  <div class="text-sm space-y-1">
-                    <h4 class="text-primary"><%= t(".activity_type") %></h4>
-                    <p class="text-secondary"><%= t(".activity_type_description") %></p>
-                  </div>
-                  <%= ef.select :investment_activity_label,
-                        options_for_select(
-                          [["—", nil]] + Transaction::ACTIVITY_LABELS.map { |l| [investment_activity_label_name(l), l] },
-                          @entry.entryable.investment_activity_label
-                        ),
-                        { label: false },
-                        { class: "form-field__input border border-secondary rounded-lg px-3 py-1.5 max-w-40 text-sm",
-                          data: { auto_submit_form_target: "auto" } } %>
-                </div>
+                <%= ef.select :investment_activity_label,
+                      options_for_select(
+                        [["—", nil]] + Transaction::ACTIVITY_LABELS.map { |l| [investment_activity_label_name(l), l] },
+                        transaction.investment_activity_label
+                      ),
+                      { label: t(".activity_type") },
+                      { data: { auto_submit_form_target: "auto" } } %>
               <% end %>
             <% end %>
           <% end %>

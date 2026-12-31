@@ -125,7 +125,7 @@
       </div>
     <% end %>
     <% dialog.with_section(title: t(".settings")) do %>
-      <div class="pb-4">
+      <div class="pb-4 space-y-2">
         <%= render partial: "bills/operation_payments", collection: [ @transfer.outflow_transaction.entry, @transfer.inflow_transaction.entry ], as: :entry %>
         <% if @can_mark_as_recurring_transfer %>
           <%= render "transfers/mark_recurring", transfer: @transfer %>

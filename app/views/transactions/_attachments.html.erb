@@ -29,7 +29,7 @@
     </ul>
   <% end %>
   <% if open_for_more %>
-    <%= form_with url: transaction_attachments_path(transaction), multipart: true, class: "space-y-1", data: {
+    <%= form_with url: transaction_attachments_path(transaction), multipart: true, data: {
           controller: "attachment-picker",
           action: "turbo:submit-end->attachment-picker#sent",
           attachment_picker_max_files_value: room,
@@ -43,7 +43,7 @@
             data: { attachment_picker_target: "input", action: "change->attachment-picker#send" } %>
       <%= render DS::Button.new(text: t("transactions.attachments.attach"), icon: "paperclip", variant: :outline, size: :lg, full_width: true,
             data: { attachment_picker_target: "button", action: "attachment-picker#choose" }) %>
-      <p class="px-0.5 text-sm text-destructive" role="alert" data-attachment-picker-target="error" hidden></p>
+      <p class="mt-1 px-0.5 text-sm text-destructive" role="alert" data-attachment-picker-target="error" hidden></p>
     <% end %>
   <% end %>
 </div>

@@ -122,7 +122,7 @@ class BillDrawerTest < ApplicationSystemTestCase
     payments.find(:xpath, "ancestor::details[1]").find("summary").click unless payments.visible?
     within("[data-testid=operation-payments]") do
       click_on I18n.t("bills.window.detach")
-      assert_text I18n.t("bills.window.detached", name: "City Water")
+      assert_text I18n.t("bills.window.detached")
       click_on I18n.t("bills.window.undo")
       assert_button I18n.t("bills.window.detach")
     end
