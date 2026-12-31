@@ -7,6 +7,22 @@ class Bills::PaymentsController < ApplicationController
   before_action :ensure_recurring_enabled
   before_action :set_occurrence
 
+  # Back from picking an operation.
+  def show
+    show_body body_stream(window)
+  end
+
+  # The recorded operations to pick from, in place of the window's body.
+  def operations
+    search = Bills::OperationSearch.new(@occurrence, user: Current.user, query: params[:q])
+    if params.key?(:q)
+      show_body turbo_stream.replace("operation_choices", partial: "bills/operation_choices", locals: { search: search })
+    else
+      # The menu it was asked for in is replaced as well, which closes it.
+      show_body menu_stream(window), turbo_stream.replace("payment_body", partial: "bills/operation_picker", locals: { search: search })
+    end
+  end
+
   def pay
     manual_payment.pay!
     show_outcome
@@ -28,6 +44,23 @@ class Bills::PaymentsController < ApplicationController
 
   def reject
     answer_suggestion { |allocation| RecurringTransaction::Allocator.new(@occurrence).reject_suggestion!(allocation) }
+  end
+
+  def link
+    entry = Bills::OperationSearch.new(@occurrence, user: Current.user).find(params[:entry_id])
+    manual_payment.link!(entry, categorize: annotatable?(entry)) if entry
+    show_outcome(entry)
+  rescue RecurringTransaction::Allocator::OverAllocationError
+    refuse t("bills.window.pays_already")
+  rescue RecurringTransaction::Allocator::MissingRateError
+    refuse t("recurring_allocations.missing_rate")
+  end
+
+  # Said in the window of the operation.
+  def detach
+    allocation = @occurrence.allocations.confirmed.where(entry_id: Current.accessible_entries.select(:id)).find_by(id: params[:allocation_id])
+    manual_payment.detach!(allocation) if allocation
+    show_outcome(allocation&.entry, released: @occurrence)
   end
 
   private
@@ -58,17 +91,57 @@ class Bills::PaymentsController < ApplicationController
 
     # Any other page the window was opened over is loaded anew, which closes the window: what
     # changed there is not known here.
-    def show_outcome
+    # @param entry [Entry, nil] the operation spoken of, whose own window may be the open one
+    def show_outcome(entry = nil, released: nil)
       return redirect_back_or_to(bills_path, status: :see_other) unless request.format.turbo_stream?
-      return stream_redirect_back_or_to(bills_path) unless over_list?
+      in_operation = params[:from] == "operation" && entry
+      return stream_redirect_back_or_to(bills_path) unless over_list? || in_operation
 
-      window = Bills::PaymentWindow.new(@series.reload, user: Current.user)
+      @series.reload
+      streams = in_operation ? [ operation_stream(entry, released) ] : window_streams
+      streams << list_stream if over_list?
+      render turbo_stream: streams
+    end
+
+    def window
+      Bills::PaymentWindow.new(@series, user: Current.user)
+    end
+
+    def window_streams
+      shown = window
+      [ menu_stream(shown), body_stream(shown) ]
+    end
+
+    def menu_stream(window)
+      turbo_stream.replace("payment_menu", partial: "bills/payment_menu", locals: { window: window })
+    end
+
+    def body_stream(window)
+      turbo_stream.replace("payment_body", partial: "bills/payment_body", locals: { window: window, changed: true })
+    end
+
+    def list_stream
       list = Bills::RegularList.new(Current.user, sort: page_params["sort"])
-      render turbo_stream: [
-        turbo_stream.replace("payment_menu", partial: "bills/payment_menu", locals: { window: window }),
-        turbo_stream.replace("payment_body", partial: "bills/payment_body", locals: { window: window, changed: true }),
-        turbo_stream.replace("payments", partial: "bills/payments", locals: { list: list })
-      ]
+      turbo_stream.replace("payments", partial: "bills/payments", locals: { list: list })
+    end
+
+    def operation_stream(entry, released)
+      turbo_stream.replace(helpers.dom_id(entry, :payments), partial: "bills/operation_payments", locals: { entry: entry, released: released })
+    end
+
+    def show_body(*streams)
+      respond_to do |format|
+        format.turbo_stream { render turbo_stream: streams }
+        format.html { redirect_to bill_path(@series) }
+      end
+    end
+
+    # Nothing was changed, so the window stays as it is.
+    def refuse(message)
+      return redirect_back_or_to(bills_path, alert: message, status: :see_other) unless request.format.turbo_stream?
+
+      flash.now[:alert] = message
+      render turbo_stream: flash_notification_stream_items
     end
 
     def over_list?

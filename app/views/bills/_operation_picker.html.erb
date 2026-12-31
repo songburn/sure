@@ -1,0 +1,18 @@
+<%# locals: (search:) %>
+<%# Stands in for the window's body (bills/_payment_body), so an answer given here ends there.
+    On a phone it is tall whatever was found, so that the keyboard leaves the search and the first
+    rows in sight. %>
+<div id="payment_body" class="max-lg:min-h-[75dvh] space-y-4 pt-1 pb-2 motion-safe:transition-opacity motion-safe:duration-change motion-safe:starting:opacity-0" data-testid="operation-picker">
+  <div class="flex items-center gap-1">
+    <%= render DS::Link.new(variant: "icon", icon: "arrow-left", href: bill_payment_path(search.occurrence), title: t("bills.window.back"),
+          aria: { label: t("bills.window.back") }, class: "-ml-2", data: { turbo_stream: true }) %>
+    <h3 class="font-medium text-primary"><%= t("bills.window.pick_title") %></h3>
+  </div>
+
+  <%= form_with url: operations_bill_payment_path(search.occurrence), method: :get, data: { controller: "auto-submit-form", turbo_stream: true } do %>
+    <%= render DS::SearchInput.new(name: "q", placeholder: t("bills.window.pick_search"),
+          data: { auto_submit_form_target: "auto", autosubmit_trigger_event: "input", autosubmit_debounce_timeout: 300 }) %>
+  <% end %>
+
+  <%= render "bills/operation_choices", search: search %>
+</div>

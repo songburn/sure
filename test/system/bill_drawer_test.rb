@@ -99,6 +99,36 @@ class BillDrawerTest < ApplicationSystemTestCase
     assert_selector "[data-testid=payment-row]", text: "City Water"
   end
 
+  test "an operation is picked from the menu, and parted in its own window" do
+    entry = accounts(:depository).entries.create!(date: 3.days.ago.to_date, amount: 71, currency: "USD", name: "CITY WATER 0042", entryable: Transaction.new)
+    visit bills_url
+    find(@row_link).click
+
+    within("dialog[open]") do
+      find("#payment_menu [data-DS--menu-target='button']").click
+      find("[role=menuitem]", text: I18n.t("bills.window.pick")).click
+      assert_field "q"
+      assert_no_selector "[role=menuitem]"
+      fill_in "q", with: "nothing like it"
+      assert_text I18n.t("bills.window.pick_nothing_found")
+      fill_in "q", with: "0042"
+      click_on "CITY WATER 0042"
+      assert_selector "[data-testid=payment-outcome]"
+      find("[data-testid=payment-history] a[href='#{entry_path(entry)}']").click
+    end
+
+    assert_field "entry[name]", with: "CITY WATER 0042"
+    payments = find("[data-testid=operation-payments]", visible: :all)
+    payments.find(:xpath, "ancestor::details[1]").find("summary").click unless payments.visible?
+    within("[data-testid=operation-payments]") do
+      click_on I18n.t("bills.window.detach")
+      assert_text I18n.t("bills.window.detached", name: "City Water")
+      click_on I18n.t("bills.window.undo")
+      assert_button I18n.t("bills.window.detach")
+    end
+    assert_equal 1, entry.recurring_allocations.count
+  end
+
   test "a payment in the history opens its operation" do
     due = 2.months.ago.to_date
     occurrence = @bill.recurring_occurrences.create!(family: @user.family, original_due_on: due, due_on: due, currency: "USD")

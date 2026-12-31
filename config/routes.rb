@@ -672,7 +672,9 @@ Rails.application.routes.draw do
   end
   # What a person says about one cycle of a payment, by the id of its occurrence.
   scope "bills/payments/:id", controller: "bills/payments" do
-    %i[pay skip undo confirm reject].each { |answer| post answer, action: answer, as: "#{answer}_bill_payment" }
+    get "/", action: :show, as: :bill_payment
+    get :operations, action: :operations, as: :operations_bill_payment
+    %i[pay skip undo confirm reject link detach].each { |answer| post answer, action: answer, as: "#{answer}_bill_payment" }
   end
   get "bills_feed/:token", to: "bills_feeds#show", as: :bills_feed, defaults: { format: :ics }
 

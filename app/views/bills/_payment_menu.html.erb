@@ -10,7 +10,8 @@
     <% if series.payment_url.present? %>
       <% menu.with_item(variant: "link", text: t("recurring_transactions.pay_action.pay"), icon: "external-link", href: series.payment_url, target: "_blank", rel: "noopener") %>
     <% end %>
-    <% if window.skippable? %>
+    <% if window.answerable? %>
+      <% menu.with_item(variant: "link", text: t("bills.window.pick"), icon: "link", href: operations_bill_payment_path(window.occurrence), data: { turbo_stream: true }) %>
       <% menu.with_item(variant: "button", text: t("bills.window.skip", date: bills_day(window.next_payment.date)), icon: "skip-forward",
            href: skip_bill_payment_path(window.occurrence)) %>
     <% end %>

@@ -84,6 +84,7 @@
                 data: { auto_submit_form_target: "auto", autosubmit_trigger_event: "change" } %>
         <% end %>
 
+        <%= render partial: "bills/operation_payments", collection: [ transfer.outflow_transaction.entry, transfer.inflow_transaction.entry ], as: :entry %>
         <% if @can_mark_as_recurring_transfer %>
           <%= render "transfers/mark_recurring", transfer: transfer %>
         <% end %>

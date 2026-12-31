@@ -75,7 +75,9 @@ class Bills::PaymentWindow
     open_to_change? && suggestion.nil? && !next_payment.records_itself? && (undoable.nil? || pressing?)
   end
 
-  def skippable?
+  # Whether the menu can answer about the cycle: passed over, or paid by an operation already
+  # recorded.
+  def answerable?
     open_to_change?
   end
 

@@ -1,0 +1,41 @@
+<%# locals: (entry:, released: nil, entry_counter: nil, entry_iteration: nil) %>
+<%# In an operation's window: the payments it is linked to (BillsHelper#entry_bill_allocations), each
+    a way to the payment and, if the link is wrong, out of it. `released` is the cycle it was just
+    parted from. %>
+<% allocations = entry_bill_allocations(entry) %>
+<% if allocations.any? || released %>
+  <div class="p-3 space-y-2" id="<%= dom_id(entry, :payments) %>" data-testid="operation-payments">
+    <% if allocations.any? %>
+      <h4 class="text-sm text-primary"><%= t("transactions.show.applied_to_title") %></h4>
+    <% end %>
+    <% allocations.each do |allocation| %>
+      <% occurrence = allocation.recurring_occurrence %>
+      <div class="flex items-center justify-between gap-2 text-sm">
+        <div class="min-w-0">
+          <%= link_to occurrence.recurring_transaction.display_name,
+                      bill_path(occurrence.recurring_transaction, occurrence: occurrence.id),
+                      class: "text-primary font-medium hover:underline",
+                      data: { turbo_frame: "drawer", turbo_prefetch: false } %>
+          <p class="text-secondary text-xs privacy-sensitive <%= privacy_open_for(entry) %>">
+            <%= t("transactions.show.applied_to_detail",
+                  amount: format_money(allocation.allocated_amount_money),
+                  date: l(occurrence.due_on, format: :long)) %>
+          </p>
+        </div>
+        <% if allocation.allocation_suggested? %>
+          <span class="text-xs text-warning"><%= t("transactions.show.applied_to_unreviewed") %></span>
+        <% elsif bills_detachable?(allocation) %>
+          <%= render DS::Button.new(text: t("bills.window.detach"), variant: "outline",
+                href: detach_bill_payment_path(occurrence, allocation_id: allocation.id, from: "operation"), form: { class: "shrink-0" }) %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if released %>
+      <div class="flex items-center justify-between gap-2 text-sm text-primary">
+        <span class="min-w-0"><%= t("bills.window.detached", name: released.recurring_transaction.display_name) %></span>
+        <%= render DS::Button.new(text: t("bills.window.undo"), variant: "ghost", class: "text-link",
+              href: link_bill_payment_path(released, entry_id: entry.id, from: "operation"), form: { class: "shrink-0" }) %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

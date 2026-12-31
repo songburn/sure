@@ -112,6 +112,12 @@ module BillsListHelper
     transfer ? transfer_path(transfer) : entry_path(entry)
   end
 
+  # Whether a person may part an operation from the payment it is linked to.
+  def bills_detachable?(allocation)
+    series = allocation.recurring_occurrence.recurring_transaction
+    RecurringTransaction::ManualPayment.detachable?(allocation) && Bills::PaymentWindow.new(series, user: Current.user).writable?
+  end
+
   # Labels under the curve: years where the payments are that far apart.
   def bills_curve_format(curve)
     (curve.last.first - curve.first.first).to_i > 400 ? "%Y" : :month_alone

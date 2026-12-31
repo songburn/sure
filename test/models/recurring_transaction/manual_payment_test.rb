@@ -132,6 +132,69 @@ class RecurringTransaction::ManualPaymentTest < ActiveSupport::TestCase
     assert_predicate occurrence.reload, :paid?
   end
 
+  test "an operation a person picked closes the payment, whatever was said about it before" do
+    occurrence = late(bill)
+    picked = entry(120)
+    RecurringTransaction::Allocator.new(occurrence).reject_suggestion!(suggest(occurrence, picked))
+    other = @family.recurring_transactions.create!(
+      name: "Other bill", account: @account, amount: 120, currency: "USD", expected_day_of_month: 28,
+      last_occurrence_date: Date.new(2026, 12, 28), next_expected_date: Date.new(2026, 12, 28), status: "active", manual: true
+    )
+    suggest(late(other), picked)
+
+    payment(occurrence).link!(picked, categorize: false)
+    payment(occurrence).link!(picked, categorize: false) # an answer sent twice
+
+    assert_predicate occurrence.reload, :paid?
+    assert_equal picked, occurrence.allocations.sole.entry
+    assert_empty RecurringMatchRejection.where(entry: picked)
+    assert_empty late(other).allocations, "the guess elsewhere is settled"
+  end
+
+  test "undoing a pick leaves the operation, no question and no learned name" do
+    occurrence = late(bill)
+    picked = entry(250)
+    payment(occurrence).link!(picked, categorize: false)
+    assert_includes occurrence.recurring_transaction.reload.matcher_hints["name_aliases"], "GARAGE LTD"
+
+    assert_no_difference(-> { Entry.count }) { payment(occurrence).undo! }
+
+    assert_predicate occurrence.reload, :scheduled?
+    assert_empty occurrence.allocations
+    assert_empty Array(occurrence.recurring_transaction.reload.matcher_hints["name_aliases"])
+  end
+
+  test "a detached operation stays, and the matcher does not link it again" do
+    series = bill(name: "GARAGE LTD")
+    occurrence = late(series)
+    wrong = entry(250)
+    RecurringTransaction::Matcher.new(@family).run!
+    linked = occurrence.reload.allocations.sole
+    assert_equal wrong, linked.entry
+    payment(occurrence).accept!(linked, categorize: false) if linked.allocation_suggested?
+    assert_predicate occurrence.reload, :paid?
+
+    assert_no_difference(-> { Entry.count }) { payment(occurrence).detach!(linked.reload) }
+    assert_predicate occurrence.reload, :scheduled?
+    assert_nil occurrence.expected_amount
+    assert_empty occurrence.allocations
+
+    RecurringTransaction::Matcher.new(@family).run!
+    assert_empty occurrence.reload.allocations
+  end
+
+  test "an operation written for the payment is not detached" do
+    by_button = late(bill)
+    payment(by_button).pay!
+    by_itself = late(bill(name: "Rent"))
+    RecurringTransaction::Allocator.new(by_itself).allocate!(entry: entry(250), source: "auto_matched")
+
+    [ by_button, by_itself ].each do |occurrence|
+      payment(occurrence).detach!(occurrence.reload.allocations.sole)
+      assert_predicate occurrence.reload, :paid?
+    end
+  end
+
   private
     def payment(occurrence)
       RecurringTransaction::ManualPayment.new(RecurringOccurrence.find(occurrence.id), user: @user)

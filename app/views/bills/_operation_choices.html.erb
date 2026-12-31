@@ -1,0 +1,20 @@
+<%# locals: (search:) %>
+<%# Each row is the answer itself. %>
+<div id="operation_choices">
+  <% if search.entries.any? %>
+    <div class="rounded-xl bg-container-inset overflow-hidden divide-y divide-subdued">
+      <% search.entries.each do |entry| %>
+        <%= button_to link_bill_payment_path(search.occurrence, entry_id: entry.id), form_class: "w-full",
+              class: "w-full flex items-center justify-between gap-3 px-3 py-2 text-sm text-left text-primary hover:bg-container-inset-hover focus-ring" do %>
+          <span class="min-w-0">
+            <span class="block truncate"><%= entry.name %></span>
+            <span class="block text-xs text-secondary truncate"><%= [ bills_day(entry.date), entry.account.name ].join(" · ") %></span>
+          </span>
+          <span class="shrink-0 <%= class_names("privacy-sensitive", privacy_open_for(entry)) %>"><%= format_money(entry.amount_money.abs) %></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="px-0.5 text-sm text-secondary"><%= t("bills.window.#{search.query.present? ? "pick_nothing_found" : "pick_none"}") %></p>
+  <% end %>
+</div>

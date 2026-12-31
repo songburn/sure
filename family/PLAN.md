@@ -366,9 +366,14 @@ the owner approved, phone first:
   amounts differed.
 - What a person can say about a payment is «Оплачено», «Пропустить» (in «⋯») and yes or no to an
   operation that looks like it (`Bills::PaymentsController`, `RecurringTransaction::ManualPayment`).
-  The window stays open and says the outcome with «Отменить» beside it. There are no «Управлять
-  оплатами», «Отвязать» and «Открыть снова» any more: a payment reopened by accident could not be
-  closed again in a way one would find.
+  The window stays open and says the outcome with «Отменить» beside it, until the next one is due.
+  There are no «Управлять оплатами» and «Открыть снова» any more: a payment reopened by accident could
+  not be closed again in a way one would find.
+- Rare, so out of the way: «Выбрать операцию» in «⋯» takes an operation the app did not recognise as
+  the payment (`Bills::OperationSearch`), and «Отвязать» in the window of an operation parts it from
+  the payment it was linked to by mistake (`bills/_operation_payments`). The operation stays, the
+  payment waits again and the matcher does not link the two anew. An operation written for the
+  payment has no «Отвязать»: it is deleted instead.
 - «Оплачено» writes the operation, dated today, as the automatic recording does (`PaymentRecorder`);
   «Отменить» deletes it again, but never an operation that was only linked. A payment that records
   itself has no such button until it is late.
@@ -700,7 +705,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/splits/new.html.erb` | parts of a split start with the operation's tags (feature 7) |
 | `app/models/transfer.rb` | one line: includes `WholeDeletion`, which deletes a transfer with both its operations (complaints) |
 | `config/routes.rb` | one line: `resource :deletion` in `transfers` (complaints) |
-| `app/views/transfers/show.html.erb` | the delete row replaced by our «Unlink» and «Delete transfer» rows, two rows moved to partials (complaints) |
+| `app/views/transfers/show.html.erb` | the delete row replaced by our «Unlink» and «Delete transfer» rows, two rows moved to partials (complaints); the payments a transfer is linked to, which `transactions/show` has in `bills/_operation_payments` too (feature 5) |
 | `app/controllers/concerns/entryable_resource.rb`, `app/controllers/transactions/bulk_deletions_controller.rb` | deleting one half of a transfer deletes the other (complaints) |
 | `app/controllers/cryptos_controller.rb`, `app/views/cryptos/_form.html.erb`, `app/views/accounts/_form.html.erb` | a crypto account opens with BTC and its price instead of a balance (feature 6) |
 | `app/controllers/transfers_controller.rb`, `app/views/transfers/_form.html.erb` | the BTC bought with a transfer (feature 6); the phone's window, the remark on a refused transfer, the accounts from `transfers/_accounts`, the changes of a recorded one (complaints) |

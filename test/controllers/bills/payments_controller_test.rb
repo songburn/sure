@@ -69,6 +69,80 @@ class Bills::PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_predicate @occurrence.reload, :scheduled?
   end
 
+  test "the menu leads to the recorded operations, and one of them becomes the payment" do
+    fits = operation("GARAGE LTD", 236)
+    far = operation("Old garage", 500, date: Date.new(2026, 9, 1))
+
+    get bill_url(@series), headers: { "Turbo-Frame" => "drawer" }
+    assert_select "#payment_menu a[href=?]", operations_bill_payment_path(@occurrence)
+
+    get operations_bill_payment_url(@occurrence), as: :turbo_stream
+    assert_replaced "payment_menu", "payment_body"
+    assert_select "form[action=?]", link_bill_payment_path(@occurrence, entry_id: fits.id), text: /GARAGE LTD/
+    assert_no_match "Old garage", response.body
+
+    get operations_bill_payment_url(@occurrence, q: "old"), as: :turbo_stream
+    assert_replaced "operation_choices"
+    assert_select "form[action=?]", link_bill_payment_path(@occurrence, entry_id: far.id)
+
+    get bill_payment_url(@occurrence), as: :turbo_stream
+    assert_select "form[action=?]", pay_bill_payment_path(@occurrence)
+
+    assert_no_difference -> { Entry.count } do
+      answer :link, entry_id: fits.id
+      assert_replaced "payment_menu", "payment_body", "payments"
+      assert_select "[data-testid=payment-outcome]", text: /December is paid/
+      assert_predicate @occurrence.reload, :paid?
+
+      answer :undo
+    end
+    assert_predicate @occurrence.reload, :scheduled?
+    assert_select "[data-testid=payment-question]", count: 0
+  end
+
+  test "an operation that cannot be picked changes nothing" do
+    AccountShare.where(account: accounts(:investment), user: @user).destroy_all
+    accounts(:investment).update!(owner: users(:family_member))
+    hidden = operation("SECRET LTD", 250, account: accounts(:investment))
+
+    answer :link, entry_id: hidden.id
+
+    assert_response :success
+    assert_predicate @occurrence.reload, :scheduled?
+  end
+
+  test "the window of an operation parts it from the payment and takes that back" do
+    entry = operation("GARAGE LTD", 250)
+    answer :link, entry_id: entry.id
+    allocation = @occurrence.allocations.sole
+
+    get transaction_url(entry), headers: { "Turbo-Frame" => "drawer" }
+    assert_select "[data-testid=operation-payments]", text: /Garage rent/ do
+      assert_select "form[action=?]", detach_bill_payment_path(@occurrence, allocation_id: allocation.id, from: "operation")
+    end
+
+    answer :detach, from: transactions_url, allocation_id: allocation.id, **from_operation
+    assert_replaced ActionView::RecordIdentifier.dom_id(entry, :payments)
+    assert_select "form[action=?]", link_bill_payment_path(@occurrence, entry_id: entry.id, from: "operation")
+    assert_predicate @occurrence.reload, :scheduled?
+    assert Entry.exists?(entry.id)
+
+    # Over the list of payments that list is brought up to date as well.
+    answer :link, entry_id: entry.id, **from_operation
+    assert_replaced ActionView::RecordIdentifier.dom_id(entry, :payments), "payments"
+    assert_predicate @occurrence.reload, :paid?
+  end
+
+  test "an operation that «Paid» wrote is not offered to be parted" do
+    answer :pay
+    entry = @occurrence.allocations.sole.entry
+
+    get transaction_url(entry), headers: { "Turbo-Frame" => "drawer" }
+
+    assert_select "[data-testid=operation-payments]", text: /Garage rent/
+    assert_select "form[action*='/detach']", count: 0
+  end
+
   test "the list behind keeps its order" do
     bill name: "Rent", amount: 900, due: Date.new(2027, 1, 10)
 
@@ -100,7 +174,7 @@ class Bills::PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[action*='bills/payments']", count: 0
 
-    %i[pay skip undo confirm reject].each do |name|
+    %i[pay skip undo confirm reject link detach].each do |name|
       answer name
       assert_response :not_found, name
     end
@@ -137,7 +211,15 @@ class Bills::PaymentsControllerTest < ActionDispatch::IntegrationTest
 
   private
     def answer(name, occurrence: @occurrence, from: bills_url, **params)
-      post public_send("#{name}_bill_payment_url", occurrence, **params), headers: { "HTTP_REFERER" => from }, as: :turbo_stream
+      query = { from: params.delete(:in) }.compact.merge(params)
+      post public_send("#{name}_bill_payment_url", occurrence, **query), headers: { "HTTP_REFERER" => from }, as: :turbo_stream
+    end
+
+    # Said in the window of an operation, not in that of the payment.
+    def from_operation = { in: "operation" }
+
+    def operation(name, amount, date: Date.new(2026, 12, 28), account: @account)
+      account.entries.create!(date: date, amount: amount, currency: "USD", name: name, entryable: Transaction.new)
     end
 
     def assert_replaced(*targets)

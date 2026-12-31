@@ -53,7 +53,10 @@ en:
       trial: "Trial until %{date}"
       was_due: "Was due %{date}"
     window:
+      back: "Back"
       curve: How the amount changed
+      detach: "Detach"
+      detached: "Detached from “%{name}”"
       edit: Edit
       in_year: "%{amount} in %{year}"
       is_income: "Is this the income for %{cycle}?"
@@ -64,6 +67,12 @@ en:
       pause: Pause
       pay: Paid
       payments: Payments
+      pays_already: "This operation already pays another bill"
+      pick: "Choose an operation"
+      pick_none: "No operation fits. Try searching by name."
+      pick_nothing_found: "Nothing found"
+      pick_search: "Search by name"
+      pick_title: "Which operation paid this?"
       receipts: Received
       receive: Received
       received_day: "Received for %{date}"

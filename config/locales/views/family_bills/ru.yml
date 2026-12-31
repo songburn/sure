@@ -65,7 +65,10 @@ ru:
       trial: "Пробный период до %{date}"
       was_due: "Срок был %{date}"
     window:
+      back: "Назад"
       curve: Как менялась сумма
+      detach: "Отвязать"
+      detached: "Отвязано от «%{name}»"
       edit: Редактировать
       in_year: "%{amount} за %{year}"
       is_income: "Это поступление за %{cycle}?"
@@ -76,6 +79,12 @@ ru:
       pause: Поставить на паузу
       pay: Оплачено
       payments: Оплаты
+      pays_already: "Эта операция уже оплачивает другой платёж"
+      pick: "Выбрать операцию"
+      pick_none: "Подходящих операций нет. Поищите по названию."
+      pick_nothing_found: "Ничего не найдено"
+      pick_search: "Поиск по названию"
+      pick_title: "Какая операция это оплатила?"
       receipts: Поступления
       receive: Получено
       received_day: "Получено за %{date}"
