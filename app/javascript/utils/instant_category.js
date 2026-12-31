@@ -1,5 +1,6 @@
 import { paintCategoryIcon } from "utils/category_icon";
 import { SIGN_IN_PATH } from "utils/connection_errors";
+import { repeatsTitle } from "utils/row_title";
 
 // Shows a category picked in the list's menu at once. Turbo still sends the choice, and its answer
 // draws the row anew; one that failed gives the row its old category back, and connection_errors.js
@@ -44,12 +45,13 @@ document.addEventListener("turbo:submit-start", ({ target: form }) => {
   if (!before.has(row.id)) {
     before.set(
       row.id,
-      row.cells.map((cell) => cell.innerHTML),
+      row.cells.map(({ innerHTML, hidden }) => ({ innerHTML, hidden })),
     );
   }
   for (const cell of row.cells) {
     if (cell.id) {
       cell.textContent = badge.textContent.trim();
+      cell.hidden = repeatsTitle(cell.dataset.title, cell.textContent);
     } else {
       paint(cell, badge);
     }
@@ -85,7 +87,7 @@ document.addEventListener("turbo:submit-end", ({ target: form, detail }) => {
   const signedOut = redirected && location.pathname === SIGN_IN_PATH;
   if (!detail.success || signedOut) {
     row.cells.forEach((cell, index) => {
-      cell.innerHTML = before.get(row.id)[index];
+      Object.assign(cell, before.get(row.id)[index]);
     });
   }
   before.delete(row.id);

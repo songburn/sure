@@ -40,7 +40,7 @@ class TransactionCategoriesController < ApplicationController
           turbo_stream.replace(
             "category_name_mobile_#{transaction.id}",
             partial: "categories/category_name_mobile",
-            locals: { transaction: transaction }
+            locals: { transaction: transaction, entry: @entry }
           ),
           *flash_notification_stream_items
         ]

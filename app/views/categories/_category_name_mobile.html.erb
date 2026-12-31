@@ -1,7 +1,8 @@
-<span id="category_name_mobile_<%= transaction.id %>" class="text-secondary lg:hidden min-w-0 truncate">
-  <% if transaction.category_editable? %>
-    <%= transaction.category&.display_name || Category.uncategorized.display_name %>
-  <% else %>
-    <%= read_only_category(transaction).display_name %>
-  <% end %>
-</span>
+<%# locals: (transaction:, entry:) %>
+<% category = transaction.category_editable? ? transaction.category || Category.uncategorized : read_only_category(transaction) %>
+<%# Hidden, not left out: a category picked in the list is written here before the server answers. %>
+<%= tag.span category.display_name,
+      id: "category_name_mobile_#{transaction.id}",
+      class: "peer text-secondary lg:hidden min-w-0 truncate",
+      hidden: repeats_title?(entry, category.display_name),
+      data: { title: entry.name } %>

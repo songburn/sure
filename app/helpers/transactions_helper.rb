@@ -107,6 +107,13 @@ module TransactionsHelper
     RECONCILE_STATUS_PRESENTATION.fetch(status, RECONCILE_STATUS_PRESENTATION["unreconciled"])[:text_class]
   end
 
+  # Whether a name under the title of a row says the same as the title: an operation without a name
+  # of its own is called after its category, one paid by card after the shop. In the browser this
+  # is utils/row_title.js.
+  def repeats_title?(entry, name)
+    entry.name.to_s.strip.casecmp?(name.to_s.strip) || false
+  end
+
   # What the phone's window of an operation shows during the tap, as its fields will write it.
   def phone_opening_data(entry)
     currency = Money::Currency.new(entry.currency)

@@ -210,6 +210,49 @@ class InstantSavesTest < ApplicationSystemTestCase
     assert_equal icon, category_icon
   end
 
+  test "a category the title already names is not repeated, and the row keeps its height" do
+    height = row_height(@entry)
+    @entry.update!(name: "Cafe")
+    visit transactions_path
+    category = "#category_name_mobile_#{@entry.transaction.id}"
+    assert_no_selector category
+    assert_equal height, row_height(@entry)
+
+    open_categories
+    hold_answer
+    pick "Bus"
+    assert_selector category, text: "Bus"
+    assert_equal height, row_height(@entry)
+    page.execute_script("window.answer()")
+    assert_eventually { @entry.transaction.reload.category == @bus }
+
+    visit transactions_path
+    open_categories
+    pick "Cafe"
+    assert_no_selector category
+    assert_eventually { @entry.transaction.reload.category == @cafe }
+    assert_no_selector category
+
+    visit transactions_path
+    open_categories
+    offline
+    pick "Bus"
+    assert_selector "#connection-error-toast", text: "Not saved"
+    assert_no_selector category
+  end
+
+  test "a new operation without a name does not repeat its category" do
+    hold_saves
+    add_operation "85"
+    within(pending_entry) { assert_text "Bus", count: 1 }
+    height = pending_entry.evaluate_script("this.getBoundingClientRect().height")
+
+    release_saves
+    assert_eventually { recorded(85).one? }
+    assert_selector "##{dom_id(recorded(85).first)}", text: "Bus"
+    assert_equal height, row_height(recorded(85).first)
+  end
+
   test "a category chosen after the sign-in expired goes back" do
     open_categories
     Session.where(user: @user).destroy_all
@@ -460,12 +503,16 @@ class InstantSavesTest < ApplicationSystemTestCase
       JS
     end
 
+    def row_height(entry)
+      find("##{dom_id(entry)}").evaluate_script("this.querySelector('[data-controller=clickable-row]').getBoundingClientRect().height")
+    end
+
     def open_categories
       category_cell.find("button").click
       assert_selector "#category_dropdown [role='option']", text: "Bus"
     end
 
-    def pick(name) = find("#category_dropdown [role='option']", text: name).find("form button").click
+    def pick(name) = find("#category_dropdown [role='option']", text: name, match: :first).find("form button").click
 
     def create_bill
       due = 6.days.ago.to_date

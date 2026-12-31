@@ -52,6 +52,19 @@ class Transactions::TransactionRowCacheTest < ActionView::TestCase
     assert_includes render_row, "Renamed account"
   end
 
+  test "the line under the title leaves out what the title says" do
+    @transaction.update!(merchant: merchants(:netflix))
+    category, merchant = @category.display_name, "Netflix"
+    merchants(:netflix).update!(name: merchant)
+
+    assert_equal [ category, "•", merchant ], second_line("Dinner")
+    assert_equal [ category ], second_line(" netflix ")
+    assert_equal [ merchant ], second_line(category.upcase)
+
+    @transaction.update!(merchant: nil)
+    assert_empty second_line(category)
+  end
+
   test "the key depends on the viewer, locale, view context and grouping" do
     base = row_key
 
@@ -163,6 +176,15 @@ class Transactions::TransactionRowCacheTest < ActionView::TestCase
   end
 
   private
+    # What a phone shows under the title. The dot goes with the category before it, by peer-[[hidden]].
+    def second_line(title)
+      @entry.update!(name: title)
+      cell = Nokogiri::HTML5.fragment(render_row).at_css("#category_name_mobile_#{@transaction.id}")
+      line = cell.parent.element_children.reject { |part| part.name == "img" }
+      line = line.reject { |part| part == cell || part["class"].include?("peer-[[hidden]]:hidden") } if cell.key?("hidden")
+      line.map { |part| part.text.strip }
+    end
+
     def row_key(entry: @entry, view_ctx: "global", in_split_group: false)
       transaction_row_cache_key(entry.reload, view_ctx: view_ctx, in_split_group: in_split_group)
     end

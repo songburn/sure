@@ -3,6 +3,7 @@ import { forgetUnsaved, reportUnsaved } from "utils/connection_errors";
 import { isStale, refreshPage, send } from "utils/instant_saves";
 import { unfold } from "utils/motion";
 import { leaveWindow } from "utils/phone_entry_motion";
+import { repeatsTitle } from "utils/row_title";
 
 // New operations entered on a phone. The form closes at once and the operation stands in the list,
 // pale, until the server has it. Till then it is kept on the phone, so that a lost connection or a
@@ -231,6 +232,7 @@ function buildRow(host, entry) {
   row.dataset.state = entry.at ? "saved" : entry.reason ? "failed" : "saving";
   part("name").textContent = entry.name;
   part("category").textContent = entry.categoryName;
+  part("category").hidden = repeatsTitle(entry.name, entry.categoryName);
   part("amount").textContent = format(host, entry);
   if (entry.message) part("message").textContent = entry.message;
   paintIcon(host, part("icon").querySelector("span"), entry.category);

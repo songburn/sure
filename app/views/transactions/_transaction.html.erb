@@ -25,7 +25,7 @@
    end %>
 <%= turbo_frame_tag dom_id(entry) do %>
   <%= turbo_frame_tag dom_id(transaction) do %>
-    <div class="group group/transaction flex lg:grid lg:grid-cols-12 items-center text-primary text-sm font-medium p-3 lg:p-4 [html[data-layout-animating]_&:not(:has([aria-expanded=true])):not(:has([role=tooltip]:not(.hidden)))]:[content-visibility:auto] [contain-intrinsic-size:auto_--spacing(18)] transition-colors pointer-coarse:not-has-[button:active]:active:bg-container-hover pointer-coarse:has-[a[data-waiting]]:bg-container-hover <%= "pl-8 lg:pl-12" if in_split_group %>"
+    <div class="group group/transaction flex lg:grid lg:grid-cols-12 items-center text-primary text-sm font-medium p-3 lg:p-4 max-lg:min-h-15.5 [html[data-layout-animating]_&:not(:has([aria-expanded=true])):not(:has([role=tooltip]:not(.hidden)))]:[content-visibility:auto] [contain-intrinsic-size:auto_--spacing(18)] transition-colors pointer-coarse:not-has-[button:active]:active:bg-container-hover pointer-coarse:has-[a[data-waiting]]:bg-container-hover <%= "pl-8 lg:pl-12" if in_split_group %>"
          data-controller="clickable-row"
          data-action="click->clickable-row#open">
 
@@ -210,12 +210,17 @@
                           data: { turbo_frame: "_top" },
                           class: "hover:underline" %>
                     </span>
+                    <%# What the title already says is not said again; the row keeps its height even so. %>
                     <div class="flex min-w-0 items-center gap-1">
-                      <%= render "categories/category_name_mobile", transaction: transaction %>
+                      <%= render "categories/category_name_mobile", transaction: transaction, entry: entry %>
                       <% if (logo_name = transaction.merchant&.name || (transaction.activity_security&.ticker if logo_url)) %>
-                        <span class="lg:hidden">•</span>
-                        <%= small_logo %>
-                        <span class="lg:hidden min-w-0 truncate"><%= logo_name %></span>
+                        <% if repeats_title?(entry, logo_name) %>
+                          <%= small_logo %>
+                        <% else %>
+                          <span class="lg:hidden peer-[[hidden]]:hidden">•</span>
+                          <%= small_logo %>
+                          <span class="lg:hidden min-w-0 truncate"><%= logo_name %></span>
+                        <% end %>
                       <% end %>
                     </div>
                   <% end %>
