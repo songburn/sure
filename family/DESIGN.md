@@ -58,6 +58,9 @@ Pick the row by what happens, not by the number.
 
 - Icons of categories, accounts and operations stand bare, without a circle or a plate:
   `DS::PlainIcon`.
+- A row of operations on a phone says a name once: a category or a shop equal to the title is left out
+  of the line under it (`repeats_title?`, `utils/row_title.js`). The row keeps its height even without
+  that line, so nothing jumps when a category is picked.
 - A choice with a colour of its own (category, tag) is one rounded shape in a tint of it, filled with
   the colour once chosen: `TintHelper`.
 - An operation has the same window on a phone whether it is new or recorded: a field is changed in
