@@ -1,0 +1,13 @@
+<%# locals: (payment:, window:, privacy:, payment_counter: nil, payment_iteration: nil) %>
+<% opens = window.opens?(payment) %>
+<% body = capture do %>
+  <span><%= l(payment.paid_on, format: payment.paid_on.year == window.year ? :day_month : :long) %></span>
+  <span class="ml-auto <%= privacy %>"><%= format_money(window.amount_of(payment)) %></span>
+  <span class="w-4 shrink-0"><%= icon "chevron-right", size: "sm" if opens %></span>
+<% end %>
+<% classes = "flex items-center gap-2 h-11 px-3 text-sm text-primary" %>
+<% if opens %>
+  <%= link_to body, bills_operation_path(payment.entry), class: "#{classes} hover:bg-container-inset-hover focus-ring", data: { turbo_frame: "drawer", turbo_prefetch: false } %>
+<% else %>
+  <%= tag.p body, class: classes %>
+<% end %>

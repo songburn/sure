@@ -1,0 +1,19 @@
+<% nothing_yet = @regular.none? %>
+<div class="md:@container space-y-3 md:space-y-4 pb-6 lg:pb-12 flex flex-col">
+  <%= render "bills/list_header", list: @regular %>
+
+  <% if @regular.monthly_total.unconvertible.positive? %>
+    <p class="text-xs text-warning"><%= t("bills.index.unconvertible", count: @regular.monthly_total.unconvertible) %></p>
+  <% end %>
+
+  <% if @found_series.any? %>
+    <%= render "bills/found_series", series: @found_series, open: nothing_yet %>
+  <% end %>
+
+  <% if nothing_yet && @found_series.none? %>
+    <%= render "bills/nothing_yet", can_detect: @has_transaction_history %>
+  <% end %>
+
+  <%= render "bills/payments", list: @regular %>
+  <%= render "bills/floating_add" %>
+</div>

@@ -44,9 +44,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
       )
       assert_empty on_page.map { |node| node["class"] }, "#{url} frames something in container-inset on the page"
     end
-
-    get bills_url
-    assert_select "main .bg-surface-inset h2", text: I18n.t("bills.month.owed")
   end
 
   test "index lists a bill" do
@@ -58,9 +55,9 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_match "Rent", response.body
   end
 
-  # A bill is something you owe. Income is not owed, an internal transfer is not owed,
-  # and a paused row was explicitly set aside, so none of them belong on the list.
-  test "index excludes income and inactive rows but shows debt payments" do
+  # Every regular payment is listed, a transfer between own accounts too. Income is not one, and
+  # a paused row was explicitly set aside, so it is folded below the list.
+  test "index leaves out income, folds paused rows and shows every transfer" do
     create_bill(name: "Real bill", amount: 50)
     create_bill(name: "Salary deposit", amount: -2000)
     create_bill(name: "Paused bill", amount: 30, status: "inactive")
@@ -68,7 +65,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     # real due date -- it belongs on the pay-run page, marked as what it is.
     create_bill(name: "Card payment", amount: 100,
                 destination_account_id: accounts(:credit_card).id)
-    # A transfer into an asset account is just moving money; not a bill.
     create_bill(name: "Moved to savings", amount: 100,
                 destination_account_id: accounts(:investment).id)
 
@@ -78,8 +74,8 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_match "Real bill", response.body
     assert_match "Card payment", response.body
     assert_no_match "Salary deposit", response.body
-    assert_no_match "Paused bill", response.body
-    assert_no_match "Moved to savings", response.body
+    assert_match "Moved to savings", response.body
+    assert_select "details:not([open]) [data-testid=payment-row]", text: /Paused bill/, count: 1
   end
 
   test "index says how late an overdue bill is" do
@@ -94,7 +90,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "Late bill", response.body
 
-    assert_select "h2", text: I18n.t("bills.month.owed")
     assert_match I18n.t("bills.row.late", count: 10, date: I18n.l(overdue_day, format: :day_month)), response.body
   end
 
@@ -122,57 +117,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "var(--color-destructive)", response.body
   end
 
-  test "the drawer says which payment note identifies the bill, only when one is set" do
-    bill = create_bill(name: "Strom", amount: 80)
-    get_bill_history(bill)
-    assert_select "p.text-xs.text-secondary", text: /#{Regexp.escape(I18n.t("bills.detail.rule_reference", reference: "VN 4711"))}/, count: 0
-
-    bill.update!(bank_reference: "VN 4711")
-    get_bill_history(bill)
-
-    assert_select "p.text-xs.text-secondary", text: I18n.t("bills.detail.rule_reference", reference: "VN 4711"), count: 1
-  end
-
-  test "a reference-only bill's drawer shows the reference line and no name pill or name rules" do
-    bill = create_bill(name: "Strom", amount: 80)
-    bill.update!(matcher_hints: { "name_aliases" => [ "EXAMPLE" ] })
-    bill.update!(bank_reference: "VN 4711", reference_only: true)
-
-    get_bill_history(bill)
-
-    assert_select "p.text-xs.text-secondary", text: I18n.t("bills.detail.rule_reference_only", reference: "VN 4711"), count: 1
-    assert_select "p.text-xs.text-secondary", text: I18n.t("bills.detail.rule_aliases", names: "EXAMPLE"), count: 0
-    assert_select "span", text: "Strom", count: 0
-  end
-
-  test "the drawer names the detected bill only when it differs from the bill's name" do
-    bill = create_bill(name: "Netflix", amount: 15)
-    bill.update!(matcher_hints: { "detected_name" => "NETFLIX.COM" })
-
-    get_bill_history(bill)
-
-    assert_select "p.text-xs.text-secondary", text: I18n.t("bills.detail.rule_detected", name: "NETFLIX.COM"), count: 1
-
-    bill.update!(name: "NETFLIX.COM")
-    get_bill_history(bill)
-
-    assert_select "p.text-xs.text-secondary", text: I18n.t("bills.detail.rule_detected", name: "NETFLIX.COM"), count: 0
-  end
-
-  # The row drops Autopay once a bill is paused, and the drawer's schedule
-  # line still claimed it.
-  test "a paused bill's drawer schedule leaves out autopay" do
-    bill = create_bill(name: "Paused gym", amount: 40, autopay: true)
-    bill.mark_inactive!
-
-    get_bill_drawer(bill)
-
-    assert_response :success
-    frequency = ApplicationController.helpers.frequency_label(bill)
-    status = I18n.t("recurring_transactions.status.#{bill.status}")
-    assert_select "p", text: /\A#{Regexp.escape(frequency)}\s*·\s*#{Regexp.escape(status)}\s*·\s*#{Regexp.escape(bill.account.name)}\z/
-  end
-
   # The overview files a bill snoozed past payday under that payday's marker.
   # The income plan kept it before payday, at its old date, and called the
   # $100 in the bank short.
@@ -188,25 +132,21 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_no_match I18n.t("bills.paycheck.shortfall_label"), response.body
-    row = assert_select("a[href=?]", recurring_occurrence_path(occurrence)).first.ancestors("div").first
+    row = assert_select("a[href=?]", bill_path(power, occurrence: occurrence.id)).first.ancestors("div").first
     assert_equal I18n.l(Date.current + 7, format: :short), row.at_css("span").text.strip
   end
 
-  # On a phone the range squeezed the bill's name to "PG&E Ele…", so the row
-  # shows it only from @lg and the drawer carries it.
-  test "an estimated bill's row says it is approximate and the drawer gives the range" do
+  test "an estimated bill says it is approximate in its row and its window" do
     bill = create_bill(name: "Power Co", amount: 96.40, amount_strategy: "average", expected_amount_avg: 96.40,
                        expected_amount_min: 71.12, expected_amount_max: 131.80)
-    range = I18n.t("bills.amount_range", min: "$71.12", max: "$131.80")
 
     get bills_url
     assert_response :success
     assert_match "~$96.40", response.body
-    assert_no_match range, response.body
 
     get_bill_drawer(bill)
     assert_response :success
-    assert_match range, response.body
+    assert_select "dialog p", text: "~$96.40"
   end
 
   test "index cannot see another family's bills" do
@@ -274,7 +214,7 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
   # The row's detail once described the SERIES definition while the bill's
   # detail described the current occurrence, so an overdue bill greeted you
   # with "Next payment" in one surface and "Overdue" in the other.
-  test "the drawer and the bill's page tell the same story about an overdue bill" do
+  test "the row and the drawer tell the same story about an overdue bill" do
     overdue_day = 6.days.ago.to_date
     bill = create_bill(name: "Late Co", amount: 5.99,
                        expected_day_of_month: overdue_day.day,
@@ -283,39 +223,14 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     occurrence = bill.recurring_occurrences.order(:due_on).detect(&:overdue?)
     assert occurrence, "the fixture must actually be overdue"
 
-    days = (Date.current - occurrence.effective_due_on).to_i
-    overdue_phrase = I18n.t("bills.due_label.overdue", count: days,
-                            date: I18n.l(occurrence.effective_due_on, format: :short))
+    phrase = I18n.t("bills.row.late", count: (Date.current - occurrence.effective_due_on).to_i,
+                    date: I18n.l(occurrence.effective_due_on, format: :day_month))
+
+    get bills_url
+    assert_match phrase, response.body
 
     get_bill_drawer(bill)
-    assert_response :success
-    assert_match overdue_phrase, response.body, "the drawer states the status"
-    assert_no_match I18n.t("bills.detail.next_payment"), response.body,
-      "an overdue bill is not a next payment"
-  end
-
-  # The depth loads lazily inside the drawer, so opening a bill costs no more
-  # than its summary.
-  test "the drawer loads the bill's history and analytics lazily" do
-    bill = create_bill(name: "Power Co", amount: 80)
-    past = bill.recurring_occurrences.create!(
-      family: @family, original_due_on: 2.months.ago.to_date, due_on: 2.months.ago.to_date,
-      currency: "USD"
-    )
-    RecurringTransaction::Allocator.new(past).allocate!(amount: "78.50")
-    past.reload
-
-    get_bill_drawer(bill)
-    assert_response :success
-    assert_select "turbo-frame[loading=lazy][src=?]", bill_path(bill, display: "history")
-    assert_no_match I18n.t("bills.detail.ytd"), response.body, "the aggregates wait for the frame"
-
-    get_bill_history(bill)
-    assert_response :success
-    assert_select "turbo-frame##{ActionView::RecordIdentifier.dom_id(bill, :history)}"
-    assert_match I18n.t("bills.detail.history"), response.body
-    assert_match I18n.t("bills.detail.ytd"), response.body
-    assert_match "$78.50", response.body
+    assert_match phrase, response.body
   end
 
   # There is no bill page: everything about a bill is in its drawer, and its
@@ -331,27 +246,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_select "dialog header form[action=?] [data-turbo-frame=_top]", recurring_transaction_path(bill)
     assert_select "dialog header a[href=?]", edit_recurring_transaction_path(bill)
     assert_select "a[href=?]", bill_path(bill), count: 0
-  end
-
-  # The average sat beside per-year totals that are sums of real payments, so
-  # reading estimates here put two disagreeing numbers about the same money in
-  # one panel. Expected $80 twice, really charged $76 and $78: the average is
-  # $77, a figure that appears nowhere if the estimates are averaged instead.
-  test "bill analytics average what was charged, not what was expected" do
-    bill = create_bill(name: "Power Co", amount: 80)
-
-    [ [ 3, 76 ], [ 2, 78 ] ].each do |months_ago, charged|
-      due = months_ago.months.ago.to_date
-      occurrence = bill.recurring_occurrences.create!(
-        family: @family, original_due_on: due, due_on: due, currency: "USD")
-      RecurringTransaction::Allocator.new(occurrence).allocate!(amount: charged.to_s)
-      assert occurrence.reload.paid?, "each charge is inside tolerance and should settle the cycle"
-    end
-
-    get_bill_history(bill)
-
-    assert_response :success
-    assert_match "$77.00", response.body
   end
 
   test "the paycheck view prompts for income, then plans around it" do
@@ -428,55 +322,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     chips.each { |chip| assert_includes response.body, chip }
   end
 
-  # The drawer is opened from one row, so it has to describe that row's
-  # cycle. It used to ask the series for its current occurrence, which is the
-  # earliest still-open one, so opening a settled row reported the NEXT cycle
-  # as unpaid beside a row marked Paid.
-  test "opening a row describes that row's cycle, not the series' next one" do
-    bill = create_bill(name: "Streaming Plus", amount: 15.99)
-    settled = bill.recurring_occurrences.order(:due_on).first
-    entry = accounts(:depository).entries.create!(
-      date: settled.due_on, amount: 15.99, currency: "USD",
-      name: "STREAMING PLUS", entryable: Transaction.new
-    )
-    RecurringTransaction::Allocator.new(settled).allocate!(amount: "15.99", entry: entry)
-    assert settled.reload.paid?
-
-    later = bill.recurring_occurrences.open_status.order(:due_on).first
-    assert_not_nil later, "the series has a later, unpaid cycle to be confused with"
-    assert_not_equal settled.id, later.id
-
-    get_bill_drawer(bill, occurrence: settled.id)
-
-    assert_response :success
-    assert_match I18n.t("bills.summary.paid_headline", amount: "$15.99"), response.body
-    assert_no_match I18n.t("bills.summary.remaining", amount: "$15.99"), response.body,
-      "the settled row must not report itself as still owing"
-  end
-
-  # Without an occurrence the page has no cycle in mind, so the series answers.
-  test "a bill opened with no occurrence falls back to the series" do
-    bill = create_bill(name: "Streaming Plus", amount: 15.99)
-
-    get_bill_drawer(bill)
-
-    assert_response :success
-    assert_match I18n.t("bills.summary.remaining", amount: "$15.99"), response.body
-  end
-
-  # The drawer leads with its figure at the size the payment drawer and a
-  # transaction's drawer use. At text-lg it matched the bill's own name.
-  test "the bill drawer's figure leads at the payment drawer's size" do
-    bill = create_bill(name: "Streaming Plus", amount: 15.99)
-
-    get_bill_drawer(bill)
-    assert_select "dialog p.text-2xl", text: I18n.t("bills.summary.remaining", amount: "$15.99")
-
-    occurrence = bill.recurring_occurrences.open_status.order(:due_on).first
-    get recurring_occurrence_url(occurrence), headers: { "Turbo-Frame" => "drawer" }
-    assert_select "dialog p.text-2xl", text: I18n.t("recurring_occurrences.show.remaining", amount: "$15.99")
-  end
-
   # The id is resolved through the series, so one from another bill cannot be
   # borrowed to render someone else's cycle.
   test "an occurrence id from another bill is ignored" do
@@ -487,7 +332,7 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     get_bill_drawer(mine, occurrence: stranger.id)
 
     assert_response :success
-    assert_match I18n.t("bills.summary.remaining", amount: "$15.99"), response.body
+    assert_select "dialog p", text: "$15.99"
     assert_no_match(/\$40\.00/, response.body)
   end
 
@@ -659,18 +504,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match I18n.t("bills.paycheck.reserved_ahead"), response.body
   end
 
-  test "an overview row opens its bill in the drawer, for that row's cycle" do
-    overdue_day = 6.days.ago.to_date
-    bill = create_bill(name: "Late Co", amount: 5.99, expected_day_of_month: overdue_day.day,
-                       last_occurrence_date: 2.months.ago.to_date, next_expected_date: overdue_day)
-    occurrence = bill.recurring_occurrences.detect(&:overdue?)
-
-    get bills_url
-
-    assert_response :success
-    assert_select "a[data-turbo-frame=drawer][href=?]", bill_path(bill, display: "drawer", occurrence: occurrence.id), count: 1
-  end
-
   # A bill opens over the list, the way a transaction or a budget category
   # does, rather than expanding inline under its row.
   test "a bill opens in the drawer and tells its story there" do
@@ -688,32 +521,7 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#drawer dialog h2", text: "Rent"
     assert_no_match(/<html/, response.body, "the drawer renders frame-only, no layout")
 
-    # The drawer answers "what is going on with this bill" up front. Its
-    # sections, the matching rules and the per-year table among them, load
-    # into the lazy frame below, and History names the payment next to the
-    # cycle it paid.
-    assert_no_match I18n.t("bills.detail.rules"), response.body
-    assert_no_match I18n.t("bills.detail.key_metrics"), response.body
-
-    get_bill_history(bill)
-    assert_match "WATSON PROPERTY", response.body
-  end
-
-  # A match waiting on a decision is the one thing that changes what the
-  # drawer asks of you: review it, rather than go looking for the payment.
-  test "a pending match makes the drawer's verb Review" do
-    bill = declare_bill(name: "CITY WATER", amount: 80, due: Date.current - 3)
-    charge = create_transaction_entry(name: "CITY WATER", amount: 85.50, date: Date.current - 3)
-    occurrence = bill.recurring_occurrences.order(:due_on).first
-    RecurringTransaction::Allocator.new(occurrence).allocate_matched!(
-      entry: charge, state: "suggested", confidence: 0.7, signals: { name: 0.35 }
-    )
-
-    get_bill_drawer(bill, occurrence: occurrence.id)
-
-    assert_response :success
-    assert_match I18n.t("bills.review_match"), response.body
-    assert_no_match I18n.t("bills.find_payment"), response.body
+    assert_select "[data-testid=payment-history] a[data-turbo-frame=drawer][href=?]", entry_path(entry), text: /\$2,150\.00/
   end
 
   # A form inside a frame answers into that frame. Pause and Delete redirect to
@@ -733,7 +541,7 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
   # The row is a real link, so a cmd-click, a pasted URL or a notification
   # arrives with no frame to render into. A bare dialog with no page around it
   # never opens, so the overview renders and its drawer frame loads the bill.
-  test "a bill visited directly opens over the month" do
+  test "a bill visited directly opens over the list" do
     bill = create_bill(name: "Power Co", amount: 80)
     occurrence = bill.recurring_occurrences.order(:due_on).first
 
@@ -795,28 +603,18 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_match bill_path(income), response.body, "income opens the same drawer as bills for pause and delete"
   end
 
-  test "trial, renewal and price history follow the bill into its detail" do
+  test "trial and renewal follow the bill into its detail" do
     sub = create_bill(name: "STREAMFLIX", amount: 24.99)
     sub.update!(bill_type: "subscription", trial_ends_on: Date.current + 5,
                 renews_on: Date.current + 30)
-    sub.recurring_price_changes.create!(
-      effective_on: 2.months.ago.to_date, previous_amount: 19.99, new_amount: 24.99,
-      currency: "USD", source: "detected"
-    )
 
-    # Trial and renewal are STATE: they change what you might do about the bill
-    # today, so the drawer's summary says so. Price history is the record of
-    # how it got here, which is the lazy history's job.
+    # They change what you might do about the bill today.
     get_bill_drawer(sub)
     assert_response :success
     assert_match I18n.t("bills.detail.trial_chip", date: I18n.l(Date.current + 5, format: :short)),
       response.body, "the drawer lost the trial chip"
     assert_match I18n.t("bills.detail.renews_chip", date: I18n.l(Date.current + 30, format: :short)),
       response.body, "the drawer lost the renewal date"
-
-    get_bill_history(sub)
-    assert_match I18n.t("bills.detail.price_changes"), response.body,
-      "the history keeps the price history"
   end
 
   test "the ical feed serves upcoming occurrences with a member token and rejects garbage" do
@@ -915,243 +713,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     # for what produced it rather than as a bill lifecycle.
     assert_equal "Dismissed", I18n.t("bills.all.status_filters.ended")
     assert_equal "Dismissed", I18n.t("recurring_transactions.status.ended")
-  end
-
-  # The bill's page folded into its drawer: the summary on top, the sections
-  # in a lazy frame below. Every section the page had must still be in one of
-  # the two, and none in both, or the drawer says the same thing twice. The
-  # page's recent payments went into History, next to the cycles they paid.
-  test "the drawer and its history keep every section, once" do
-    bill = create_bill(name: "Power Co", amount: 80, notes: "Account 4821")
-    past = bill.recurring_occurrences.create!(
-      family: @family, original_due_on: 2.months.ago.to_date,
-      due_on: 2.months.ago.to_date, currency: "USD"
-    )
-    entry = accounts(:depository).entries.create!(
-      date: 2.months.ago.to_date, amount: 78.50, currency: "USD",
-      name: "POWER CO AUTOPAY", entryable: Transaction.new
-    )
-    RecurringTransaction::Allocator.new(past).allocate!(amount: "78.50", entry: entry)
-    bill.recurring_price_changes.create!(
-      effective_on: 3.months.ago.to_date, previous_amount: 70, new_amount: 80,
-      currency: "USD", source: "detected"
-    )
-
-    get_bill_drawer(bill)
-    assert_response :success
-    drawer = response.body
-
-    get_bill_history(bill)
-    assert_response :success
-    history = response.body
-
-    everything = %w[overview rules history_title average annualized ytd
-                    upcoming history notes last_account key_metrics
-                    price_changes]
-    homeless = everything.reject { |key| (drawer + history).include?(I18n.t("bills.detail.#{key}")) }
-    assert_empty homeless, "folding the page in must not delete any of it"
-
-    twice = everything.select { |key| drawer.include?(I18n.t("bills.detail.#{key}")) && history.include?(I18n.t("bills.detail.#{key}")) }
-    assert_empty twice, "the summary and the history must not repeat each other"
-
-    assert_includes history, "POWER CO AUTOPAY"
-    assert_includes history, "$78.50"
-    assert_includes history, "Account 4821"
-
-    # Collapsible, like a transaction's or a budget category's drawer: the
-    # overview opens, the rest wait for a click.
-    assert_select "details[open] > summary", text: I18n.t("bills.detail.overview")
-    %w[upcoming history notes].each do |key|
-      assert_select "details:not([open]) > summary", text: I18n.t("bills.detail.#{key}")
-    end
-  end
-
-  # History names what paid each cycle: the payment when there was one, a
-  # count when it took several. A match still waiting on review paid nothing,
-  # so it is neither named nor counted.
-  test "history names what paid each settled cycle" do
-    bill = create_bill(name: "Power Co", amount: 80)
-    single, split = [ 3, 2 ].map do |months_ago|
-      due = months_ago.months.ago.to_date
-      bill.recurring_occurrences.create!(family: @family, original_due_on: due, due_on: due, currency: "USD")
-    end
-    autopay = create_transaction_entry(name: "POWER CO AUTOPAY", amount: 80, date: single.due_on)
-    RecurringTransaction::Allocator.new(single).allocate!(amount: "80", entry: autopay)
-    single.allocations.create!(
-      entry: create_transaction_entry(name: "POWER CO REFUND", amount: 80, date: single.due_on),
-      allocated_amount: 80, currency: "USD", state: "suggested", source: "auto_matched"
-    )
-    2.times { RecurringTransaction::Allocator.new(split).allocate!(amount: "40") }
-    assert [ single, split ].all? { |occurrence| occurrence.reload.paid? }, "both cycles must be settled to be history"
-
-    get_bill_history(bill)
-
-    # The cycle's own line, since the overview's "Also matches" names the
-    # payee too.
-    assert_response :success
-    paid = I18n.t("recurring_occurrences.history_status.paid")
-    assert_select "p", text: /\A#{paid}\s*·\s*POWER CO AUTOPAY\z/
-    assert_select "p", text: /\A#{paid}\s*·\s*#{I18n.t("bills.detail.payment_count", count: 2)}\z/
-    assert_no_match "POWER CO REFUND", response.body, "a pending match paid nothing"
-  end
-
-  # History is the only list of cycles older than this month, and the payment
-  # drawer it points into is the only place a payment can be unlinked. Rows
-  # were static text, so a past payment was a dead end here.
-  test "every settled cycle in history opens the payment drawer for its own cycle" do
-    bill = create_bill(name: "Power Co", amount: 80)
-    paid_due = 2.months.ago.to_date
-    skipped_due = 3.months.ago.to_date
-    paid = bill.recurring_occurrences.create!(
-      family: @family, original_due_on: paid_due, due_on: paid_due, currency: "USD"
-    )
-    skipped = bill.recurring_occurrences.create!(
-      family: @family, original_due_on: skipped_due, due_on: skipped_due, currency: "USD"
-    )
-    skipped.skip!
-    missed_due = 4.months.ago.to_date
-    missed = bill.recurring_occurrences.create!(
-      family: @family, original_due_on: missed_due, due_on: missed_due, currency: "USD"
-    )
-    missed.miss!
-    RecurringTransaction::Allocator.new(paid).allocate!(amount: "78.50")
-    assert paid.reload.paid?
-
-    get_bill_history(bill)
-
-    assert_response :success
-    [ paid, skipped, missed ].each do |occurrence|
-      assert_select "a[data-turbo-frame=drawer][href=?]", recurring_occurrence_path(occurrence) do |links|
-        assert_select links.first, "p", text: I18n.l(occurrence.due_on, format: :long)
-        assert_select links.first, "svg", count: 1
-      end
-    end
-  end
-
-  # The drawer's primary verb only reaches the cycle it was opened on. On an
-  # open next cycle that is Find/Add/Review, so the bill's settled payments had
-  # no route from the drawer even though Unlink lives one level below it.
-  test "an open cycle's drawer offers Manage payments for the latest settled cycle" do
-    bill = declare_bill(name: "Power Co", amount: 80, due: Date.current + 5)
-    settled = settle_past_cycle(bill, months_ago: 2, amount: "78.50")
-
-    assert bill.reload.current_occurrence.scheduled?, "premise: the drawer shows the next open cycle"
-
-    get_bill_drawer(bill)
-
-    assert_response :success
-    assert_select "a[href=?]", recurring_occurrence_path(settled), text: I18n.t("bills.manage_payments")
-  end
-
-  test "the latest settled cycle is the one Manage payments opens" do
-    bill = declare_bill(name: "Power Co", amount: 80, due: Date.current + 5)
-    settle_past_cycle(bill, months_ago: 3, amount: "79")
-    latest = settle_past_cycle(bill, months_ago: 2, amount: "78.50")
-
-    get_bill_drawer(bill)
-
-    assert_response :success
-    assert_select "a[href=?]", recurring_occurrence_path(latest), text: I18n.t("bills.manage_payments")
-  end
-
-  # A skipped or missed cycle has no payment of its own, so its Manage payments
-  # verb opened an empty drawer. The earlier payment is still the thing to
-  # manage, and it must remain reachable when no cycle is open.
-  test "skipped and missed cycles still offer the latest settled payment" do
-    { skip!: "skipped", miss!: "missed" }.each do |closing, status|
-      bill = declare_bill(name: "Power Co #{status}", amount: 80, due: Date.current + 5)
-      settled = settle_past_cycle(bill, months_ago: 2, amount: "80")
-      bill.recurring_occurrences.open_status.each { |occurrence| occurrence.public_send(closing) }
-      current = bill.recurring_occurrences.order(due_on: :desc).first
-
-      assert_equal status, current.status
-      assert_equal current.id, bill.reload.current_occurrence.id,
-        "premise: the drawer shows the #{status} cycle"
-
-      get_bill_drawer(bill)
-
-      assert_response :success
-      assert_select "a[href=?]", recurring_occurrence_path(settled), text: I18n.t("bills.manage_payments")
-    end
-  end
-
-  # History stops at the 12 newest closed cycles. A settled payment older than
-  # that window must still be reachable from the drawer, or repeating skips and
-  # misses locks it away for good.
-  test "a settled payment older than the history window is still offered" do
-    bill = declare_bill(name: "Power Co", amount: 80, due: Date.current + 5)
-    settled = settle_past_cycle(bill, months_ago: 18, amount: "80")
-    bill.recurring_occurrences.open_status.each(&:skip!)
-    13.times do |i|
-      due = i.months.ago.to_date
-      bill.recurring_occurrences.create!(
-        family: @family, original_due_on: due, due_on: due, currency: "USD"
-      ).skip!
-    end
-
-    window = bill.recurring_occurrences.closed.order(due_on: :desc).limit(12).to_a
-    assert_not_includes window, settled, "premise: the payment is outside the history window"
-
-    get_bill_drawer(bill)
-
-    assert_response :success
-    assert_select "a[href=?]", recurring_occurrence_path(settled), text: I18n.t("bills.manage_payments")
-  end
-
-  # A closed cycle's own verb is already Manage payments (or Reopen); repeating
-  # the same action for a different cycle would make the drawer ambiguous.
-  test "the drawer does not repeat Manage payments when it already shows the settled cycle" do
-    bill = declare_bill(name: "Power Co", amount: 80, due: Date.current + 5)
-    settled = settle_past_cycle(bill, months_ago: 2, amount: "78.50")
-
-    get_bill_drawer(bill, occurrence: settled.id)
-
-    assert_response :success
-    assert_select "a[href=?]", recurring_occurrence_path(settled), text: I18n.t("bills.manage_payments"), count: 1
-  end
-
-  test "a bill with no settled payment offers no Manage payments action" do
-    bill = declare_bill(name: "Power Co", amount: 80, due: Date.current + 5)
-
-    get_bill_drawer(bill)
-
-    assert_response :success
-    assert_select "a", text: I18n.t("bills.manage_payments"), count: 0
-  end
-
-  # A pending match is not a payment: it is waiting on review and must not
-  # pretend there is a settled cycle to manage.
-  test "a suggested allocation does not create a Manage payments action" do
-    bill = declare_bill(name: "Power Co", amount: 80, due: Date.current + 5)
-    occurrence = bill.recurring_occurrences.open_status.order(:due_on).first
-    occurrence.allocations.create!(
-      entry: create_transaction_entry(name: "POWER CO", amount: 80, date: occurrence.due_on),
-      allocated_amount: 80, currency: "USD", state: "suggested", source: "auto_matched"
-    )
-
-    get_bill_drawer(bill)
-
-    assert_response :success
-    assert_select "a", text: I18n.t("bills.manage_payments"), count: 0
-  end
-
-  # Unlinking the last payment leaves a user-closed cycle paid with no
-  # allocations. It has nothing to manage, so the confirmed-allocation filter
-  # must keep it out of the shortcut.
-  test "a settled cycle with no confirmed allocation offers no Manage payments action" do
-    bill = declare_bill(name: "Power Co", amount: 80, due: Date.current + 5)
-    settled = bill.recurring_occurrences.create!(
-      family: @family, original_due_on: 2.months.ago.to_date,
-      due_on: 2.months.ago.to_date, currency: "USD"
-    )
-    pay(settled)
-    RecurringTransaction::Allocator.new(settled).unallocate!(settled.allocations.sole)
-    assert settled.reload.paid?
-
-    get_bill_drawer(bill)
-
-    assert_response :success
-    assert_select "a", text: I18n.t("bills.manage_payments"), count: 0
   end
 
   # --- Onboarding: detection from the Bills page ---
@@ -1364,7 +925,8 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match I18n.t("bills.index.empty.title"), response.body
-    assert_no_match "OLD GYM", response.body
+    assert_select "[data-testid=payment-row]", 1
+    assert_select "details:not([open]) [data-testid=payment-row]", text: /OLD GYM/
   end
 
   # The bridge is filtered out of the timeline, and only a shortfall earned a
@@ -1412,7 +974,7 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-paycheck-bridge] [data-paycheck-item]", 1 do
       assert_select "[data-paycheck-item-date]", text: I18n.l(due, format: :short)
-      assert_select "a[href=?][data-turbo-frame=drawer]", recurring_occurrence_path(occurrence), text: "Curbside Cuts"
+      assert_select "a[href=?][data-turbo-frame=drawer]", bill_path(bill, occurrence: occurrence.id), text: "Curbside Cuts"
     end
   end
 
@@ -1544,23 +1106,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
       occurrence
     end
 
-    def pay(occurrence)
-      RecurringTransaction::Allocator.new(occurrence).mark_paid!(paid_on: Date.current)
-    end
-
-    # A settled cycle the bill's own generator did not create, for the history
-    # and Manage payments cases. The amount must be inside the bill's tolerance
-    # or the allocator leaves the cycle partially paid.
-    def settle_past_cycle(bill, months_ago:, amount:)
-      due = months_ago.months.ago.to_date
-      occurrence = bill.recurring_occurrences.create!(
-        family: @family, original_due_on: due, due_on: due, currency: "USD"
-      )
-      RecurringTransaction::Allocator.new(occurrence).allocate!(amount: amount)
-      assert occurrence.reload.paid?, "#{amount} against #{bill.amount} must settle the cycle"
-      occurrence
-    end
-
     def create_transaction_entry(name:, amount:, date:, account: accounts(:depository))
       account.entries.create!(
         date: date, amount: amount, currency: "USD", name: name,
@@ -1581,11 +1126,6 @@ class BillsControllerTest < ActionDispatch::IntegrationTest
     # What a row asks for: the drawer variant, fetched into the drawer frame.
     def get_bill_drawer(bill, **params)
       get bill_url(bill, display: "drawer", **params), headers: { "Turbo-Frame" => "drawer" }
-    end
-
-    # What the drawer's lazy frame fetches once it is scrolled to.
-    def get_bill_history(bill)
-      get bill_url(bill, display: "history"), headers: { "Turbo-Frame" => ActionView::RecordIdentifier.dom_id(bill, :history) }
     end
 
     def create_bill(name:, amount:, **overrides)

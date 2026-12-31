@@ -352,24 +352,30 @@ separate one is built. Built the same day:
   shows «Отметить как регулярную» beside it, which made the same bill in one tap without asking for the
   type, schedule or recording. That button stays only for users without preview features.
 
-**The page «Платежи»** was rebuilt on 2026-12-24 from a mock-up the owner approved, phone first:
+**The page «Платежи»** was rebuilt on 2026-12-24 and again on 2026-12-31, each time from a mock-up
+the owner approved, phone first:
 
-- One list per month (`Bills::MonthList`) instead of the overview, the calendar and the notices:
-  «Осталось» with overdue ones first, «Оплачено» and «Пропущено» folded, «Редкие впереди» for the
-  payments that come less often than monthly. Every payment stands on the page once. A payment
-  belongs to the month it is due in, snoozing included; an unpaid one is also carried over into
-  the current month. The arrows and the picker go 13 months ahead.
-- «Все регулярные» (`Bills::RegularList`, `?view=all`) is the same page switched to the series:
-  subscriptions, bills, transfers, paused, finished, the dearest per month first. The total of
-  the subscriptions is the one Reports show; a test holds the two together.
+- One list of every regular payment (`Bills::RegularList`), transfers between own accounts too. The
+  switch only sorts it: by date, where it starts, the overdue ones first and then the nearest; or by
+  cost, the dearest first. A payment that is paid stands by its next date. Paused and finished ones
+  are folded below. Until 2026-12-31 there was a page per month beside the list of all.
 - What matters about a payment is said in its own row: overdue, an operation to check, a trial
-  about to end, a recent rise in price. The actions are in the drawer the row opens; a row with
-  an operation to check opens the question itself.
+  about to end, a recent rise in price. All the row does is open the window.
+- The window (`Bills::PaymentWindow`) says the amount, the date, whether the payment records itself
+  and what was paid before; a payment there opens its operation. The curve is drawn only when the
+  amounts differed.
+- What a person can say about a payment is «Оплачено», «Пропустить» (in «⋯») and yes or no to an
+  operation that looks like it (`Bills::PaymentsController`, `RecurringTransaction::ManualPayment`).
+  The window stays open and says the outcome with «Отменить» beside it. There are no «Управлять
+  оплатами», «Отвязать» and «Открыть снова» any more: a payment reopened by accident could not be
+  closed again in a way one would find.
+- «Оплачено» writes the operation, dated today, as the automatic recording does (`PaymentRecorder`);
+  «Отменить» deletes it again, but never an operation that was only linked. A payment that records
+  itself has no such button until it is late.
 - «⋯» holds the income plan, a new income, detection, the calendar feed and the review with AI.
-- Old links still work: `view=calendar&month=` opens the month, `view=subscriptions` the list of
-  all regular payments. A bill just declared opens the month it is first due in.
-- Upstream's `bills/{index,all,calendar}` and their partials stay in place unused, so that merges
-  don't conflict. What upstream changes there does not reach our page by itself.
+- Old links still work: `view=calendar&month=`, `view=subscriptions` and `view=all` open the list.
+- Upstream's `bills/{index,all,calendar,drawer,history}` with their partials and the window
+  `recurring_occurrences/show` stay in place unused, so that merges don't conflict. What upstream changes there does not reach our page by itself.
 
 ### 7. Trip mode
 
@@ -621,7 +627,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/javascript/application.js` | free text typed into a combobox survives closing it before the server answers; whatever is typed opens its suggestions, not only Latin letters (complaints) |
 | `app/javascript/application.js`, `config/application.rb`, `app/views/layouts/shared/_htmldoc.html.erb` | seven imports, one middleware, the dimming of whatever is pressed, the templates of the connection message and of the opening window, the height of the page before the scripts have set it (speed) |
 | `app/controllers/transactions_controller.rb`, `app/controllers/recurring_occurrences_controller.rb` | include `InstantSaves` (speed) |
-| `app/views/transactions/_transaction.html.erb`, `transactions/show.html.erb`, `recurring_occurrences/show.html.erb` | data attributes for the instant window, deleting and paying (speed) |
+| `app/views/transactions/_transaction.html.erb`, `transactions/show.html.erb` | data attributes for the instant window and deleting (speed) |
 | `app/views/layouts/shared/_nav_item.html.erb` | the look of the current item hangs on `aria-current`, so that the browser can move it; its two marks (`data-nav-mark`) are layers of their own, which slide (speed) |
 | `app/views/transactions/_transaction.html.erb` | the pressed row (speed) |
 | `app/views/entries/_protection_indicator.html.erb`, `app/views/transactions/` (`_transaction`, `show`), `app/views/trades/` (`_trade`, `show`) | protection from sync: only on connected accounts, under «Ещё», no lock in the rows (complaints) |
@@ -653,18 +659,19 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `test/controllers/budgets_controller_test.rb` | one assertion about the budgets menu entry removed (feature 1) |
 | `app/models/recurring_transaction.rb` | one line: includes `Automation` (feature 5) |
 | `app/models/recurring_transaction/{declared_bill,identifier,price_change_detector}.rb` | a new bill takes a type and the two switches; detection leaves automatically recorded bills alone (feature 5) |
-| `app/controllers/recurring_transactions_controller.rb`, `app/views/recurring_transactions/_form.html.erb`, `app/helpers/bills_helper.rb` | the switches and the type in the form, a note in the list, the month a new bill opens (feature 5) |
+| `app/controllers/recurring_transactions_controller.rb`, `app/views/recurring_transactions/_form.html.erb`, `app/helpers/bills_helper.rb` | the switches and the type in the form, a note in the list (feature 5) |
 | `app/views/transactions/_mark_recurring.html.erb`, `config/locales/views/transactions/ru.yml` | one button instead of two, shorter texts for it and for «Не учитывать в отчётах» (feature 5, complaints) |
 | `app/views/transactions/show.html.erb`, `app/views/transactions/_notes.html.erb` | the short operation window, on a phone with the fields of `phone_entries/_recorded`; on a merge conflict keep ours and port what upstream added (complaints) |
 | `app/controllers/transactions_controller.rb`, `app/helpers/transactions_helper.rb`, `app/views/transactions/_transaction.html.erb` | one line each: what the phone's window has in place of the header, and the amount it opens with (complaints) |
 | `app/javascript/controllers/transaction_form_controller.js` | the rate of a recorded operation on a phone, saved by itself: `recorded` and what goes with it (complaints) |
 | `test/system/transaction_drawer_rule_changes_test.rb`, `test/system/convert_to_trade_test.rb` | they open the sections that moved (complaints) |
-| `app/controllers/bills_controller.rb`, `app/views/bills/paycheck.html.erb` | the month and all regular payments instead of the four views; the header of the income plan (feature 5) |
+| `app/controllers/bills_controller.rb`, `app/views/bills/{paycheck,_paycheck_item}.html.erb` | one list and the window of a payment instead of the four views and the drawer; the header of the income plan (feature 5) |
 | `test/controllers/bills_controller_test.rb`, `test/system/{bills_mobile,bill_drawer,bill_menu_position,find_my_bills,declare_and_pay_bill,recurring_transaction_frequency,privacy_mode}_test.rb`, `test/controllers/recurring_transactions_controller_test.rb` | follow the new page; tests of the removed parts are deleted, ours are in `bills_list_test.rb` and `test/models/bills` (feature 5) |
+| `app/components/DS/sparkline.rb` | `from_lowest`: a curve of amounts that differ by little (feature 5) |
 | `app/models/web_push/client.rb`, `app/views/pwa/service-worker.js` | a longer lifetime for reminders; a tap opens `/bills` (feature 5) |
 | `config/schedule.yml` | one entry added, `recurring_automation` (feature 5), and one removed, `generate_insights` (notifications) |
 | `test/javascript/web_push_service_worker_test.mjs` | one test for the same link (feature 5) |
-| `config/routes.rb` | `resources :trips` with its collection (feature 7) |
+| `config/routes.rb` | `resources :trips` with its collection (feature 7), the answers in a payment's window (feature 5) |
 | `db/schema.rb` | the `trips` table and the schema version, from the fork's own migration; on a merge conflict keep upstream's version line if it is later (feature 7) |
 | `app/models/family.rb` | one line: `has_many :trips` (feature 7) |
 | `app/models/tag.rb` | the order of tags: trips first, the latest on top (feature 7) |
@@ -793,7 +800,7 @@ Collected 2026-12-22; the owner wants the other features first.
        is kept in this phone's localStorage (`pending_entries.js`), and is sent again when the app
        opens, comes to the front or gets its connection back. Another device does not see it till
        then. The form's idempotency key keeps it from being recorded twice.
-     - Deleting (after the question) and «Отметить как оплаченный» go past Turbo (`instant_saves.js`),
+     - Deleting (after the question) goes past Turbo (`instant_saves.js`),
        the server answers them with a status alone (`InstantSaves`). Failed, the row comes back.
      - The category stays with Turbo and is only painted beforehand (`instant_category.js`).
      - The operation window opens from the row and is filled in place (`opening_window.js`).

@@ -34,7 +34,7 @@ class FindMyBillsTest < ApplicationSystemTestCase
       match: :first)
     within(row) { click_on I18n.t("recurring_transactions.suggested.confirm") }
 
-    # Confirmed on the page it was reviewed on: the bill is a row of the month now.
+    # Confirmed on the page it was reviewed on: the bill is a row of the list now.
     assert_text I18n.t("recurring_transactions.confirmed")
     assert_current_path bills_path
 

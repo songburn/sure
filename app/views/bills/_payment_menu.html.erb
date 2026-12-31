@@ -1,0 +1,24 @@
+<%# locals: (window:) %>
+<% series = window.series %>
+<div id="payment_menu">
+  <%= render DS::Menu.new(mobile_fullwidth: false) do |menu| %>
+    <% menu.with_item(variant: "link", text: t("bills.window.edit"), icon: "pencil", href: edit_recurring_transaction_path(series), data: { turbo_frame: :modal }) %>
+    <% if ai_feature_available?(:bill_setup) %>
+      <% menu.with_item(variant: "link", text: t("bills.smart_configurations.show.trigger"), icon: "sparkles",
+           href: smart_configuration_bill_path(series), data: { turbo_frame: :modal }) %>
+    <% end %>
+    <% if series.payment_url.present? %>
+      <% menu.with_item(variant: "link", text: t("recurring_transactions.pay_action.pay"), icon: "external-link", href: series.payment_url, target: "_blank", rel: "noopener") %>
+    <% end %>
+    <% if window.skippable? %>
+      <% menu.with_item(variant: "button", text: t("bills.window.skip", date: bills_day(window.next_payment.date)), icon: "skip-forward",
+           href: skip_bill_payment_path(window.occurrence)) %>
+    <% end %>
+    <%# These two answer with the whole page. %>
+    <% menu.with_item(variant: "button", text: t("bills.window.#{series.active? ? "pause" : "resume"}"), icon: series.active? ? "pause" : "play",
+         href: toggle_status_recurring_transaction_path(series), frame: "_top") %>
+    <% menu.with_item(variant: "button", text: t("recurring_transactions.actions.delete"), icon: "trash-2", href: recurring_transaction_path(series),
+         method: :delete, destructive: true, frame: "_top",
+         confirm: t(window.income? ? "recurring_transactions.confirm_delete_income" : "recurring_transactions.confirm_delete", name: series.display_name)) %>
+  <% end %>
+</div>

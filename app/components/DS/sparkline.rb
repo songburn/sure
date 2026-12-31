@@ -18,16 +18,19 @@ class DS::Sparkline < DesignSystemComponent
   attr_reader :series, :aria_label, :css, :label_format
 
   # series: [ [Date, Numeric], ... ] in display order.
-  def initialize(series:, aria_label:, css: "w-full text-success", label_format: "%b")
+  # from_lowest: draws the lowest value at the bottom instead of zero, for
+  # values that differ by little.
+  def initialize(series:, aria_label:, css: "w-full text-success", label_format: "%b", from_lowest: false)
     @series = series
     @aria_label = aria_label
     @css = css
     @label_format = label_format
+    @floor = from_lowest ? series.map { |_label, value| value.to_f }.min.to_f : 0.0
   end
 
   def points
     @points ||= series.each_with_index.map do |(_label, value), index|
-      [ x_at(index), BASELINE_Y - (value.to_f / peak) * VALUE_HEIGHT, value ]
+      [ x_at(index), BASELINE_Y - (value.to_f - @floor) / (peak - @floor) * VALUE_HEIGHT, value ]
     end
   end
 
@@ -50,6 +53,6 @@ class DS::Sparkline < DesignSystemComponent
     end
 
     def peak
-      @peak ||= [ series.map(&:last).max, 1 ].max.to_f
+      @peak ||= [ series.map(&:last).max, @floor + 1 ].max.to_f
     end
 end

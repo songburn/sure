@@ -1,105 +1,91 @@
-# Every regular payment whatever its month, with what they cost together. Income has a page of its
-# own, the income plan.
+# Every regular payment with what it waits for next, and what they cost together. Income has a page
+# of its own, the income plan.
 class Bills::RegularList
-  Group = Data.define(:name, :series, :total)
+  SORTS = %w[date amount].freeze
 
-  # Folded groups: nothing in them is being paid now.
-  FOLDED = %i[paused finished].freeze
+  attr_reader :sort
 
-  def initialize(user)
+  def initialize(user, sort: nil)
     @user = user
     @family = user.family
+    @sort = sort.presence_in(SORTS) || SORTS.first
   end
 
-  # Groups with something in them, the dearest payments first. `total` is a month of the group, nil
-  # where nothing is being paid or the money stays in the family.
-  def groups
-    @groups ||= %i[subscriptions bills transfers paused finished].filter_map do |name|
-      series = by_group[name]
-      next if series.blank?
-
-      Group.new(name: name, series: series.sort_by { |item| -monthly_value(item) },
-                total: (total_of(series) if name.in?(%i[subscriptions bills])))
+  # By date the late ones come first, then the nearest. By amount, the dearest: what one payment
+  # costs, however often it comes.
+  # @return [Array<Bills::NextPayment>]
+  def payments
+    @payments ||= current.map { |series| next_payments.fetch(series.id) }.sort_by do |payment|
+      if sort == "amount"
+        [ -converted(payment.amount), payment.series.display_name ]
+      else
+        [ payment.date ? 0 : 1, payment.date || Date.current, payment.series.display_name ]
+      end
     end
+  end
+
+  def paused
+    @paused ||= named(all_series.reject { |series| series.active? || series.ended? })
+  end
+
+  def finished
+    @finished ||= named(all_series.select { |series| series.ended? || paid_off?(series) })
   end
 
   # Nothing current. What was finished or dismissed does not count.
   def none?
-    by_group.except(:finished).empty?
+    payments.empty? && paused.empty?
   end
 
-  # How many payments the totals cover.
-  def count
-    paying.size
-  end
-
+  # Transfers between own accounts are in the list but cost nothing.
   def monthly_total
-    @monthly_total ||= total_of(paying)
+    @monthly_total ||= Bills::Total.new(
+      current.select { |series| payable_ids.include?(series.id) }.map(&:monthly_equivalent_amount),
+      currency: family.currency
+    )
   end
 
   def yearly
     monthly_total.money * 12
   end
 
-  # The next payment from today on; one that is late has its place in the month.
-  def next_date(series)
-    due_dates(series).find { |date| date >= Date.current } || due_dates(series).last
-  end
-
   private
     attr_reader :user, :family
 
-    def paying
-      by_group.values_at(:subscriptions, :bills).compact.flatten
-    end
-
-    def by_group
-      @by_group ||= all_series.group_by { |series| group_of(series) }
+    def current
+      @current ||= all_series.select { |series| series.active? && !paid_off?(series) }
     end
 
     def all_series
-      family.recurring_transactions
-            .accessible_by(user)
-            .where.not(status: :suggested)
-            .not_typed_income
-            .where("recurring_transactions.amount > 0")
-            .includes(:category, :merchant, :recurrence_rules, :recurring_price_changes)
-            .to_a
+      @all_series ||= family.recurring_transactions
+                            .accessible_by(user)
+                            .where.not(status: :suggested)
+                            .not_typed_income
+                            .where("recurring_transactions.amount > 0")
+                            .includes(:category, :merchant, :recurrence_rules, :recurring_price_changes)
+                            .to_a
     end
 
-    def group_of(series)
-      return :finished if series.ended? || paid_off?(series)
-      return :paused unless series.active?
-      return :transfers unless payable_ids.include?(series.id)
-
-      series.typed_subscription? ? :subscriptions : :bills
+    def next_payments
+      @next_payments ||= Bills::NextPayment.for(all_series.select(&:active?), user: user)
     end
 
     # A single payment or an instalment plan with nothing left to pay stays active in the database.
     def paid_off?(series)
-      series.active? && !series.ends_never? && due_dates(series).empty?
+      series.active? && !series.ends_never? && next_payments.fetch(series.id).occurrence.nil?
     end
 
     def payable_ids
       @payable_ids ||= family.recurring_transactions.obligations(%w[CreditCard Loan]).pluck(:id).to_set
     end
 
-    # The dates still open, soonest first.
-    def due_dates(series)
-      @due_dates ||= family.recurring_occurrences.open_status
-                           .pluck(:recurring_transaction_id, Arel.sql(RecurringOccurrence::EFFECTIVE_DUE_ON_SQL))
-                           .group_by(&:first)
-                           .transform_values { |pairs| pairs.map(&:last).sort }
-      @due_dates.fetch(series.id, [])
+    def named(series)
+      series.sort_by(&:display_name)
     end
 
-    def monthly_value(series)
-      series.monthly_equivalent_amount.exchange_to(family.currency).amount
+    def converted(money)
+      money.exchange_to(family.currency).amount
     rescue Money::ConversionError
       0
-    end
-
-    def total_of(series)
-      Bills::Total.new(series.map(&:monthly_equivalent_amount), currency: family.currency)
     end
 end

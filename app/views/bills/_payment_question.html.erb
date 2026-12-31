@@ -1,0 +1,19 @@
+<%# locals: (occurrence:, suggestion:, income:) %>
+<%# An operation that looks like this payment, though not enough to be linked without asking. %>
+<% entry = suggestion.entry %>
+<div class="rounded-xl bg-container-inset p-3.5 space-y-3" data-testid="payment-question">
+  <p class="text-sm font-medium text-primary"><%= t("bills.window.#{income ? "is_income" : "is_payment"}", cycle: bills_cycle(occurrence)) %></p>
+  <div class="flex items-center justify-between gap-3 text-sm text-primary">
+    <div class="min-w-0">
+      <p class="truncate"><%= entry&.name || t("bills.index.suggestion_unknown_entry") %></p>
+      <p class="text-xs text-secondary truncate"><%= [ bills_day(suggestion.paid_on), entry&.account&.name ].compact.join(" · ") %></p>
+    </div>
+    <p class="shrink-0 font-medium <%= class_names("privacy-sensitive", (privacy_open_for(entry) if entry)) %>">
+      <%= format_money(entry ? entry.amount_money.abs : suggestion.allocated_amount_money) %>
+    </p>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+    <%= render DS::Button.new(text: t("bills.window.yes"), full_width: true, class: "h-11", href: confirm_bill_payment_path(occurrence, allocation_id: suggestion.id)) %>
+    <%= render DS::Button.new(text: t("bills.window.no"), variant: "secondary", full_width: true, class: "h-11", href: reject_bill_payment_path(occurrence, allocation_id: suggestion.id)) %>
+  </div>
+</div>

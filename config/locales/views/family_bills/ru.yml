@@ -7,42 +7,26 @@ ru:
       day_month: "%-d %B"
   bills:
     list:
-      all_regular: Все регулярные
       back: Назад к платежам
+      by_amount: По стоимости
+      by_date: По дате
       detect: Найти платежи в операциях
+      finished: Завершённые
       found:
         few: "Найдено %{count} новых платежа"
         many: "Найдено %{count} новых платежей"
         one: "Найден %{count} новый платёж"
         other: "Найдено %{count} новых платежа"
-      income_plan: План доходов
-      reset_feed: Сбросить ссылку календаря
-      subscribe: Подписаться в календаре
-    month:
-      all_paid: Всё оплачено
-      empty: В этом месяце платежей нет
-      owed: Осталось
-      paid: Оплачено
-      passed_over: Пропущено
-      rare_ahead: Редкие впереди
-    period:
-      choose: Выбрать месяц
-      next: Следующий месяц
-      open: "Открыть: %{month}"
-      previous: Предыдущий месяц
-    regular:
-      empty: Регулярных платежей пока нет
-      groups:
-        bills: Счета
-        finished: Завершённые
-        paused: На паузе
-        subscriptions: Подписки
-        transfers: Переводы
       in_month: в месяц
       in_year: "%{amount} в год"
-      per_month: "%{amount} в месяц"
+      income_plan: План доходов
+      paused: На паузе
       per_month_and_year: "в месяц, %{year} в год"
+      reset_feed: Сбросить ссылку календаря
+      sort: Порядок
+      subscribe: Подписаться в календаре
     rhythm:
+      every_month: Каждый месяц
       monthly:
         few: "раз в %{count} месяца"
         many: "раз в %{count} месяцев"
@@ -74,11 +58,33 @@ ru:
         one: "Просрочено на %{count} день, срок %{date}"
         other: "Просрочено на %{count} дня, срок %{date}"
       looks_like: "Проверьте: похоже на «%{entry}»"
-      next: "Следующий %{date}"
       out_of: "из %{amount}"
-      price_rise: "Было %{amount}, подорожал %{date}"
-      snoozed: "Отложено до %{date}"
-      today: Сегодня
-      tomorrow: Завтра
+      risen_from: "было %{amount}"
+      today: "%{date}, сегодня"
+      tomorrow: "%{date}, завтра"
       trial: "Пробный период до %{date}"
       was_due: "Срок был %{date}"
+    window:
+      curve: Как менялась сумма
+      edit: Редактировать
+      in_year: "%{amount} за %{year}"
+      is_income: "Это поступление за %{cycle}?"
+      is_payment: "Это оплата за %{cycle}?"
+      "no": Нет
+      paid_day: "Оплачено за %{date}"
+      paid_month: "%{month} оплачен"
+      pause: Поставить на паузу
+      pay: Оплачено
+      payments: Оплаты
+      receipts: Поступления
+      receive: Получено
+      received_day: "Получено за %{date}"
+      received_month: "Получено, %{month}"
+      records_itself: Запишется автоматически
+      resume: Возобновить
+      show_all: Показать все
+      skip: "Пропустить %{date}"
+      skipped: "%{date} пропущено"
+      undo: Отменить
+      writes: "Запишет операцию %{amount} сегодняшним днём"
+      "yes": Да

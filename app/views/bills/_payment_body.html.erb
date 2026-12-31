@@ -1,0 +1,56 @@
+<%# locals: (window:, changed: false) %>
+<%# `changed` is for a body that takes the place of the one before: it fades in. %>
+<% series = window.series %>
+<% payment = window.next_payment %>
+<% privacy = class_names("privacy-sensitive", privacy_open_for_series(series)) %>
+<div id="payment_body" class="<%= class_names("space-y-6 pt-1 pb-2", "motion-safe:transition-opacity motion-safe:duration-change motion-safe:starting:opacity-0": changed) %>">
+  <%= render "bills/cancelled_notice", series: series %>
+
+  <div class="space-y-1">
+    <p class="text-3xl font-medium text-primary <%= privacy %>"><%= bills_amount(payment) %></p>
+    <% if series.active? && (line, tone = bills_due_line(payment)) %>
+      <p class="<%= tone == "text-secondary" ? "text-primary" : tone %>"><%= line %></p>
+    <% end %>
+    <p class="flex items-center gap-1.5 text-sm text-secondary">
+      <% if payment.records_itself? %>
+        <%= icon "refresh-cw", size: "xs" %>
+      <% end %>
+      <span><%= bills_schedule_line(payment) %></span>
+    </p>
+    <% if series.notes.present? %>
+      <p class="text-sm text-secondary whitespace-pre-line break-words"><%= series.notes %></p>
+    <% end %>
+  </div>
+
+  <%= render "bills/state_chips", series: series %>
+
+  <% if window.suggestion && window.writable? %>
+    <%= render "bills/payment_question", occurrence: window.occurrence, suggestion: window.suggestion, income: window.income? %>
+  <% end %>
+
+  <% if (curve = window.curve) %>
+    <div class="<%= privacy %>">
+      <%= render DS::Sparkline.new(series: curve, aria_label: t("bills.window.curve"), label_format: bills_curve_format(curve), from_lowest: true, css: "w-full text-success overflow-visible") %>
+    </div>
+  <% end %>
+
+  <%= render "bills/payment_history", window: window if window.payments.any? %>
+
+  <% if window.undoable || window.payable? %>
+    <div class="space-y-2">
+      <% if (closed = window.undoable) %>
+        <div class="flex items-center gap-2 rounded-xl bg-container-inset pl-3.5 pr-1 py-0.5 text-primary" data-testid="payment-outcome">
+          <%= icon closed.skipped? ? "skip-forward" : "check", size: "sm", color: closed.skipped? ? "default" : "success" %>
+          <span class="min-w-0 truncate"><%= bills_outcome(closed, income: window.income?) %></span>
+          <%= render DS::Button.new(text: t("bills.window.undo"), variant: "ghost", href: undo_bill_payment_path(closed), form: { class: "ml-auto shrink-0" }, class: "h-11 text-link") %>
+        </div>
+      <% end %>
+      <% if window.payable? %>
+        <%= render DS::Button.new(text: t("bills.window.#{window.income? ? "receive" : "pay"}"), size: :lg, full_width: true, href: pay_bill_payment_path(window.occurrence)) %>
+        <% if window.manual_payment.writes_entry? %>
+          <p class="text-xs text-center text-secondary <%= privacy %>"><%= t("bills.window.writes", amount: format_money(window.occurrence.remaining_amount_money)) %></p>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

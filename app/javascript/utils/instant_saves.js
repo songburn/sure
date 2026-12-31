@@ -11,8 +11,8 @@ import { closeWindow, fold } from "utils/motion";
 // page, which would close whatever was opened meanwhile. The page is refreshed once, when no save is
 // on its way and nothing is open over it. The server's side is the InstantSaves concern.
 //
-// A button or a link with data-instant-save="deleted" or "paid" works this way when the row it is
-// about, data-instant-row, is on the page. Without the row it is left to Turbo.
+// A button or a link with data-instant-save="deleted" works this way when the row it is about,
+// data-instant-row, is on the page. Without the row it is left to Turbo.
 
 const REFRESH_CHECK_MS = 300;
 const REFRESH_RETRY_MS = 5000;
@@ -196,10 +196,6 @@ const effects = {
       const group = row.closest(GROUP);
       if (group) group.hidden = false;
     },
-  },
-  paid: {
-    apply: (row) => row.setAttribute("data-paid", ""),
-    undo: (row) => row.removeAttribute("data-paid"),
   },
 };
 

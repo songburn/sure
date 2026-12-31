@@ -8,7 +8,7 @@ class BillDrawerTest < ApplicationSystemTestCase
     sign_in @user = users(:family_admin)
     @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
 
-    # Overdue, so its drawer offers Find payment.
+    # Overdue, so its window has the button «Paid».
     due = 6.days.ago.to_date
     @bill = bill = @user.family.recurring_transactions.create!(
       name: "City Water", account: accounts(:depository), amount: 80, currency: "USD",
@@ -16,7 +16,7 @@ class BillDrawerTest < ApplicationSystemTestCase
       next_expected_date: due, status: "active"
     )
     overdue = bill.recurring_occurrences.detect(&:overdue?)
-    @row_link = "a[data-turbo-frame='drawer'][href='#{bill_path(bill, display: "drawer", occurrence: overdue.id)}']"
+    @row_link = "a[data-turbo-frame='drawer'][href='#{bill_path(bill, occurrence: overdue.id)}']"
   end
 
   # The inline expansion used to push everything below it down the page. The
@@ -53,15 +53,12 @@ class BillDrawerTest < ApplicationSystemTestCase
   end
 
   # A pasted link, a new tab or a notification has no list to open the drawer
-  # over, so the month renders around it. Closing it leaves the month.
-  test "a bill visited directly opens its drawer over the month" do
+  # over, so the list renders around it. Closing it leaves the list.
+  test "a bill visited directly opens its drawer over the list" do
     visit bill_url(@bill)
 
     within("dialog[open]") do
       assert_selector "h2", text: "City Water"
-      # The deep part arrives once scrolled to, in the same drawer.
-      scroll_to find("turbo-frame[src*='display=history']")
-      assert_text(/#{I18n.t("bills.detail.history_title")}/i)
       click_on I18n.t("ds.dialog.close")
     end
 
@@ -69,102 +66,49 @@ class BillDrawerTest < ApplicationSystemTestCase
     assert_selector @row_link
   end
 
-  # The payment drawer's "View bill" swaps back to the bill's drawer, in the
-  # same frame, over the same list.
-  test "the payment drawer's View bill opens the bill's drawer" do
+  # The window stays open for the way back, and the list behind it is brought up to date.
+  test "paid is said in the window, taken back there, and skipped from its menu" do
+    entries = accounts(:depository).entries
     visit bills_url
-
     find(@row_link).click
-    within("dialog[open]") { click_on I18n.t("bills.find_payment") }
-    within("dialog[open]") { assert_link I18n.t("recurring_occurrences.show.mark_paid") }
-    within("dialog[open]") { click_on I18n.t("recurring_occurrences.show.view_bill") }
-    within("dialog[open]") do
-      assert_selector "h2", text: "City Water"
-      assert_selector "turbo-frame[src*='display=history']"
-    end
-    assert_selector @row_link
 
-    # Drawer swaps are frame visits, so Back leaves the month. Turbo's
-    # cached copy of it must not bring the closed drawer back open.
+    within("dialog[open]") do
+      click_on I18n.t("bills.window.pay")
+      assert_selector "[data-testid=payment-outcome]"
+      assert_no_button I18n.t("bills.window.pay")
+    end
+    assert_equal 1, entries.where(name: "City Water").count
+    assert_no_selector "[data-testid=payment-row] .text-destructive", text: /overdue/
+
+    within("dialog[open]") do
+      click_on I18n.t("bills.window.undo")
+      assert_button I18n.t("bills.window.pay")
+      assert_no_selector "[data-testid=payment-outcome]"
+    end
+    assert_equal 0, entries.where(name: "City Water").count
+
+    within("dialog[open]") do
+      find("#payment_menu [data-DS--menu-target='button']").click
+      find("[role=menuitem]", text: /\ASkip /).click
+      assert_selector "[data-testid=payment-outcome]", text: /skipped/
+    end
+
+    # The list was replaced under the window, so focus returns to the page, not to a row that is gone.
     page.send_keys(:escape)
     assert_no_selector "dialog[open]"
-    click_on I18n.t("layouts.application.nav.transactions"), match: :first
-    assert_current_path transactions_path
-    page.go_back
-    assert_selector @row_link
-    assert_no_selector "dialog[open]"
+    assert_selector "[data-testid=payment-row]", text: "City Water"
   end
 
-  # Find payment swaps the bill's drawer for the payment drawer inside the same
-  # frame, and the link that did it goes with the first one.
-  test "closing the payment drawer opened from a bill's drawer returns focus to the row" do
-    visit bills_url
-
-    find(@row_link).click
-    within("dialog[open]") { click_on I18n.t("bills.find_payment") }
-    # Waits on a control only the payment drawer has: its "remaining" line
-    # reads exactly like the bill drawer's.
-    within("dialog[open]") { assert_link I18n.t("recurring_occurrences.show.mark_paid") }
-
-    page.send_keys(:escape)
-    assert_no_selector "dialog[open]"
-    assert_selector @row_link, focused: true
-  end
-
-  # History is the bill drawer's only list of earlier cycles, and the payment
-  # drawer it opens is the only place a payment can be unlinked. The rows were
-  # static text, so a past payment had no route from here at all.
-  test "a settled cycle in history opens its payment drawer and can be unlinked" do
-    settled = settle_past_cycle(months_ago: 2, amount: "80")
+  test "a payment in the history opens its operation" do
+    due = 2.months.ago.to_date
+    occurrence = @bill.recurring_occurrences.create!(family: @user.family, original_due_on: due, due_on: due, currency: "USD")
+    entry = accounts(:depository).entries.create!(date: due, amount: 80, currency: "USD", name: "CITY WATER 0042", entryable: Transaction.new)
+    RecurringTransaction::Allocator.new(occurrence).allocate!(entry: entry)
 
     visit bills_url
     find(@row_link).click
+    within("[data-testid=payment-history]") { find("a[href='#{entry_path(entry)}']").click }
 
-    within("dialog[open]") do
-      scroll_to find("turbo-frame[src*='display=history']")
-      assert_text(/#{I18n.t("bills.detail.history_title")}/i)
-      # The disclosure's title is uppercased by CSS, and Capybara reads the
-      # rendered text, so match the word rather than its stored casing.
-      find("summary", text: /#{Regexp.escape(I18n.t("bills.detail.history"))}/i).click
-      # The summary's own Manage payments action points at this same cycle, so
-      # name the history row by its date instead of the href alone.
-      find("a[href='#{recurring_occurrence_path(settled)}']",
-           text: I18n.l(settled.due_on, format: :long)).click
-
-      assert_link I18n.t("recurring_occurrences.show.unlink")
-      click_on I18n.t("recurring_occurrences.show.unlink")
-    end
-
-    assert_text I18n.t("recurring_allocations.destroy.success")
-    assert_empty settled.reload.allocations.confirmed
-    assert settled.scheduled?, "unlinking the last payment reopens the cycle"
+    assert_field "entry[name]", with: "CITY WATER 0042"
   end
-
-  # The drawer's verb is chosen for the cycle it is showing. With the next
-  # cycle open that is Find payment, so the bill's settled payments used to be
-  # unreachable from the drawer even though the Manage payments surface is one
-  # level below it.
-  test "an open cycle's drawer offers Manage payments for the last settled cycle" do
-    settled = settle_past_cycle(months_ago: 2, amount: "80")
-
-    visit bills_url(view: "all")
-    find("a[data-turbo-frame='drawer'][href='#{bill_path(@bill)}']", match: :first).click
-
-    within("dialog[open]") do
-      assert_link I18n.t("bills.manage_payments"), href: recurring_occurrence_path(settled)
-      click_on I18n.t("bills.manage_payments")
-      assert_link I18n.t("recurring_occurrences.show.unlink")
-    end
-  end
-
-  private
-    def settle_past_cycle(months_ago:, amount:)
-      due = months_ago.months.ago.to_date
-      occurrence = @bill.recurring_occurrences.create!(
-        family: @user.family, original_due_on: due, due_on: due, currency: "USD"
-      )
-      RecurringTransaction::Allocator.new(occurrence).allocate!(amount: amount)
-      assert occurrence.reload.paid?, "#{amount} must settle the cycle for this test"
-      occurrence
-    end
 end

@@ -670,6 +670,10 @@ Rails.application.routes.draw do
       get :smart_configuration, to: "bills/smart_configurations#show"
     end
   end
+  # What a person says about one cycle of a payment, by the id of its occurrence.
+  scope "bills/payments/:id", controller: "bills/payments" do
+    %i[pay skip undo confirm reject].each { |answer| post answer, action: answer, as: "#{answer}_bill_payment" }
+  end
   get "bills_feed/:token", to: "bills_feeds#show", as: :bills_feed, defaults: { format: :ics }
 
   resources :recurring_occurrences, only: %i[show] do

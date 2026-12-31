@@ -144,7 +144,7 @@ class PrivacyModeTest < ApplicationSystemTestCase
     pages = [
       root_path, transactions_path, transaction_path(@entry), portfolio_path, goals_path, goal_path(goals(:vacation_italy)),
       reports_path(period_type: :monthly), reports_path(period_type: :last_6_months), budget_path(budget),
-      bills_path, bills_path(view: "all"), bills_path(view: "paycheck"), holding_path(holdings(:one)),
+      bills_path, bills_path(sort: "amount"), bills_path(view: "paycheck"), holding_path(holdings(:one)),
       *%i[depository investment loan credit_card].map { |name| account_path(accounts(name)) }
     ]
     colours = Set.new
@@ -188,7 +188,7 @@ class PrivacyModeTest < ApplicationSystemTestCase
       transactions_path, transaction_path(salary), new_transaction_split_path(salary), transactions_categorize_path,
       account_path(account), merchant_path(merchant), trips_path, trip_path(trip), reports_path, budget_path(budget),
       budget_budget_category_path(budget, budget_category), recurring_transactions_path,
-      bills_path, bills_path(view: "all"), bills_path(view: "paycheck"),
+      bills_path, bills_path(sort: "amount"), bills_path(view: "paycheck"),
       bill_path(income), edit_recurring_transaction_path(income), recurring_occurrence_path(income.recurring_occurrences.first)
     ]
     found = []
@@ -202,7 +202,7 @@ class PrivacyModeTest < ApplicationSystemTestCase
     assert_empty readable, "these pages show money coming in"
     # These list no income of their own; every other page does.
     without_income = [ transactions_categorize_path, trips_path, budget_path(budget), recurring_transactions_path,
-                       bills_path, bills_path(view: "all") ]
+                       bills_path, bills_path(sort: "amount") ]
     assert_empty pages - found - without_income, "the amounts were not on these pages at all"
   end
 

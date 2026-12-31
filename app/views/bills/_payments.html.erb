@@ -1,0 +1,25 @@
+<%# locals: (list:) %>
+<%# The list itself. An answer given in a payment's window replaces it as a whole. %>
+<div id="payments" class="space-y-3 md:space-y-4">
+  <% if list.payments.any? %>
+    <div class="@container bg-container shadow-border-xs rounded-lg">
+      <% list.payments.each do |payment| %>
+        <% line, tone = bills_row_line(payment) %>
+        <% risen_from = bills_risen_from(payment) %>
+        <%= render "bills/payment_row", series: payment.series, occurrence: payment.occurrence,
+              line: risen_from ? bills_day(payment.date) : line, tone: tone, aside: risen_from,
+              amount: bills_amount(payment),
+              note: payment.occurrence&.partially_paid? ? t("bills.row.out_of", amount: format_money(payment.occurrence.resolved_expected_amount_money)) : bills_rhythm(payment.series) %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% { paused: list.paused, finished: list.finished }.each do |name, group| %>
+    <% next if group.empty? %>
+    <%= render "bills/tray", title: safe_join([ t("bills.list.#{name}"), tag.span(group.size, class: "opacity-60") ], " ") do %>
+      <% group.each do |series| %>
+        <%= render "bills/payment_row", series: series, amount: format_money(series.amount_money.abs), note: bills_rhythm(series) %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

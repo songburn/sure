@@ -8,66 +8,83 @@ class Bills::RegularListTest < ActiveSupport::TestCase
     @family.recurring_transactions.destroy_all
   end
 
-  test "payments are grouped, the dearest per month first" do
+  test "by date the late one comes first, then the nearest" do
+    series "Rent", amount: 900, due: Date.new(2027, 1, 10)
+    series "Domain", amount: 60, frequency: "annual", due: Date.new(2027, 5, 18)
+    series "Power", amount: 10, due: Date.new(2026, 12, 18)
     series "Music", amount: 10, bill_type: "subscription"
-    series "Domain", amount: 60, bill_type: "subscription", frequency: "annual"
+
+    assert_equal %w[Power Music Rent Domain], names(list.payments)
+    assert_equal %w[Power Music Rent Domain], names(list(sort: "nonsense").payments)
+  end
+
+  test "by cost the dearest comes first, whatever its currency and however often it comes" do
+    ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: Date.current, rate: 2)
+    series "Rent", amount: 90
+    series "Insurance", amount: 95, frequency: "annual"
+    series "Server", amount: 50, currency: "EUR"
+
+    assert_equal %w[Server Insurance Rent], names(list(sort: "amount").payments)
+  end
+
+  test "a paid one moves to its next date" do
+    pay series("Internet", amount: 10, due: Date.new(2026, 12, 5))
+
+    assert_equal Date.new(2027, 1, 5), list.payments.sole.date
+  end
+
+  test "paused and finished ones stand apart and cost nothing" do
     series "Rent", amount: 900
+    series "Domain", amount: 120, frequency: "annual"
     series "Gym", amount: 30, status: "inactive"
     series "Dismissed", amount: 5, status: "ended"
 
-    list = Bills::RegularList.new(@user)
-
-    assert_equal %i[subscriptions bills paused finished], list.groups.map(&:name)
-    assert_equal [ "Music", "Domain" ], list.groups.first.series.map(&:name)
-    assert_equal 3, list.count
-    assert_equal 915, list.monthly_total.money.amount.round(2)
-    assert_equal 15, list.groups.first.total.money.amount.round(2)
-    assert_equal list.yearly, list.monthly_total.money * 12
+    assert_equal %w[Domain Rent], names(list.payments).sort
+    assert_equal [ "Gym" ], list.paused.map(&:name)
+    assert_equal [ "Dismissed" ], list.finished.map(&:name)
+    assert_equal 910, list.monthly_total.money.amount.round(2)
+    assert_equal list.monthly_total.money * 12, list.yearly
   end
 
-  test "the subscriptions cost what Reports say they do" do
-    series "Music", amount: 10, bill_type: "subscription"
-    series "Domain", amount: 60, bill_type: "subscription", frequency: "annual"
-    @user.update!(preferences: @user.preferences.to_h.merge("preview_features_enabled" => true))
-
-    reported = Reports::Commitments.new(@user, period: Period.last_30_days).subscriptions_monthly
-
-    assert_equal reported, Bills::RegularList.new(@user).groups.first.total.money
-  end
-
-  test "a debt payment is a bill, a transfer between own accounts is not counted" do
+  test "transfers are listed, of those only a debt payment costs something" do
     series "Card", amount: 100, destination_account: accounts(:credit_card), bill_type: "transfer"
     series "Savings", amount: 200, destination_account: accounts(:investment), bill_type: "transfer"
 
-    list = Bills::RegularList.new(@user)
-
-    assert_equal %i[bills transfers], list.groups.map(&:name)
+    assert_equal %w[Card Savings], names(list.payments)
     assert_equal Money.new(100, "USD"), list.monthly_total.money
-    assert_nil list.groups.last.total
   end
 
   test "a single payment that is settled counts as finished" do
     once = series "Deposit", amount: 50, frequency: "once"
-    assert_equal %i[bills], Bills::RegularList.new(@user).groups.map(&:name)
+    assert_equal [ "Deposit" ], names(list.payments)
 
-    once.recurring_occurrences.each { |occurrence| RecurringTransaction::Allocator.new(occurrence).mark_paid!(paid_on: Date.current) }
-    assert_equal %i[finished], Bills::RegularList.new(@user).groups.map(&:name)
-  end
-
-  test "the next date skips a payment that is late" do
-    late = series "Power", amount: 10, due: Date.new(2026, 12, 18)
-
-    assert_equal Date.new(2027, 1, 18), Bills::RegularList.new(@user).next_date(late)
+    pay once
+    assert_empty list.payments
+    assert_equal [ "Deposit" ], list.finished.map(&:name)
   end
 
   test "income and suggestions stay out" do
     series "Pay", amount: -900, bill_type: "income"
     series "Maybe", amount: 9, status: "suggested"
 
-    assert_empty Bills::RegularList.new(@user).groups
+    assert_predicate list, :none?
+    assert_empty list.finished
   end
 
   private
+    def list(**options)
+      Bills::RegularList.new(@user, **options)
+    end
+
+    def names(payments)
+      payments.map { |payment| payment.series.name }
+    end
+
+    def pay(series)
+      RecurringTransaction::Allocator.new(series.recurring_occurrences.order(:due_on).first).mark_paid!(paid_on: Date.current)
+      series
+    end
+
     def series(name, amount:, due: Date.new(2026, 12, 28), frequency: nil, **attributes)
       record = @family.recurring_transactions.new({
         name: name, account: accounts(:depository), amount: amount, currency: "USD", dedup_scope: name,

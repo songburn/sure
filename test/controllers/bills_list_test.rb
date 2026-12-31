@@ -1,6 +1,6 @@
 require "test_helper"
 
-# The payments page: a month at a time, and every regular payment behind one switch.
+# The payments page: every regular payment in one list, by date or by cost.
 class BillsListTest < ActionDispatch::IntegrationTest
   setup do
     travel_to Time.zone.local(2026, 12, 24, 12)
@@ -11,74 +11,64 @@ class BillsListTest < ActionDispatch::IntegrationTest
     ensure_tailwind_build
   end
 
-  test "each payment of the month stands on the page once" do
+  test "all payments are listed, the late one first and a paid one by its next date" do
     bill "Gym", due: Date.new(2026, 12, 30)
     bill "Power", due: Date.new(2026, 12, 18)
     pay bill("Internet", due: Date.new(2026, 12, 5))
+    bill "Domain", due: Date.new(2027, 3, 9), frequency: "annual"
 
     get bills_url
 
     assert_response :success
     assert_select "main h1", text: I18n.t("bills.index.title")
-    assert_equal [ "Power", "Gym", "Internet" ], row_names
-    assert_select "details:not([open]) h2", text: I18n.t("bills.month.paid")
+    assert_equal %w[Power Gym Internet Domain], row_names
     assert_select "[data-testid=payment-row] .text-destructive", text: "6 days overdue, due December 18"
     assert_select "[data-testid=payment-row]", text: /December 30, in 6 days/
+    assert_select "[data-testid=payment-row]", text: /Internet\s+January 5, in 12 days/
+    assert_select "[data-testid=payment-row]", text: /Domain\s+March 9.*once a year/m
   end
 
-  test "rows open the drawer on their own payment" do
+  test "the switch sorts by cost, and the date is where it starts" do
+    bill "Gym", due: Date.new(2026, 12, 30), amount: 30
+    bill "Rent", due: Date.new(2027, 1, 10), amount: 900
+
+    get bills_url
+    assert_equal %w[Gym Rent], row_names
+    assert_select "main a[aria-current=true][href=?]", bills_path, text: "By date"
+
+    get bills_url(sort: "amount")
+    assert_equal %w[Rent Gym], row_names
+    assert_select "main a[aria-current=true][href=?]", bills_path(sort: "amount"), text: "By cost"
+  end
+
+  test "rows open the window on the cycle they speak of" do
     series = bill "Gym", due: Date.new(2026, 12, 30)
     occurrence = series.recurring_occurrences.order(:due_on).first
 
     get bills_url
-    assert_select "a[data-turbo-frame=drawer][data-turbo-prefetch=false][href=?]", bill_path(series, display: "drawer", occurrence: occurrence.id), count: 1
 
-    get bills_url(view: "all")
-    assert_select "a[data-turbo-frame=drawer][href=?]", bill_path(series), count: 1
+    assert_select "a[data-turbo-frame=drawer][data-turbo-prefetch=false][href=?]", bill_path(series, occurrence: occurrence.id), count: 1
   end
 
-  test "arrows and the picker lead to other months" do
-    bill "Gym", due: Date.new(2026, 12, 30)
-
-    get bills_url(month: "2027-01")
-
-    assert_response :success
-    assert_select "[data-testid=payments-month] button", text: /January 2027/
-    assert_select "[data-testid=payments-month] a[aria-label='#{I18n.t("bills.period.previous")}'][href=?]", bills_path
-    assert_select "[data-testid=payments-month] a[aria-label='#{I18n.t("bills.period.next")}'][href=?]", bills_path(month: "2027-02")
-    assert_select "[data-testid=payments-month] a[aria-current=true]", text: "Jan"
-    assert_select "[data-testid=payments-month] a[href=?]", bills_path(month: "2028-01")
-    assert_select "[data-testid=payments-month] a[href=?]", bills_path(month: "2028-02"), count: 0
-    assert_select "[data-testid=payment-row]", text: /January 30/
-  end
-
-  test "links to the views that are gone still open the page" do
+  test "links to the views that are gone open the same list" do
     bill "Gym", due: Date.new(2026, 12, 30)
     bill "Music", due: Date.new(2026, 12, 29), bill_type: "subscription"
 
-    get bills_url(view: "calendar", month: "2027-01")
-    assert_select "[data-testid=payments-month] button", text: /January 2027/
-
-    [ { view: "subscriptions" }, { view: "all", q: { bill_type: "subscription" } } ].each do |params|
+    [ { view: "calendar", month: "2027-01" }, { month: "2027-01" }, { view: "subscriptions" }, { view: "all", q: { bill_type: "subscription" } }, { sort: "nonsense" } ].each do |params|
       get bills_url(params)
       assert_response :success
-      assert_equal [ I18n.t("bills.regular.groups.subscriptions"), I18n.t("bills.regular.groups.bills") ], css_select("[data-testid=payments-tray] h2").map { |heading| heading.text.strip }
+      assert_equal %w[Music Gym], row_names, params.inspect
     end
   end
 
-  test "all regular payments say what they cost together and come back to the same month" do
+  test "the head says what all payments cost together" do
     bill "Rent", due: Date.new(2026, 12, 28), amount: 900
     bill "Domain", due: Date.new(2027, 3, 9), amount: 120, bill_type: "subscription", frequency: "annual"
 
-    get bills_url(month: "2027-01")
-    assert_select "main a[href=?]", bills_path(view: "all", month: "2027-01"), text: /#{I18n.t("bills.list.all_regular")}\s+2/
+    get bills_url
 
-    get bills_url(view: "all", month: "2027-01")
-    assert_response :success
     assert_select "main header", text: /\$910\.00/
     assert_select "main header", text: /\$10,920\.00 a year/
-    assert_select "main a[aria-current=true][href=?]", bills_path(month: "2027-01")
-    assert_select "[data-testid=payment-row]", text: /Domain\s+Next March 9.*\$120\.00\s+once a year/m
   end
 
   test "a rise in price, a trial and an operation to check are said in the payment's own row" do
@@ -91,14 +81,11 @@ class BillsListTest < ActionDispatch::IntegrationTest
                                    .allocate_matched!(entry: entry, state: "suggested", confidence: 0.7, signals: { name: 0.35 })
 
     get bills_url
+
     assert_select "[data-testid=payment-row]", text: /Water\s+#{Regexp.escape(I18n.t("bills.row.looks_like", entry: "CITY WATER"))}/
     assert_select "[data-testid=payment-row]", text: /Music\s+Trial until December 29/
-
-    # It opens on the yes or no, not on the bill.
-    assert_select "[data-testid=payment-row][data-turbo-frame=drawer][href=?]", recurring_occurrence_path(matched.recurring_occurrences.order(:due_on).first), count: 1
-
-    get bills_url(view: "all")
-    assert_select "[data-testid=payment-row] .text-warning", text: "Was $44.00, went up November 27"
+    assert_select "[data-testid=payment-row]", text: /Video\s+December 27\s+·\s+was \$44\.00/
+    assert_select "[data-testid=payment-row] .text-warning", text: "was $44.00"
   end
 
   test "the menu holds what is needed rarely" do
@@ -144,34 +131,10 @@ class BillsListTest < ActionDispatch::IntegrationTest
     get bills_url
     assert_match I18n.t("bills.index.empty.title"), response.body
 
-    get bills_url(view: "all")
-    assert_select "details:not([open]) h2", text: I18n.t("bills.regular.groups.finished")
+    assert_select "details:not([open]) h2", text: /#{I18n.t("bills.list.finished")}/
   end
 
-  test "a month without payments offers the way back" do
-    bill "Insurance", due: Date.new(2027, 2, 2), frequency: "annual"
-
-    get bills_url(month: "2027-01")
-
-    assert_match I18n.t("bills.month.empty"), response.body
-    assert_select "main a[href=?]", bills_path, text: "Open December 2026"
-  end
-
-  test "a payment declared for a later month opens that month" do
-    declare = ->(due) do
-      post recurring_transactions_url, params: { recurring_transaction: { name: "Rent #{due}", amount: 900, currency: "USD", first_due_on: due } }
-    end
-
-    declare.(Date.new(2027, 1, 21))
-    assert_redirected_to bills_path(month: "2027-01")
-    follow_redirect!
-    assert_select "[data-testid=payment-row]", text: /Rent 2027-01-21/
-
-    declare.(Date.new(2026, 12, 28))
-    assert_redirected_to bills_path
-  end
-
-  test "the page is in Russian, month and breadcrumb included" do
+  test "the page is in Russian, breadcrumb included" do
     @user.update!(locale: "ru")
     bill "Gym", due: Date.new(2026, 12, 30)
     bill "Insurance", due: Date.new(2027, 2, 2), frequency: "annual"
@@ -179,19 +142,18 @@ class BillsListTest < ActionDispatch::IntegrationTest
     get bills_url
 
     assert_select "[data-breadcrumbs]", text: "Платежи"
-    assert_select "[data-testid=payments-month] button", text: /декабрь 2026/
     assert_select "[data-testid=payment-row]", text: /30 декабря, через 6 дней/
-    assert_select "[data-testid=payment-row]", text: /2 февраля, раз в год/
+    assert_select "[data-testid=payment-row]", text: /2 февраля.*раз в год/m
     assert_no_match(/translation missing/i, response.body)
   end
 
   test "more payments do not mean more queries" do
     3.times { |index| bill "Bill #{index}", due: Date.new(2026, 12, 25 + index), category: categories(:food_and_drink) }
     get bills_url
-    before = [ bills_url, bills_url(view: "all") ].map { |url| count_queries { get url } }
+    before = [ bills_url, bills_url(sort: "amount") ].map { |url| count_queries { get url } }
 
     6.times { |index| bill "More #{index}", due: Date.new(2026, 12, 25 + index), category: categories(:food_and_drink) }
-    after = [ bills_url, bills_url(view: "all") ].map { |url| count_queries { get url } }
+    after = [ bills_url, bills_url(sort: "amount") ].map { |url| count_queries { get url } }
 
     assert_equal before, after
   end

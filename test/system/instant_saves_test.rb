@@ -344,47 +344,6 @@ class InstantSavesTest < ApplicationSystemTestCase
     assert_selector "dialog[data-opening]", text: @entry.name
   end
 
-  test "a bill is marked paid at once, and unmarked when it was not saved" do
-    bill = create_bill
-    occurrence = bill.recurring_occurrences.detect(&:overdue?)
-    row = "##{dom_id(occurrence, :payment)}"
-    visit bills_path
-    find(row).click
-    within("dialog[open]") { click_on I18n.t("bills.find_payment") }
-    assert_link "Mark paid"
-    break_saves
-    click_on "Mark paid"
-
-    assert_selector "#connection-error-toast", text: "Not saved"
-    assert_no_selector "#{row}[data-paid]"
-    assert_not occurrence.reload.paid?
-
-    page.execute_script("window.fetch = window.realFetch")
-    hold_saves
-    within("#connection-error-toast") { click_on "Try again" }
-    assert_selector "#{row}[data-paid]", text: "Paid"
-    release_saves
-    assert_eventually { occurrence.reload.paid? }
-    assert_no_selector "#{row}[data-paid]"
-  end
-
-  test "a bill whose row is not on the page is marked paid by Turbo, which says when it was not saved" do
-    occurrence = create_bill.recurring_occurrences.detect(&:overdue?)
-    visit bills_path
-    row = find("##{dom_id(occurrence, :payment)}")
-    row.click
-    within("dialog[open]") { click_on I18n.t("bills.find_payment") }
-    assert_link "Mark paid"
-    row.execute_script("this.removeAttribute('id')")
-    offline
-    click_on "Mark paid"
-    assert_selector "#connection-error-toast", text: "Not saved: no connection"
-
-    online
-    within("#connection-error-toast") { click_on "Try again" }
-    assert_eventually { occurrence.reload.paid? }
-  end
-
   test "an operation saved after its page was left is in the list on the way back" do
     hold_saves
     add_operation "84"
@@ -513,13 +472,6 @@ class InstantSavesTest < ApplicationSystemTestCase
     end
 
     def pick(name) = find("#category_dropdown [role='option']", text: name, match: :first).find("form button").click
-
-    def create_bill
-      due = 6.days.ago.to_date
-      @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
-      @user.family.recurring_transactions.create!(name: "City Water", account: @account, amount: 80, currency: "USD",
-        expected_day_of_month: due.day, last_occurrence_date: 2.months.ago.to_date, next_expected_date: due, status: "active")
-    end
 
     def hold_answer
       page.execute_script(<<~JS)

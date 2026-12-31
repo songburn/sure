@@ -24,7 +24,7 @@ Pick the row by what happens, not by the number.
 | Any other button or row is pressed | pales | none | the rule on `<body>` in `_htmldoc` |
 | An item of a list opens as a window; a screen comes over a form | slides in, and back out the same way | `window` (`duration-window ease-window`) | `starting:` classes, `phone_entries/_screen` |
 | A window opened by a button of its own closes | the way it came, backwards and in less time: its rows go from the bottom up, then the page brightens and the button grows back from nothing | `leave`, `dim`, `press` | `leaveWindow` in [`phone_entry_motion.js`](../app/javascript/utils/phone_entry_motion.js); «×» is `phone_close_button` |
-| A window opened from a list closes | slides down off the screen, together with the keyboard | `window` | `closeWindow` |
+| A window opened from a list closes | slides down off the screen, together with the keyboard | `window` | `closeWindow`; for a `DS::Dialog` the controller `sliding-window` |
 | The type of an operation changes («Expense», «Income», «Transfer») | the plate slides to the tapped type; the fields both types have move to their places, the others appear | `mark`, `change`, `appear` | `changeType` and the listeners in `phone_entry_motion.js` |
 | The keyboard comes or goes | the rows make room in step, nothing jumps | `keyboard` (`duration-keyboard ease-keyboard`) | `PhoneEntriesHelper::MOTION` |
 | Something small changes in its place | a transition | `change` (`duration-change`) | |
@@ -75,3 +75,8 @@ Pick the row by what happens, not by the number.
   `view_key` in the section. What belongs to one view only, such as the legend of a chart, is inside
   that view. Filters and switches between pages are not that and stay above what they change.
 - The main action is a wide button at the bottom, above the keyboard.
+- An answer given in a window («Paid», «Skip», yes or no) leaves the window open: the outcome stands
+  where the button was, with «Undo» beside it. A way back is never hidden in a menu, nor called by the
+  name of a state («Reopen»): `bills/_payment_body`.
+- A list has no filter for what is usual: everything is shown, and a switch only sorts it. What is
+  paused or finished is folded below: `bills/_payments`.

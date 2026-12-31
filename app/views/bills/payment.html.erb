@@ -1,0 +1,31 @@
+<%# One regular payment (Bills::PaymentWindow). What an answer given here changes, the menu and the
+    body, is replaced in place, so the window stays open (Bills::PaymentsController). %>
+<% category = bills_series_category(@series) %>
+<%= render DS::Dialog.new(
+      frame: "drawer",
+      responsive: true,
+      content_class: "motion-safe:max-lg:transition-transform motion-safe:max-lg:duration-window motion-safe:max-lg:ease-window motion-safe:max-lg:starting:translate-y-full",
+      data: { controller: "sliding-window", action: "pointerdown->sliding-window#takeOver" }
+    ) do |dialog| %>
+  <% dialog.with_header(custom_header: true) do %>
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0 space-y-1">
+        <p class="flex items-center gap-1.5 text-sm font-medium" style="color: <%= category.theme_color %>">
+          <%= icon category.lucide_icon.presence || "receipt", size: "sm", color: "current" %>
+          <span class="truncate"><%= category.display_name %></span>
+        </p>
+        <%# Takes the focus of the opening window, which would else frame the first button. %>
+        <h2 id="<%= dialog.title_id %>" class="text-lg font-medium text-primary outline-none" tabindex="-1" autofocus><%= @series.display_name %></h2>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0 -mt-1.5 -mr-1.5">
+        <%= render "bills/payment_menu", window: @window %>
+        <%= dialog.close_button %>
+      </div>
+    </div>
+  <% end %>
+
+  <% dialog.with_body do %>
+    <%= render "bills/payment_body", window: @window %>
+  <% end %>
+<% end %>

@@ -49,19 +49,9 @@ class RecurringTransaction
           # A partial payment or a match waiting for review: a person has the last word.
           next unless occurrence.scheduled? && occurrence.allocations.none?
 
-          amount = occurrence.resolved_expected_amount
-          entry = bill.account.entries.create!(
-            name: bill.display_name,
-            date: occurrence.effective_due_on,
-            amount: bill.amount.negative? ? -amount : amount,
-            currency: occurrence.currency,
-            entryable: Transaction.new(category_id: bill.category_id, merchant_id: bill.merchant_id)
-          )
-          # The bill's own category wins over the family's rules.
-          entry.transaction.lock_attr!(:category_id) if bill.category_id
-
-          Allocator.new(occurrence).allocate!(entry: entry, source: "auto_matched", paid_on: entry.date)
-          entry
+          PaymentRecorder.new(occurrence)
+                         .record!(date: occurrence.effective_due_on, source: "auto_matched")
+                         .entry
         end
       end
   end

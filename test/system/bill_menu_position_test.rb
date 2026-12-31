@@ -39,7 +39,7 @@ class BillMenuPositionTest < ApplicationSystemTestCase
 
   private
     def open_first_menu
-      visit bills_url(view: "all")
+      visit bills_url
       button = find("#main header [data-DS--menu-target='button']")
       button.click
       menu = find("##{button["aria-controls"]}", visible: true)

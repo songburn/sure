@@ -3,7 +3,7 @@ class BillsController < ApplicationController
 
   before_action :ensure_recurring_enabled
 
-  # A month of payments by default, every regular one, or the income plan.
+  # Every regular payment, or the income plan.
   def index
     # An upgraded instance can arrive with series but no occurrence rows,
     # because nothing under the old build ever materialized them. One inline,
@@ -22,18 +22,12 @@ class BillsController < ApplicationController
       return
     end
 
-    @regular = Bills::RegularList.new(Current.user)
+    # Links to the views there once were, by month or by kind, open the one list.
+    @regular = Bills::RegularList.new(Current.user, sort: params[:sort])
     # Fresh detections wait for a yes or a no on the page they belong to.
     @found_series = accessible_suggested_series.includes(:merchant).order(next_expected_date: :asc).load
-
-    # "subscriptions" was a tab once; links to it are still around.
-    if params[:view].in?(%w[all subscriptions])
-      render :regular
-    else
-      @month = Bills::MonthList.new(Current.user, month: params[:month])
-      @has_transaction_history = Current.family.entries.where(entryable_type: "Transaction").exists?
-      render :month
-    end
+    @has_transaction_history = Current.family.entries.where(entryable_type: "Transaction").exists?
+    render :list
   end
 
   # One-click detection for a page with nothing on it: run the full pipeline
@@ -73,7 +67,7 @@ class BillsController < ApplicationController
                      .find(params[:id])
 
     # Outside a frame (a new tab, a pasted link, a notification) there is
-    # nothing to open the drawer into, so the month renders around it and
+    # nothing to open the drawer into, so the list renders around it and
     # the layout's drawer frame loads the bill. A redirect back to this same
     # URL (Pause on any drawer opened since) refreshes the list, not the bill.
     unless turbo_frame_request?
@@ -84,43 +78,8 @@ class BillsController < ApplicationController
       return
     end
 
-    # The deep part loads into a lazy frame inside the drawer, so opening a
-    # bill costs no more than its summary, and the aggregates behind the chart
-    # and the per-year totals run only once it is scrolled to.
-    if params[:display] == "history"
-      @history = @series.recurring_occurrences.closed.order(due_on: :desc).limit(12).includes(allocations: :entry)
-      @upcoming = @series.schedule.occurrences_between(Date.current + 1, Date.current + 400).first(3)
-      @analytics = paid_analytics
-      load_deep_extras
-      render :history, layout: false
-      return
-    end
-
-    # The drawer names the cycle its row was opened from; anything else asks
-    # the series. Looked up through the series, so an id from another bill
-    # resolves to nothing rather than to someone else's occurrence.
-    @current_occurrence =
-      if params[:occurrence].present?
-        @series.recurring_occurrences.find_by(id: params[:occurrence]) || @series.current_occurrence
-      else
-        @series.current_occurrence
-      end
-
-    # A pending suggestion is the one thing that changes what the drawer
-    # should offer, so it is worth the one query.
-    @drawer_suggestion = @current_occurrence&.allocations&.suggested&.first
-
-    # The summary's verb only reaches the cycle the drawer is scoped to. When
-    # that is the next open cycle, a past payment still needs a route in, so
-    # name the most recent settled cycle for the secondary action. Allocations
-    # are required: a paid row with none has nothing to unlink or review.
-    @latest_paid_occurrence = @series.recurring_occurrences
-                                     .paid
-                                     .where(id: RecurringAllocation.confirmed.select(:recurring_occurrence_id))
-                                     .order(due_on: :desc)
-                                     .first
-
-    render :drawer, layout: false
+    @window = Bills::PaymentWindow.new(@series, user: Current.user, occurrence_id: params[:occurrence])
+    render :payment, layout: false
   end
 
   private
@@ -158,73 +117,6 @@ class BillsController < ApplicationController
       series.active? && series.manual?
     end
     helper_method :paycheck_income_plans?
-
-    # What each settled cycle actually cost. The frozen `expected_amount` is an
-    # estimate, so reading it here would report averages of estimates beside the
-    # per-year totals, which are sums of real payments.
-    def paid_analytics
-      paid_amounts = RecurringAllocation.confirmed
-                                        .joins(:recurring_occurrence)
-                                        .where(recurring_occurrences: {
-                                                 recurring_transaction_id: @series.id,
-                                                 status: "paid"
-                                               })
-                                        .group(:recurring_occurrence_id)
-                                        .sum(:allocated_amount)
-                                        .values
-      return if paid_amounts.empty?
-
-      {
-        average: Money.new(paid_amounts.sum / paid_amounts.size, @series.currency),
-        lowest: Money.new(paid_amounts.min, @series.currency),
-        highest: Money.new(paid_amounts.max, @series.currency),
-        annualized: @series.monthly_equivalent_amount * 12,
-        ytd: Money.new(ytd_paid_total, @series.currency)
-      }
-    end
-
-    # The bill's financial story: a year of payments by month, per-year totals,
-    # and where the money last came from. Three grouped aggregates, which is
-    # why they no longer run every time a row is opened.
-    def load_deep_extras
-      confirmed = confirmed_allocations
-
-      window_start = 11.months.ago.beginning_of_month.to_date
-      by_month = confirmed
-        .where("recurring_occurrences.due_on >= ?", window_start)
-        .group(Arel.sql("date_trunc('month', recurring_occurrences.due_on)"))
-        .sum(:allocated_amount)
-        .transform_keys(&:to_date)
-
-      @payment_history = (0..11).map do |offset|
-        month = (window_start + offset.months)
-        [ month, by_month.fetch(month, 0) ]
-      end
-
-      totals = confirmed.group(Arel.sql("date_trunc('year', recurring_occurrences.due_on)")).sum(:allocated_amount)
-      counts = confirmed.group(Arel.sql("date_trunc('year', recurring_occurrences.due_on)")).count
-      @yearly_metrics = totals.map do |year, total|
-        count = counts.fetch(year, 1)
-        { year: year.to_date.year, total: Money.new(total, @series.currency), average: Money.new(total / count, @series.currency) }
-      end.sort_by { |row| -row[:year] }.first(4)
-
-      last_allocation = confirmed.where.not(entry_id: nil).includes(entry: :account).order(paid_on: :desc, created_at: :desc).first
-      @last_account = last_allocation&.entry&.account
-    end
-
-    def confirmed_allocations
-      RecurringAllocation.confirmed
-        .joins(:recurring_occurrence)
-        .where(recurring_occurrences: { recurring_transaction_id: @series.id })
-    end
-
-    def ytd_paid_total
-      RecurringAllocation.confirmed
-                         .joins(:recurring_occurrence)
-                         .where(recurring_occurrences: { recurring_transaction_id: @series.id })
-                         .where("recurring_allocations.paid_on >= ?", Date.current.beginning_of_year)
-                         .sum(:allocated_amount)
-    end
 
     # Income suggestions are reviewed in Settings -> Recurring, so detect's
     # count leaves them out too.

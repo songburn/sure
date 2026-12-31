@@ -1,7 +1,7 @@
 <%# locals: (series:, open: false) %>
 <%# What detection found, in one line until it is opened. Whether it is open is remembered, so
     going through several does not mean opening it again after each. %>
-<%= render "bills/tray", title: t("bills.list.found", count: series.size), symbol: "sparkles", folds: true, open: open, testid: "found-series",
+<%= render "bills/tray", title: t("bills.list.found", count: series.size), symbol: "sparkles", open: open, testid: "found-series",
       data: { controller: "persisted-disclosure", persisted_disclosure_key_value: "bills-found" } do %>
   <div class="divide-y divide-subdued">
     <% series.each do |found| %>

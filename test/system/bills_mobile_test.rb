@@ -61,29 +61,24 @@ class BillsMobileTest < ApplicationSystemTestCase
       status: "suggested", occurrence_count: 3
     )
 
-    %w[month paycheck all].each do |view|
-      visit view == "month" ? bills_url : bills_url(view: view)
+    { list: bills_url, paycheck: bills_url(view: "paycheck") }.each do |view, url|
+      visit url
 
       # The widest optional strips have to actually be on the page for the
       # measurement to mean anything.
-      if view == "month"
+      if view == :list
         find("summary", text: I18n.t("bills.list.found", count: 1)).click
         assert_text "Neighborhood Fitness and Racquet Club Membership"
       end
-      assert_text I18n.t("bills.ai_prompts.due_before_paycheck") if view == "paycheck"
+      assert_text I18n.t("bills.ai_prompts.due_before_paycheck") if view == :paycheck
 
       assert_no_horizontal_scroll("the #{view} view")
     end
 
-    # A bill visited directly: its drawer over the month, with the chart and
-    # the per-year totals loaded into it. Every section opened, or a closed one
-    # would hide whatever it pushes sideways.
+    # A bill visited directly: its window over the list.
     visit bill_url(bill)
     within("dialog[open]") do
       assert_selector "h2", text: bill.display_name
-      scroll_to find("turbo-frame[src*='display=history']")
-      assert_text(/#{I18n.t("bills.detail.history_title")}/i)
-      all("details:not([open]) > summary").each(&:click)
       assert_text bill.notes
     end
     assert_no_horizontal_scroll("the bill drawer")
@@ -164,8 +159,10 @@ class BillsMobileTest < ApplicationSystemTestCase
 
     # The row with an operation to check opens on the question, one tap from its answer.
     find("[data-testid=payment-row]", text: bill.display_name).click
-    within("dialog[open]") { click_on I18n.t("recurring_occurrences.show.link_payment") }
-    assert_text I18n.t("bills.month.all_paid")
+    within("dialog[open]") do
+      click_on I18n.t("bills.window.yes")
+      assert_selector "[data-testid=payment-outcome]"
+    end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
@@ -175,7 +172,7 @@ class BillsMobileTest < ApplicationSystemTestCase
   # an overflow and confirm the measurement sees it.
   test "the overflow check actually detects overflow" do
     visit bills_url
-    assert_no_horizontal_scroll("the month")
+    assert_no_horizontal_scroll("the list")
 
     page.execute_script(<<~JS)
       const wide = document.createElement("div");
@@ -229,8 +226,8 @@ class BillsMobileTest < ApplicationSystemTestCase
     assert_no_horizontal_scroll("the payment drawer")
   end
 
-  # The row says why the payment matters; the drawer spells the verb out.
-  test "a row carries no verb, and tapping it opens the drawer with one" do
+  # The row says why the payment matters; the window has the button.
+  test "a row carries no button, and tapping it opens the window with one" do
     [ [ "CITY WATER", nil ], [ "COMCAST", "https://pay.example.com" ] ].each do |name, payment_url|
       @family.recurring_transactions.create!(
         name: name, account: accounts(:depository), amount: 80, currency: "USD",
@@ -242,11 +239,11 @@ class BillsMobileTest < ApplicationSystemTestCase
 
     visit bills_url
     assert_text "COMCAST"
-    assert_no_link I18n.t("bills.find_payment")
+    assert_no_button I18n.t("bills.window.pay")
     assert_no_selector "a[href='https://pay.example.com']"
 
     find("a[data-turbo-frame='drawer']", text: "CITY WATER", match: :first).click
-    within("dialog[open]") { assert_link I18n.t("bills.find_payment") }
+    within("dialog[open]") { assert_button I18n.t("bills.window.pay") }
   end
 
   private

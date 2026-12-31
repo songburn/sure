@@ -1,5 +1,4 @@
 class RecurringOccurrencesController < ApplicationController
-  include InstantSaves
   include RecurringFeatureGuardable
 
   layout "settings"

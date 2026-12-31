@@ -1,0 +1,27 @@
+<%# locals: (window:) %>
+<%# Each payment opens its operation. One without an operation, marked by hand or left by an
+    operation since deleted, is only there to be read. %>
+<% shown = 5 %>
+<% privacy = class_names("privacy-sensitive", privacy_open_for_series(window.series)) %>
+<% first, rest = window.payments.first(shown), window.payments.drop(shown) %>
+<section class="space-y-2" data-testid="payment-history">
+  <div class="flex items-center justify-between gap-3 px-0.5 text-sm">
+    <h3 class="font-medium text-primary"><%= t("bills.window.#{window.income? ? "receipts" : "payments"}") %></h3>
+    <p class="text-secondary <%= privacy %>"><%= t("bills.window.in_year", amount: format_money(window.year_total), year: window.year) %></p>
+  </div>
+
+  <div class="rounded-xl bg-container-inset overflow-hidden">
+    <div class="divide-y divide-subdued">
+      <%= render partial: "bills/payment_history_row", collection: first, as: :payment, locals: { window: window, privacy: privacy } %>
+    </div>
+    <% if rest.any? %>
+      <%= render DS::Disclosure.new(variant: :inline, body_class: "divide-y divide-subdued",
+            summary_class: "list-none cursor-pointer focus-ring [details[open]>&]:hidden", class: "border-t border-subdued") do |disclosure| %>
+        <% disclosure.with_summary_content do %>
+          <span class="flex items-center justify-center h-11 text-sm font-medium text-secondary"><%= t("bills.window.show_all") %></span>
+        <% end %>
+        <%= render partial: "bills/payment_history_row", collection: rest, as: :payment, locals: { window: window, privacy: privacy } %>
+      <% end %>
+    <% end %>
+  </div>
+</section>

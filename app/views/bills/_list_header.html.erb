@@ -1,33 +1,24 @@
-<%# locals: (regular:, month:) %>
-<%# `month` is nil on the list of all regular payments, whose cost stands in the month's place. %>
-<% toggle = lambda do |class_name|
-     render DS::Link.new(
-       text: safe_join([ t("bills.list.all_regular"), (tag.span(regular.count, class: "opacity-60") if regular.count.positive?) ].compact, " "),
-       icon: "repeat",
-       variant: month ? "outline" : "primary",
-       href: bills_path(view: ("all" if month), month: params[:month].presence),
-       class: class_names("shrink-0 pointer-coarse:h-11", class_name, "[&]:bg-container": month),
-       aria: { current: ("true" unless month) }
-     )
+<%# locals: (list:) %>
+<% switch = lambda do |class_name|
+     render DS::SegmentedControl.new(aria_label: t("bills.list.sort"), class: class_names("shrink-0", class_name)) do |control|
+       Bills::RegularList::SORTS.each do |sort|
+         control.with_segment(t("bills.list.by_#{sort}"), active: list.sort == sort, class: "pointer-coarse:px-3 pointer-coarse:py-2",
+           href: bills_path(sort: (sort unless sort == Bills::RegularList::SORTS.first)), data: { turbo_action: "replace" })
+       end
+     end
    end %>
 <header class="flex flex-wrap items-center gap-x-4 gap-y-2 text-primary font-medium">
-  <%# On a phone the month stands in for the title: the bar below already names the page. %>
+  <%# On a phone the total stands in for the title: the bar below already names the page. %>
   <h1 class="max-md:sr-only text-xl"><%= t("bills.index.title") %></h1>
 
-  <div class="min-w-0 max-md:flex-1 md:order-last md:w-full @4xl:order-none @4xl:w-auto">
-    <% if month %>
-      <%= render "bills/month_nav", list: month %>
-    <% else %>
-      <p class="py-1.5 text-xl md:text-lg truncate">
-        <span class="privacy-sensitive privacy-open"><%= format_money(regular.monthly_total.money) %></span>
-        <span class="text-sm font-normal text-secondary md:hidden"><%= t("bills.regular.in_month") %></span>
-        <span class="text-sm font-normal text-secondary max-md:hidden privacy-sensitive privacy-open"><%= t("bills.regular.per_month_and_year", year: format_money(regular.yearly)) %></span>
-      </p>
-    <% end %>
-  </div>
+  <p class="min-w-0 max-md:flex-1 max-md:pl-1 md:order-last md:w-full @4xl:order-none @4xl:w-auto py-1.5 text-xl md:text-lg truncate">
+    <span class="privacy-sensitive privacy-open"><%= format_money(list.monthly_total.money) %></span>
+    <span class="text-sm font-normal text-secondary md:hidden"><%= t("bills.list.in_month") %></span>
+    <span class="text-sm font-normal text-secondary max-md:hidden privacy-sensitive privacy-open"><%= t("bills.list.per_month_and_year", year: format_money(list.yearly)) %></span>
+  </p>
 
   <div class="ml-auto shrink-0 flex items-center gap-2">
-    <%= toggle.call("max-md:hidden") %>
+    <%= switch.call("max-md:hidden") %>
 
     <%= render DS::Menu.new do |menu| %>
       <% menu.with_item(variant: "link", text: t("bills.list.income_plan"), icon: "calendar-clock", href: bills_path(view: "paycheck")) %>
@@ -57,9 +48,7 @@
   </div>
 </header>
 
-<div class="md:hidden flex items-center gap-2">
-  <%= toggle.call("h-11") %>
-  <% unless month %>
-    <p class="ml-auto pr-4 min-w-0 truncate text-sm text-secondary privacy-sensitive privacy-open"><%= t("bills.regular.in_year", amount: format_money(regular.yearly)) %></p>
-  <% end %>
+<div class="md:hidden flex items-center justify-between gap-2">
+  <%= switch.call(nil) %>
+  <p class="pr-2 min-w-0 truncate text-sm text-secondary privacy-sensitive privacy-open"><%= t("bills.list.in_year", amount: format_money(list.yearly)) %></p>
 </div>
