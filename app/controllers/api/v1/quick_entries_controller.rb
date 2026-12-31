@@ -10,12 +10,14 @@ class Api::V1::QuickEntriesController < Api::V1::BaseController
 
   def create
     quick_entry = QuickEntry.new(user: current_resource_owner, **quick_entry_params)
-    return render_validation_error(quick_entry.errors.full_messages.join(" ")) unless quick_entry.save
+    unless PhoneMessage.take("wallet", quick_entry, quick_entry_params)
+      return render_validation_error(quick_entry.errors.full_messages.join(" "))
+    end
 
     entry = quick_entry.entry
     render_json({
       id: entry.entryable_id,
-      message: "#{entry.amount_money.format} · #{entry.name}",
+      message: quick_entry.message,
       name: entry.name,
       amount: entry.amount.to_s,
       currency: entry.currency,

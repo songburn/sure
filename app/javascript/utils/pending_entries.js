@@ -188,6 +188,7 @@ function draw() {
   const host = findHost();
   if (!host) return;
 
+  hideFinished();
   for (const entry of [...saved, ...entries]) {
     try {
       listOf(host, entry.date).prepend(buildRow(host, entry));
@@ -195,6 +196,19 @@ function draw() {
       // Sending it matters more than showing it.
       console.error(error);
     }
+  }
+}
+
+// A payment that waited for its amount has it: the operation above takes its place.
+function hideFinished() {
+  const finished = [...saved, ...entries].map(
+    ({ fields }) => fields.find(([name]) => name === "phone_message_id")?.[1],
+  );
+  for (const row of document.querySelectorAll("[data-unfinished]")) {
+    const filled = finished.includes(row.dataset.unfinished);
+    // One that has just been deleted is hidden too, and not from here.
+    if (filled || row.hasAttribute("data-filled")) row.hidden = filled;
+    row.toggleAttribute("data-filled", filled);
   }
 }
 

@@ -32,6 +32,8 @@
     <%= render "transactions/selection_bar" %>
   </div>
 
+  <%= render "transactions/unfinished", messages: @unfinished if toolbar && @unfinished.present? %>
+
   <% if toolbar && @upcoming %>
     <%= render "transactions/upcoming" %>
   <% elsif @transactions.any? %>

@@ -39,6 +39,7 @@ export default class extends Controller {
     "tiles",
   ];
   static values = {
+    day: String,
     fresh: Boolean,
     locale: String,
     namesUrl: String,
@@ -47,7 +48,9 @@ export default class extends Controller {
 
   connect() {
     // The page may have been open since yesterday, so "today" is asked of the phone.
-    if (this.freshValue) this.dateTarget.value = this.#daysAgo(0);
+    if (this.freshValue) {
+      this.dateTarget.value = this.dayValue || this.#daysAgo(0);
+    }
     if (this.freshValue && handedOver) this.#takeOver(handedOver);
     this.showDay();
     this.showCategory();

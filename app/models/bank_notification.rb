@@ -22,6 +22,14 @@ class BankNotification
   # A phone passes a notification on at once. Any other time is a mistake of the automation.
   PLAUSIBLE_AGE = -5.minutes..2.days
 
+  # @return [ActiveSupport::TimeWithZone, nil] nil when it is not to the second or makes no sense
+  def self.time_of(date, now: Time.current)
+    time = Time.iso8601(date.to_s.strip).in_time_zone
+    time if PLAUSIBLE_AGE.cover?(now - time)
+  rescue ArgumentError
+    nil
+  end
+
   attr_accessor :user, :app, :title, :body, :date
   # :recorded, :known (there was an operation of this payment already), :blik, :ignored
   attr_reader :status, :entry, :message
@@ -49,7 +57,7 @@ class BankNotification
       end
 
       @entry = quick_entry.entry
-      @status = quick_entry.outcome.in?(%i[created bill]) ? :recorded : :known
+      @status = quick_entry.status
       @message = message_about(quick_entry.outcome)
       true
     end
@@ -104,10 +112,7 @@ class BankNotification
     def sent_at
       return @sent_at if defined?(@sent_at)
 
-      time = Time.iso8601(date.to_s.strip).in_time_zone
-      @sent_at = (time if PLAUSIBLE_AGE.cover?(Time.current - time))
-    rescue ArgumentError
-      @sent_at = nil
+      @sent_at = self.class.time_of(date)
     end
 
     # Without a time to the second, two equal payments of one minute would pass for one sent twice.

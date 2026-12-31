@@ -10,7 +10,9 @@ class Api::V1::BankNotificationsController < Api::V1::BaseController
 
   def create
     notification = BankNotification.new(user: current_resource_owner, **notification_params)
-    return render_validation_error(notification.errors.full_messages.join(" ")) unless notification.save
+    unless PhoneMessage.take("bank", notification, notification_params)
+      return render_validation_error(notification.errors.full_messages.join(" "))
+    end
 
     render_json({
       status: notification.status,

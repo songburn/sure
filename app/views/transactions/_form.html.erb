@@ -7,6 +7,8 @@
     <%= render "shared/form_errors", model: entry %>
   <% end %>
 
+  <%= hidden_field_tag :phone_message_id, params[:phone_message_id], id: nil if params[:phone_message_id].present? %>
+
   <section data-controller="transaction-type-tabs" data-action="category-select:selected@window->transaction-type-tabs#followCategory">
     <%= render "shared/transaction_type_tabs", active_tab: nature == "inflow" ? "income" : "expense", account_id: params[:account_id] %>
 

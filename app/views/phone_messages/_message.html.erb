@@ -1,0 +1,27 @@
+<%# locals: (message:) %>
+<article class="p-4 space-y-2 text-sm" data-controller="clipboard" data-clipboard-copied-text-value="<%= t("phone_messages.index.copied") %>">
+  <header class="flex items-center gap-2 text-xs text-secondary">
+    <span class="font-medium text-primary"><%= message.app || t("phone_messages.index.unknown_app") %></span>
+    <span><%= l(message.created_at, format: t("transactions.unfinished.time_format")) %></span>
+    <span class="ml-auto shrink-0">
+      <%= render DS::Pill.new(label: t("phone_messages.statuses.#{message.status}"), tone: phone_message_tone(message), marker: false) %>
+    </span>
+  </header>
+
+  <div class="space-y-0.5 break-words text-primary privacy-sensitive">
+    <% message.content.except("app", "date").each_value do |value| %>
+      <% if value.present? %><p class="whitespace-pre-line"><%= value %></p><% end %>
+    <% end %>
+  </div>
+  <% if message.status.in?(%w[refused failed]) && message.reply.present? %>
+    <p class="text-destructive"><%= message.reply %></p>
+  <% end %>
+
+  <footer class="flex flex-wrap items-center gap-2">
+    <pre hidden data-clipboard-target="source"><%= message.to_text %></pre>
+    <%= render DS::Button.new(text: t("phone_messages.index.copy"), icon: "copy", variant: :outline, size: :sm, data: { action: "clipboard#copy" }) %>
+    <% if message.entry %>
+      <%= render DS::Link.new(text: t("phone_messages.index.open"), variant: :ghost, size: :sm, href: entry_path(message.entry), frame: :drawer) %>
+    <% end %>
+  </footer>
+</article>

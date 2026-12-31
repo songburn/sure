@@ -25,6 +25,7 @@ class TransactionsController < ApplicationController
   def new
     prefill_params_from_duplicate!
     super
+    @entry.date = unfinished_payment&.happened_at&.to_date
     @entry.currency = Trip.for(Current.user)&.currency || @entry.currency
     apply_duplicate_attributes!
     set_new_transaction_form_options
@@ -46,6 +47,7 @@ class TransactionsController < ApplicationController
     end
 
     load_upcoming
+    @unfinished = Current.user.phone_messages.unfinished.newest_first if unfinished_shown?
     if @upcoming
       @pagy, scheduled = pagy(@scheduled.chronological, limit: UPCOMING_LIMIT)
       load_rows scheduled
@@ -682,6 +684,7 @@ class TransactionsController < ApplicationController
         @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
         Trip.mark(@entry, user: Current.user)
         QuickEntry::Reports.new(@entry.transaction).add("person", user: Current.user)
+        PhoneMessage.settle(params[:phone_message_id], user: Current.user, entry: @entry)
         true
       end
     end
@@ -693,6 +696,16 @@ class TransactionsController < ApplicationController
         format.html { redirect_back_or_to account_path(entry.account) }
         format.turbo_stream { stream_redirect_back_or_to(account_path(entry.account)) }
       end
+    end
+
+    # They stand over the list as it opens, not among what somebody looks for.
+    def unfinished_shown?
+      !@upcoming && @q.none? && (@period.start_date..@period.end_date).cover?(Date.current)
+    end
+
+    # A payment the phone told of without its amount.
+    def unfinished_payment
+      Current.user.phone_messages.unfinished.find_by(id: params[:phone_message_id]) if params[:phone_message_id].present?
     end
 
     def tag_ids_param

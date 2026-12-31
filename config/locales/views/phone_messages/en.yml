@@ -1,0 +1,33 @@
+---
+en:
+  phone_messages:
+    index:
+      copied: Copied
+      copy: Copy
+      empty: Nothing has come yet
+      empty_hint: Whatever the shortcuts of your iPhone send will be here.
+      open: Transaction
+      subtitle: Everything your phone has sent, word for word, and what became of it.
+      title: Messages from the phone
+      unknown_app: No app named
+    statuses:
+      blik: BLIK without an amount
+      failed: Failed
+      ignored: Not a payment
+      known: Recorded before
+      received: Not processed
+      recorded: Recorded
+      refused: Not read
+  settings:
+    settings_nav:
+      phone_messages_label: Messages from the phone
+  transactions:
+    unfinished:
+      blik: BLIK payment
+      delete: Delete
+      delete_body: For example, it did not go through or is recorded by hand already.
+      delete_button: Delete
+      delete_title: Remove this BLIK payment?
+      fill_in: Add the amount
+      heading: Without an amount
+      time_format: "%-d %B, %H:%M"

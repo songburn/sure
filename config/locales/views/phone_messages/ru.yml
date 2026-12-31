@@ -1,0 +1,33 @@
+---
+ru:
+  phone_messages:
+    index:
+      copied: Скопировано
+      copy: Скопировать
+      empty: Пока ничего не пришло
+      empty_hint: Здесь появится всё, что присылают «Команды» с вашего iPhone.
+      open: Операция
+      subtitle: Всё, что прислал ваш телефон, слово в слово, и что из этого вышло.
+      title: Сообщения с телефона
+      unknown_app: Приложение не указано
+    statuses:
+      blik: BLIK без суммы
+      failed: Сбой
+      ignored: Не оплата
+      known: Уже было записано
+      received: Не обработано
+      recorded: Записано
+      refused: Не прочитано
+  settings:
+    settings_nav:
+      phone_messages_label: Сообщения с телефона
+  transactions:
+    unfinished:
+      blik: Оплата BLIK
+      delete: Удалить
+      delete_body: Например, оплата не прошла или уже записана вручную.
+      delete_button: Удалить
+      delete_title: Убрать эту оплату BLIK?
+      fill_in: Вписать сумму
+      heading: Без суммы
+      time_format: "%-d %B, %H:%M"

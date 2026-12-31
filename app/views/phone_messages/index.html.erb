@@ -1,0 +1,18 @@
+<%= content_for :page_title, t(".title") %>
+
+<div class="space-y-4">
+  <p class="text-sm text-secondary"><%= t(".subtitle") %></p>
+
+  <% if @messages.empty? %>
+    <div class="bg-container rounded-xl shadow-border-xs">
+      <%= render DS::EmptyState.new(icon: "smartphone", title: t(".empty"), description: t(".empty_hint")) %>
+    </div>
+  <% else %>
+    <div class="bg-container rounded-xl shadow-border-xs divide-y divide-subdued">
+      <% @messages.each do |message| %>
+        <%= render "phone_messages/message", message: message %>
+      <% end %>
+    </div>
+    <%= render "shared/pagination", pagy: @pagy if @pagy.pages > 1 %>
+  <% end %>
+</div>

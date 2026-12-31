@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1948,6 +1948,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_160000) do
     t.index ["page_key"], name: "index_page_cache_entries_on_page_key", unique: true
   end
 
+  create_table "phone_messages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.uuid "entry_id"
+    t.string "source", null: false
+    t.jsonb "content", null: false
+    t.string "status", default: "received", null: false
+    t.text "reply"
+    t.datetime "settled_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entry_id"], name: "index_phone_messages_on_entry_id"
+    t.index ["user_id", "created_at"], name: "index_phone_messages_on_user_id_and_created_at"
+  end
+
   create_table "plaid_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.decimal "available_balance", precision: 19, scale: 4
     t.datetime "created_at", null: false
@@ -3321,6 +3335,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_160000) do
   add_foreign_key "onchain_wallet_accounts", "onchain_wallet_items"
   add_foreign_key "onchain_wallet_items", "families"
   add_foreign_key "page_cache_entries", "families", on_delete: :cascade
+  add_foreign_key "phone_messages", "entries", on_delete: :nullify
+  add_foreign_key "phone_messages", "users", on_delete: :cascade
   add_foreign_key "plaid_accounts", "plaid_items"
   add_foreign_key "plaid_items", "families"
   add_foreign_key "plaid_items", "users", column: "owner_id", on_delete: :nullify

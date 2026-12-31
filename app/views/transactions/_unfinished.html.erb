@@ -1,0 +1,41 @@
+<%# locals: (messages:) %>
+<%# Payments the phone told of without their amounts. No operations yet, so they stand apart, over the
+    days, and count nowhere. A tap opens the form of a new operation with the day filled in. %>
+<div class="not-has-[[data-unfinished]:not([hidden])]:hidden bg-surface-inset rounded-xl p-1 w-full mb-3 md:mb-4" data-testid="unfinished">
+  <p class="py-2 px-4 font-medium text-xs text-secondary uppercase"><%= t(".heading") %></p>
+  <div class="space-y-1">
+    <% messages.each do |message| %>
+      <%= tag.div id: dom_id(message), data: { unfinished: message.id } do %>
+        <div class="relative flex items-center gap-1 rounded-lg border border-dashed border-secondary text-sm transition-colors pointer-coarse:has-[a:active]:bg-container-hover">
+          <%= link_to new_transaction_path(phone_message_id: message.id),
+                class: "grow min-w-0 flex items-center gap-2 lg:gap-4 p-3 lg:p-4 min-h-15.5 rounded-lg focus-ring",
+                data: {
+                  turbo_frame: :modal,
+                  turbo_prefetch: false,
+                  phone_entry_for: message.id,
+                  phone_entry_day: message.happened_at.to_date.iso8601
+                } do %>
+            <%= render DS::PlainIcon.new(icon: "circle-dashed") %>
+            <span class="grow min-w-0 space-y-0.5">
+              <span class="block truncate font-medium text-secondary"><%= t(".blik") %></span>
+              <span class="block truncate text-xs text-subdued"><%= l(message.happened_at, format: t(".time_format")) %></span>
+            </span>
+            <span class="shrink-0 text-link font-medium"><%= t(".fill_in") %></span>
+          <% end %>
+          <%= render DS::Button.new(
+                variant: :icon,
+                size: :lg,
+                icon: "x",
+                href: phone_message_path(message),
+                method: :delete,
+                title: t(".delete"),
+                aria: { label: t(".delete") },
+                confirm: CustomConfirm.new(destructive: true, title: t(".delete_title"), body: t(".delete_body"), btn_text: t(".delete_button")),
+                form: { class: "shrink-0 flex pr-1.75" },
+                data: { instant_save: "deleted", instant_row: dom_id(message) }
+              ) %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</div>

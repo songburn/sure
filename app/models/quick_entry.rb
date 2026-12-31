@@ -36,6 +36,14 @@ class QuickEntry
     true
   end
 
+  def status
+    outcome.in?(%i[created bill]) ? :recorded : :known
+  end
+
+  def message
+    "#{entry.amount_money.format} · #{entry.name}"
+  end
+
   private
     def bank?
       reported_by == "bank"

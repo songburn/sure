@@ -10,6 +10,16 @@ const LOAD_DELAY_MS = 300;
 // A finger that let go of the button has made its tap by then, if it was one.
 const TAP_WAIT_MS = 500;
 
+function keep(dialog, message) {
+  const field = document.createElement("input");
+  Object.assign(field, {
+    type: "hidden",
+    name: "phone_message_id",
+    value: message,
+  });
+  dialog.querySelector("form").append(field);
+}
+
 // Opens the ready form of a new operation. All of it happens during the tap:
 // iOS shows the keyboard only for a field focused then, not after a request.
 //
@@ -52,7 +62,16 @@ export default class extends Controller {
     this.tapTimer = setTimeout(this.#comeBack, TAP_WAIT_MS);
   }
 
-  open(event) {
+  // A payment told of without its amount: its day is known, and the operation takes its place.
+  openFor(event) {
+    const link = event.target.closest("[data-phone-entry-for]");
+    if (!link || event.defaultPrevented) return;
+
+    const { phoneEntryFor: message, phoneEntryDay: day } = link.dataset;
+    this.open(event, { message, day });
+  }
+
+  open(event, { message, day } = {}) {
     const frame = document.getElementById("modal");
     const source = this.#form;
     if (!frame || !source) return;
@@ -60,6 +79,8 @@ export default class extends Controller {
     event.preventDefault();
     clearTimeout(this.tapTimer);
     const dialog = document.importNode(source, true);
+    if (day) dialog.dataset.phoneEntryDayValue = day;
+    if (message) keep(dialog, message);
     expectKeyboard(dialog);
     frame.replaceChildren(dialog);
     dialog.showModal();

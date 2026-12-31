@@ -570,7 +570,14 @@ phones (Revolut in Russian, Millennium in Polish and English). They stay out of 
   sums in them too, so everything else is ignored, never guessed at. Not seen yet, so not recorded:
   income, refunds, transfers, declined payments, Revolut in another language.
 - Revolut names the shop, Millennium does not: such a payment is «Без названия» with the bank and
-  the time in its notes. BLIK sends neither amount nor shop, the phone reminds to add it by hand.
+  the time in its notes.
+- BLIK sends neither amount nor shop, and says nothing once paid (the owner keeps the notifications
+  of transfers off). Such a payment waits over the list of operations, dashed: a tap opens the form of
+  a new operation with its day, «×» takes it away. It is a `PhoneMessage`, not an entry, so it is in no
+  sum or report, and only the person whose phone sent it sees it.
+- Whatever a phone sends, from Wallet too, is kept word for word with what became of it
+  (`PhoneMessage`, encrypted): Settings → «Сообщения с телефона», with a button to copy one that was
+  read wrongly. Everybody sees their own. Nothing is deleted from there yet.
 - One payment is one operation, whoever tells of it. Each operation remembers its reports in
   `transactions.extra["quick_entry"]` (`QuickEntry::Reports`):
   - Wallet («Sure Pay») and the bank: same person, amount and currency within 10 minutes. Wallet is
@@ -584,8 +591,7 @@ phones (Revolut in Russian, Millennium in Polish and English). They stay out of 
   key): trigger «Уведомление» from the banking apps, run at once and also when locked; one
   request with the headers of «Sure Pay» and a JSON body of `app` (Приложение), `title`
   (Название), `body` (Текст) and `date` (Дата as ISO 8601 with the time); then, only if `message`
-  has a value, a notification with it. It also keeps appending to `bank-log.txt` in iCloud, which
-  is where the wordings not seen yet will turn up.
+  has a value, a notification with it.
 - Local run of the whole suite: with `CI=true`. Without it the routes load lazily, and a worker
   that first needs them inside a test posing as production lacks the `/api/v1/test` ones.
 
@@ -651,8 +657,10 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | File | Why |
 | --- | --- |
 | `app/controllers/application_controller.rb`, `app/controllers/api/v1/base_controller.rb` | `start_session_for_scripts`: a page opened without a session can run its scripts; skipped for the API. Drop both at the next merge: upstream has its own fix (#6144) |
-| `config/routes.rb` | two lines in `api/v1`: `quick_entries` (feature 4), `bank_notifications` (feature 11) |
-| `app/controllers/transactions_controller.rb`, `app/helpers/transactions_helper.rb`, `test/controllers/transactions_controller_test.rb` | a typed operation remembers who typed it; that bookkeeping is not shown among its details (feature 11) |
+| `config/routes.rb` | two lines in `api/v1`: `quick_entries` (feature 4), `bank_notifications` (feature 11); `phone_messages` (feature 11) |
+| `app/controllers/transactions_controller.rb`, `app/helpers/transactions_helper.rb`, `test/controllers/transactions_controller_test.rb` | a typed operation remembers who typed it; that bookkeeping is not shown among its details; payments without an amount (feature 11) |
+| `lib/active_record_encryption_config.rb`, `test/lib/tasks/security_backfill_test.rb` | the messages of the phone among the encrypted fields, version one higher than upstream's: when a merge brings a new number, take a higher one still (feature 11) |
+| `app/views/transactions/` (`_list`, `_form`), `app/models/user.rb`, `app/helpers/settings_helper.rb`, `app/views/settings/_settings_nav.html.erb`, `db/schema.rb` | payments without an amount over the list, the messages of the phone in Settings (feature 11) |
 | `config/routes.rb`, `app/models/{family,family/syncer,provider/factory}.rb`, `app/jobs/sync_{hourly,scheduled_items}_job.rb`, `app/controllers/accounts_controller.rb`, `app/helpers/settings_helper.rb`, `app/views/settings/_settings_nav.html.erb`, `app/views/accounts/_account.html.erb`, `app/views/{credit_cards,cryptos,depositories,investments,loans}/new.html.erb` | a line or two each: they ask `BankConnections.enabled?` ([bank connections](#bank-connections-switched-off)) |
 | `app/models/provider/registry.rb`, `app/models/ai/config.rb`, `app/models/assistant/external.rb`, `app/models/{user,family/ai_settings}.rb`, `app/controllers/admin/system_health_controller.rb`, `app/helpers/{settings,transactions}_helper.rb`, `app/views/{settings/_settings_nav,settings/hostings/show,rules/index,onboardings/tools,admin/system_health/show}.html.erb` | a line or two each: they ask `AiFeatures.enabled?` ([AI](#ai-switched-off)) |
 | `app/controllers/oauth/authorizations_controller.rb`, `app/controllers/{lunchflow,mercury}_items_controller.rb`, their tests | two weak places found by CodeQL on 2026-12-26: consent for another app needs the form's own token, and the Cancel link stays on this site. Drop ours when upstream has its own |
