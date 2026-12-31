@@ -1,127 +1,49 @@
 <%# locals: (transaction:, can_upload: false, can_delete: false) %>
-
-<div id="transaction_attachments_<%= transaction.id %>" class="pb-4">
-  <!-- Upload Form -->
-  <% if can_upload && transaction.attachments.count < Transaction::MAX_ATTACHMENTS_PER_TRANSACTION %>
-    <%= styled_form_with url: transaction_attachments_path(transaction),
-          method: :post,
-          multipart: true,
-          local: true,
-          class: "mb-4",
-          data: {
-            controller: "attachment-upload",
-            attachment_upload_max_files_value: Transaction::MAX_ATTACHMENTS_PER_TRANSACTION - transaction.attachments.count,
-            attachment_upload_max_size_value: Transaction::MAX_ATTACHMENT_SIZE
-          } do |form| %>
-      <div class="space-y-3">
-        <div>
-          <div class="flex flex-col items-center justify-center w-full py-8 border border-secondary border-dashed rounded-xl cursor-pointer bg-surface-inset hover:bg-surface-inset-hover transition-colors text-center px-4"
-               data-action="click->attachment-upload#triggerFileInput">
-
-            <div data-attachment-upload-target="uploadText" class="flex flex-col items-center">
-              <%= icon "plus", size: "lg", class: "mb-2 text-secondary" %>
-              <p class="text-sm font-medium text-primary"><%= t(".browse_to_add") %></p>
-            </div>
-
-            <div data-attachment-upload-target="fileName" class="flex flex-col items-center hidden w-full px-2">
-              <%= icon "file-text", size: "lg", class: "mb-2 text-secondary" %>
-              <p class="text-sm font-medium text-primary truncate w-full"></p>
-            </div>
-
-            <%= form.file_field :attachments,
-                  multiple: true,
-                  accept: Transaction::ALLOWED_CONTENT_TYPES.join(","),
-                  class: "hidden",
-                  data: {
-                    attachment_upload_target: "fileInput",
-                    action: "change->attachment-upload#updateSubmitButton"
-                  } %>
-          </div>
-
-          <p class="text-[10px] text-secondary mt-1 text-center">
-            <%= t(".select_up_to",
-                  count: Transaction::MAX_ATTACHMENTS_PER_TRANSACTION,
-                  size: Transaction::MAX_ATTACHMENT_SIZE / 1.megabyte,
-                  used: transaction.attachments.count) %>
-          </p>
-        </div>
-
-        <div class="flex justify-end">
-          <%= render DS::Button.new(
-                text: t(".upload"),
-                variant: :primary,
-                size: :sm,
-                type: :submit,
-                data: { attachment_upload_target: "submitButton" }
-              ) %>
-        </div>
-      </div>
-    <% end %>
-  <% elsif can_upload %>
-    <div class="p-3 mb-4 rounded-lg border border-warning bg-warning/5 flex items-start gap-3">
-      <%= icon "alert-circle", size: "sm", color: "warning", class: "mt-0.5" %>
-      <div class="text-xs text-warning leading-relaxed font-medium">
-        <%= t(".max_reached", count: transaction.attachments.count, max: Transaction::MAX_ATTACHMENTS_PER_TRANSACTION) %>
-      </div>
-    </div>
+<%# The files of an operation, each opened by its row, and one button that adds more: what is chosen
+    is sent at once. Answers replace the whole (transaction_attachments/*.turbo_stream). %>
+<% files = transaction.attachments.to_a %>
+<% room = Transaction::MAX_ATTACHMENTS_PER_TRANSACTION - files.size %>
+<% open_for_more = can_upload && room.positive? %>
+<% max_size = Transaction::MAX_ATTACHMENT_SIZE %>
+<div id="transaction_attachments_<%= transaction.id %>" class="<%= class_names("space-y-2", hidden: files.empty? && !open_for_more) %>" data-testid="attachments">
+  <% if files.any? %>
+    <ul class="rounded-xl bg-container-inset overflow-hidden divide-y divide-subdued">
+      <% files.each do |file| %>
+        <li class="flex items-center gap-1 pr-1.5 text-sm">
+          <%= link_to transaction_attachment_path(transaction, file, disposition: :inline), target: "_blank", rel: "noopener",
+                class: "min-w-0 flex-1 flex items-center gap-3 px-3 py-2 hover:bg-container-inset-hover focus-ring" do %>
+            <%= icon file.image? ? "image" : "file-text", size: "sm" %>
+            <span class="min-w-0">
+              <span class="block truncate text-primary"><%= file.filename %></span>
+              <span class="block text-xs text-secondary"><%= number_to_human_size(file.byte_size) %></span>
+            </span>
+          <% end %>
+          <%= render DS::Link.new(href: transaction_attachment_path(transaction, file, disposition: :attachment), variant: :icon, icon: "download",
+                title: t("transactions.attachments.download"), aria: { label: t("transactions.attachments.download") }, data: { turbo: false }) %>
+          <% if can_delete %>
+            <%= render DS::Button.new(href: transaction_attachment_path(transaction, file), method: :delete, variant: :icon, icon: "trash-2",
+                  aria_label: t("transactions.attachments.delete"), confirm: CustomConfirm.for_resource_deletion("attachment")) %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
   <% end %>
-
-  <!-- Attachments List -->
-  <% if transaction.attachments.any? %>
-    <div class="space-y-2">
-      <h4 class="text-sm font-medium text-primary"><%= t(".files", count: transaction.attachments.count) %></h4>
-      <div class="space-y-2">
-        <% transaction.attachments.each do |attachment| %>
-          <div class="flex items-center justify-between p-3 border border-primary rounded-lg bg-container">
-            <div class="flex items-center gap-3">
-              <div class="flex-shrink-0">
-                <% if attachment.image? %>
-                  <%= icon "image", size: "sm", color: "secondary" %>
-                <% else %>
-                  <%= icon "file", size: "sm", color: "secondary" %>
-                <% end %>
-              </div>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-medium text-primary truncate"><%= attachment.filename %></p>
-                <p class="text-xs text-secondary"><%= number_to_human_size(attachment.byte_size) %></p>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <%= render DS::Link.new(
-                    href: transaction_attachment_path(transaction, attachment, disposition: :inline),
-                    variant: :outline,
-                    size: :sm,
-                    icon: "eye",
-                    text: "",
-                    target: "_blank"
-                  ) %>
-
-              <%= render DS::Link.new(
-                    href: transaction_attachment_path(transaction, attachment, disposition: :attachment),
-                    variant: :outline,
-                    size: :sm,
-                    icon: "download",
-                    text: "",
-                    data: { turbo: false }
-                  ) %>
-
-              <% if can_delete %>
-                <%= render DS::Button.new(
-                      href: transaction_attachment_path(transaction, attachment),
-                      method: :delete,
-                      variant: :outline_destructive,
-                      size: :sm,
-                      icon: "trash-2",
-                      confirm: CustomConfirm.for_resource_deletion("attachment")
-                    ) %>
-              <% end %>
-            </div>
-          </div>
-        <% end %>
-      </div>
-    </div>
-  <% else %>
-    <p class="text-sm text-secondary"><%= t(".no_attachments") %></p>
+  <% if open_for_more %>
+    <%= form_with url: transaction_attachments_path(transaction), multipart: true, class: "space-y-1", data: {
+          controller: "attachment-picker",
+          action: "turbo:submit-end->attachment-picker#sent",
+          attachment_picker_max_files_value: room,
+          attachment_picker_max_size_value: max_size,
+          attachment_picker_busy_value: t("transactions.attachments.uploading"),
+          attachment_picker_too_many_value: t("transactions.attachments.cannot_exceed", count: Transaction::MAX_ATTACHMENTS_PER_TRANSACTION),
+          attachment_picker_too_large_value: t("transactions.attachments.too_large", size: max_size / 1.megabyte),
+          attachment_picker_failed_value: t("transactions.attachments.upload_failed")
+        } do |form| %>
+      <%= form.file_field :attachments, multiple: true, accept: Transaction::ALLOWED_CONTENT_TYPES.join(","), hidden: true,
+            data: { attachment_picker_target: "input", action: "change->attachment-picker#send" } %>
+      <%= render DS::Button.new(text: t("transactions.attachments.attach"), icon: "paperclip", variant: :outline, size: :lg, full_width: true,
+            data: { attachment_picker_target: "button", action: "attachment-picker#choose" }) %>
+      <p class="px-0.5 text-sm text-destructive" role="alert" data-attachment-picker-target="error" hidden></p>
+    <% end %>
   <% end %>
 </div>

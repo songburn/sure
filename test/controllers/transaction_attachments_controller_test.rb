@@ -141,4 +141,26 @@ class TransactionAttachmentsControllerTest < ActionDispatch::IntegrationTest
     assert_match(/turbo-stream action="append" target="notification-tray"/, response.body)
     assert_match("Attachment deleted successfully", response.body)
   end
+
+  test "the answer lists the files and has the button for more" do
+    post transaction_attachments_path(@transaction), params: { attachments: [ fixture_file_upload("test.txt", "application/pdf") ] }, as: :turbo_stream
+
+    file = @transaction.attachments.sole
+    assert_select "a[href=?]", transaction_attachment_path(@transaction, file, disposition: :inline), text: /test\.txt/
+    assert_select "[data-controller=attachment-picker][data-attachment-picker-max-files-value='9']" do
+      assert_select "input[type=file][name='attachments[]'][multiple]"
+      assert_select "button[type=button]", text: "Attach a file"
+    end
+  end
+
+  test "a full operation takes no more files" do
+    Transaction::MAX_ATTACHMENTS_PER_TRANSACTION.times do |i|
+      @transaction.attachments.attach(io: StringIO.new("content"), filename: "file#{i}.pdf", content_type: "application/pdf")
+    end
+
+    get transaction_url(@entry)
+
+    assert_select "[data-testid=attachments] li", count: Transaction::MAX_ATTACHMENTS_PER_TRANSACTION
+    assert_select "[data-controller=attachment-picker]", count: 0
+  end
 end

@@ -667,6 +667,7 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/controllers/recurring_transactions_controller.rb`, `app/views/recurring_transactions/_form.html.erb`, `app/helpers/bills_helper.rb` | the switches and the type in the form, a note in the list (feature 5) |
 | `app/views/transactions/_mark_recurring.html.erb`, `config/locales/views/transactions/ru.yml` | one button instead of two, shorter texts for it and for «Не учитывать в отчётах» (feature 5, complaints) |
 | `app/views/transactions/show.html.erb`, `app/views/transactions/_notes.html.erb` | the short operation window, on a phone with the fields of `phone_entries/_recorded`; on a merge conflict keep ours and port what upstream added (complaints) |
+| `app/views/transactions/_attachments.html.erb` | one button that sends the chosen files at once, the files in sight; upstream's `attachment_upload_controller.js` stays unused (complaints) |
 | `app/controllers/transactions_controller.rb`, `app/helpers/transactions_helper.rb`, `app/views/transactions/_transaction.html.erb` | one line each: what the phone's window has in place of the header, and the amount it opens with (complaints) |
 | `app/javascript/controllers/transaction_form_controller.js` | the rate of a recorded operation on a phone, saved by itself: `recorded` and what goes with it (complaints) |
 | `test/system/transaction_drawer_rule_changes_test.rb`, `test/system/convert_to_trade_test.rb` | they open the sections that moved (complaints) |
@@ -890,6 +891,10 @@ Collected 2026-12-22; the owner wants the other features first.
     says whether there will be notes, tags or marks (`phone_opening_data`). Not foreseen, so they
     still push the rest down as they come: attachments, where the category came from, a possible
     duplicate, the parts of a split, the exchange rate.
+  - 2026-12-31, asked for by the owner: «Вложения» was a second fold inside «Ещё», with a frame to
+    choose a file and a button to send it. Now one button, «Прикрепить файл», opens the choice of files
+    and sends what was chosen (`transactions/_attachments`, `attachment_picker_controller`); the files
+    are listed without a fold.
   - 2026-12-26, asked for by the owner: the window jumped as the keyboard came, and the operations
     showed under the button. Safari tells of the keyboard once, so the way there is a transition of the
     panel's height, the tiles, the gaps and «Ещё», all of 300 ms (`PhoneEntriesHelper::MOTION`); the

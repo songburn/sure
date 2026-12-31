@@ -1,6 +1,12 @@
 ---
 en:
   transactions:
+    attachments:
+      attach: "Attach a file"
+      delete: "Delete the file"
+      download: "Download"
+      too_large: "The file is larger than %{size} MB"
+      uploading: "Uploading…"
     filters_active:
       one: "Filters: %{count} selected"
       other: "Filters: %{count} selected"

@@ -1,6 +1,12 @@
 ---
 ru:
   transactions:
+    attachments:
+      attach: "Прикрепить файл"
+      delete: "Удалить файл"
+      download: "Скачать"
+      too_large: "Файл больше %{size} МБ"
+      uploading: "Загружается…"
     filters_active:
       few: "Фильтры: выбрано %{count}"
       many: "Фильтры: выбрано %{count}"
