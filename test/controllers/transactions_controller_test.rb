@@ -1016,6 +1016,7 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
   # The category and tag dropdowns are fetched when their popover opens, so
   # rows carry no <turbo-frame> markup for them.
   test "transaction rows defer the category and tag dropdown frames until opened" do
+    @entry.update!(date: Date.current) # the list opens on this month
     get transactions_url
 
     assert_response :success
@@ -1032,6 +1033,7 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the mobile category cell renders only the icon badge, the desktop cell both" do
+    @entry.update!(date: Date.current) # the list opens on this month
     get transactions_url
 
     assert_response :success
@@ -1041,6 +1043,7 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "transaction rows show tags" do
+    @entry.update!(date: Date.current) # the list opens on this month
     @entry.entryable.update!(tag_ids: [ tags(:one).id ])
 
     get transactions_url
@@ -1070,6 +1073,7 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
   # row opens the drawer while interactive descendants (checkbox, category
   # menu, account link) keep handling their own clicks.
   test "transaction row delegates whole-row clicks to the drawer link" do
+    @entry.update!(date: Date.current) # the list opens on this month
     get transactions_url
 
     assert_response :success

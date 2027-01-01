@@ -544,14 +544,14 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
   test "arranging the sections reorders the cached report rather than rebuilding it" do
     with_memory_cache do
-      ReportsController.warm_body_cache(user: @user, query: { period_type: :ytd })
+      ReportsController.warm_body_cache(user: @user, query: { period_type: :last_6_months })
       @user.update!(preferences: (@user.preferences || {}).merge(
         "reports_section_order" => %w[transactions_breakdown trends_insights],
         "reports_collapsed_sections" => { "trends_insights" => true }
       ))
 
       ReportsController.any_instance.expects(:render_report_body).never
-      get reports_path(period_type: :ytd)
+      get reports_path(period_type: :last_6_months)
 
       keys = css_select("[data-sortable-list-target=item]").map { |node| node["data-section-key"] }
       assert_equal %w[transactions_breakdown trends_insights], keys.first(2)
