@@ -7,7 +7,12 @@ class BankNotification
   # `amount` as displayed, without the minus some banks put before it.
   Payment = Data.define(:amount, :shop)
 
-  REVOLUT_PAYMENT = /\A[^\p{L}\p{N}]*Оплата: ?(?<amount>.+)\z/
+  # The second one may go on with an offer to split the bill. Without the colon only a bare amount is a
+  # payment: the same word also begins sentences about payments that are declined or still to come.
+  REVOLUT_PAYMENTS = [
+    /\A[^\p{L}\p{N}]*Оплата: ?(?<amount>.+)\z/,
+    /\A[^\p{L}\p{N}]*Оплата (?<amount>\d[\d ,.]*[^\s\d,.]+)(?:\. ?Нажмите, чтобы разделить.*)?\z/
+  ].freeze
 
   MILLENNIUM_PAYMENTS = [
     /\ADebit card payment: ?Amount: ?[-−](?<amount>.+?), ?Card: ?.+\z/,
@@ -79,7 +84,7 @@ class BankNotification
 
       @payment = case bank
       when "revolut"
-        match = REVOLUT_PAYMENT.match(lines.first.to_s)
+        match = REVOLUT_PAYMENTS.lazy.filter_map { |pattern| pattern.match(lines.first.to_s) }.first
         Payment.new(amount: match[:amount], shop: tidy(title)) if match && tidy(title).present?
       when "millennium"
         match = MILLENNIUM_PAYMENTS.lazy.filter_map { |pattern| pattern.match(lines.join(" ")) }.first

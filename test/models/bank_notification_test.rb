@@ -23,6 +23,20 @@ class BankNotificationTest < ActiveSupport::TestCase
     assert_match "Corner Shop", notification.message
   end
 
+  test "reads a Revolut payment that offers to split the bill" do
+    {
+      "🛒 Оплата 48 PLN. Нажмите, чтобы разделить этот счет" => [ 48, "PLN" ],
+      "🍽️ Оплата 1 045,20 PLN. Нажмите, чтобы разделить этот счет\nБаланс «PLN»: 100,00 PLN" => [ BigDecimal("1045.2"), "PLN" ],
+      "Оплата 7,50 $. Нажмите, чтобы разделить этот счет" => [ BigDecimal("7.5"), "USD" ],
+      "Оплата 31,60 PLN" => [ BigDecimal("31.6"), "PLN" ]
+    }.each do |body, amount|
+      notification = revolut("Corner Cafe", body)
+
+      assert_equal :recorded, notification.status, body
+      assert_equal [ "Corner Cafe", *amount ], entry_of(notification).first(3)
+    end
+  end
+
   test "keeps the currency of a Revolut payment" do
     assert_equal [ "Robot", BigDecimal("7.5"), "USD" ], entry_of(revolut("Robot", "⚒️ Оплата: 7,50 $\nБаланс «USD»: 1,00 $")).first(3)
   end
@@ -50,6 +64,9 @@ class BankNotificationTest < ActiveSupport::TestCase
         [ "Revolut", "Карта авторизована", "Ваша карта авторизована для будущих платежей в Robot" ],
         [ "Revolut", "Торговый сигнал BTC: +5.1%", "Биткоин дорожает" ],
         [ "Revolut", "", "Оплата: 19,99 PLN" ],
+        [ "Revolut", "", "Оплата 19,99 PLN. Нажмите, чтобы разделить этот счет" ],
+        [ "Revolut", "Robot", "Оплата 19,99 PLN отклонена" ],
+        [ "Revolut", "Robot", "Оплата 19,99 PLN запланирована на завтра. Нажмите, чтобы посмотреть" ],
         [ "Millennium", "Bank Millennium", "Konto dla dziecka, a dla Ciebie 200 zł" ],
         [ "Millennium", "Bank Millennium", "Debit card payment: Amount: 31.00 PLN, Card: Visa **** 1111, Date:18/11/2026 14:30" ],
         [ "Millennium", "Bank Millennium", "Karta Visa o numerze **** 1111 jest nieaktywna." ],
