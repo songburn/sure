@@ -152,9 +152,11 @@ class RecurringTransaction < ApplicationRecord
   # Every name this series answers to, normalised: its own, the name the
   # detector matched on, and the bank texts it has learned. The one place a
   # series' names are compared, so the matcher and the covering check below
-  # cannot drift apart.
+  # cannot drift apart. A learned word for having no name is none of them: it
+  # would claim every payment whose shop the bank did not tell.
   def known_names
-    ([ name, matcher_name ] + Array(matcher_hints["name_aliases"]))
+    learned = Array(matcher_hints["name_aliases"]).reject { |known| FilledInNames.placeholder?(known) }
+    ([ name, matcher_name ] + learned)
       .compact.map { |known| RecurringTransaction::Matcher.normalize_name(known) }.to_set
   end
 

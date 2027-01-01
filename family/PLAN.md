@@ -706,7 +706,8 @@ Upstream files changed by the fork, kept short on purpose. Update with every fea
 | `app/views/reports/_summary_dashboard.html.erb`, `app/controllers/reports_controller.rb` | no budget card for a month without a budget (feature 1) |
 | `app/controllers/rules_controller.rb`, `app/models/rule.rb`, `app/models/rule_import.rb` | one line each: new rules apply immediately (feature 3) |
 | `test/controllers/budgets_controller_test.rb` | one assertion about the budgets menu entry removed (feature 1) |
-| `app/models/recurring_transaction.rb` | one line: includes `Automation` (feature 5) |
+| `app/models/recurring_transaction.rb` | includes `Automation`; `known_names` leaves out a learned «Без названия», the name of every payment whose shop the bank did not tell (feature 5) |
+| `app/models/recurring_transaction/allocator.rb` | one condition: linking an operation without a name by hand teaches the bill no name (feature 5) |
 | `app/models/recurring_transaction/{declared_bill,identifier,price_change_detector}.rb` | a new bill takes a type and the two switches; detection leaves automatically recorded bills alone (feature 5) |
 | `app/controllers/recurring_transactions_controller.rb`, `app/views/recurring_transactions/_form.html.erb`, `app/helpers/bills_helper.rb` | the switches and the type in the form, a note in the list (feature 5) |
 | `app/views/transactions/_mark_recurring.html.erb`, `config/locales/views/transactions/ru.yml` | one button instead of two, shorter texts for it and for «Не учитывать в отчётах» (feature 5, complaints) |

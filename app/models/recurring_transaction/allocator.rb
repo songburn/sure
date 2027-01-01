@@ -490,7 +490,8 @@ class RecurringTransaction
       # stored in the series' user-visible matcher_hints:
       #
       #   * An alias: a name-keyed series attached to an entry it would not
-      #     have recognized -- next time the matcher will.
+      #     have recognized -- next time the matcher will. Not from an entry
+      #     nobody has named yet: its name says nothing about the biller.
       #   * A wider tolerance: when this SINGLE entry essentially is the bill
       #     and its amount sits outside the band, the band was too tight.
       #     Partial payments teach nothing -- a $537.50 installment against
@@ -502,7 +503,7 @@ class RecurringTransaction
         entry = allocation.entry
         hints = series.matcher_hints.deep_dup
 
-        if series.merchant_id.blank? && series.name.present?
+        if series.merchant_id.blank? && series.name.present? && !FilledInNames.placeholder?(entry.name)
           known = ([ series.matcher_name ] + Array(hints["name_aliases"]))
                     .map { |name| Matcher.normalize_name(name) }
 

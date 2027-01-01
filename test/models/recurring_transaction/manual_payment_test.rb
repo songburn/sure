@@ -164,6 +164,22 @@ class RecurringTransaction::ManualPaymentTest < ActiveSupport::TestCase
     assert_empty Array(occurrence.recurring_transaction.reload.matcher_hints["name_aliases"])
   end
 
+  test "an operation without a name teaches the payment none" do
+    series = bill
+    nameless = I18n.t("quick_entries.unnamed", locale: :ru)
+    payment(late(series)).link!(entry(250, name: nameless), categorize: false)
+    assert_empty Array(series.reload.matcher_hints["name_aliases"])
+
+    # One learned before that was so claims no other payment either.
+    series.update!(matcher_hints: series.matcher_hints.merge("name_aliases" => [ nameless, "GARAGE LTD" ]))
+    assert_equal Set["garage rent", "garage ltd"], series.known_names
+    travel_to Time.zone.local(2027, 1, 27, 12)
+    RecurringTransaction::OccurrenceGenerator.new(series).generate!
+    other = entry(255, name: nameless, date: Date.current)
+    RecurringTransaction::Matcher.new(@family).run!
+    assert_empty other.recurring_allocations
+  end
+
   test "a detached operation stays, and the matcher does not link it again" do
     series = bill(name: "GARAGE LTD")
     occurrence = late(series)
@@ -208,8 +224,8 @@ class RecurringTransaction::ManualPaymentTest < ActiveSupport::TestCase
       series.recurring_occurrences.order(:due_on).first
     end
 
-    def entry(amount)
-      @account.entries.create!(date: Date.new(2026, 12, 28), amount: amount, currency: "USD", name: "GARAGE LTD", entryable: Transaction.new)
+    def entry(amount, name: "GARAGE LTD", date: Date.new(2026, 12, 28))
+      @account.entries.create!(date: date, amount: amount, currency: "USD", name: name, entryable: Transaction.new)
     end
 
     def suggest(occurrence, entry)
