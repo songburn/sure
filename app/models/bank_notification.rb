@@ -35,7 +35,12 @@ class BankNotification
     nil
   end
 
+  # The bank and Wallet tell of a payment within seconds of each other, in either order.
+  WALLET_POLL = 0.5.seconds
+
   attr_accessor :user, :app, :title, :body, :date
+  # How long to hold the message back for Wallet, which shows one of its own. Not at all by default.
+  attr_accessor :wallet_wait
   # :recorded, :known (there was an operation of this payment already), :blik, :ignored
   attr_reader :status, :entry, :message
 
@@ -64,6 +69,7 @@ class BankNotification
       @entry = quick_entry.entry
       @status = quick_entry.status
       @message = message_about(quick_entry.outcome)
+      @message = nil if message && told_by_wallet_soon?
       true
     end
 
@@ -76,6 +82,14 @@ class BankNotification
         payment.shop.present? ? "#{amount} · #{entry.name}" : I18n.t("bank_notifications.no_shop", amount: amount)
       when :bill then I18n.t("bank_notifications.bill", amount: amount, name: entry.name)
       when :typed then I18n.t("bank_notifications.typed", amount: amount, name: entry.name)
+      end
+    end
+
+    # To be asked only after the payment is saved: until then Wallet's request waits for its lock.
+    def told_by_wallet_soon?
+      (wallet_wait.to_f / WALLET_POLL).ceil.times.any? do
+        sleep WALLET_POLL
+        QuickEntry::Reports.told_by?("wallet", entry)
       end
     end
 

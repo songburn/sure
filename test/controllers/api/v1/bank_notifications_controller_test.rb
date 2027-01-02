@@ -10,6 +10,7 @@ class Api::V1::BankNotificationsControllerTest < ActionDispatch::IntegrationTest
     @user.update_columns(default_account_id: @account.id, locale: "ru")
     @user.api_keys.active.destroy_all
     @api_key = create_key("read_write")
+    BankNotification.any_instance.stubs(:sleep)
   end
 
   test "records a payment" do
@@ -27,6 +28,21 @@ class Api::V1::BankNotificationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :created
     assert_match "впишите его", response.parsed_body["message"]
+  end
+
+  test "leaves the message to Wallet when it comes right after the bank" do
+    told = false
+    BankNotification.any_instance.stubs(:sleep).with do
+      told ||= QuickEntry.new(user: @user, amount: "9,99 zł", merchant: "Corner Shop").save
+    end
+    assert_difference("@account.entries.count", 1) do
+      notify(app: "Millennium", title: "Bank Millennium", body: "Debit card payment: Amount: -9.99 PLN, Card: Visa **** 1111, Date:18/11/2026 14:30")
+    end
+
+    assert_response :created
+    assert_nil response.parsed_body["message"]
+    assert_nil @user.phone_messages.sole.reply
+    assert_equal "Corner Shop", Transaction.find(response.parsed_body["transaction_id"]).entry.name
   end
 
   test "has nothing to say about an advert" do

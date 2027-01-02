@@ -144,6 +144,44 @@ class BankNotificationTest < ActiveSupport::TestCase
     assert_difference("Entry.count", 1) { pay_with_wallet("36,40 zł", "Corner Shop") }
   end
 
+  test "says nothing when Wallet tells of the payment in a moment" do
+    {
+      build("Millennium", "Bank Millennium", "Debit card payment: Amount: -36.40 PLN, Card: Visa **** 1111, Date:18/11/2026 14:30") => "36,40 zł",
+      build("Revolut", "Corner Shop", "Оплата: 50,00 PLN") => "50,00 zł"
+    }.each do |notification, amount|
+      notification.wallet_wait = 10.seconds
+      polls = 0
+      wallet = -> { pay_with_wallet(amount, "Corner Shop") }
+      notification.define_singleton_method(:sleep) { |_| wallet.call if (polls += 1) == 3 }
+
+      assert_difference("Entry.count", 1) { assert notification.save }
+      assert_equal [ :recorded, nil, 3 ], [ notification.status, notification.message, polls ]
+      assert_equal "Corner Shop", notification.entry.reload.name
+    end
+  end
+
+  test "speaks after the wait when Wallet has nothing to tell" do
+    notification = build("Revolut", "Corner Shop", "Оплата: 50,00 PLN")
+    notification.wallet_wait = 10.seconds
+    notification.expects(:sleep).times(20)
+
+    assert notification.save
+    assert_match "Corner Shop", notification.message
+  end
+
+  test "does not wait when there is nothing to hold back" do
+    pay_with_wallet("36,40 zł", "Corner Shop")
+    [
+      build("Millennium", "Bank Millennium", "Debit card payment: Amount: -36.40 PLN, Card: Visa **** 1111, Date:18/11/2026 14:30"),
+      build("Millennium", "Bank Millennium", "Potwierdź transakcję BLIK"),
+      build("Millennium", "Bank Millennium", "Make the app your own!")
+    ].each do |notification|
+      notification.wallet_wait = 10.seconds
+      notification.expects(:sleep).never
+      assert notification.save
+    end
+  end
+
   test "Wallet that comes late leaves alone what the person has written" do
     entry = millennium_pl("36,40").entry
     entry.update!(name: "Present", notes: "For Ann")

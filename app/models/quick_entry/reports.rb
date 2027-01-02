@@ -49,6 +49,12 @@ class QuickEntry::Reports
         .detect { |entry| (reports = new(entry.transaction)).told_by?("person") && !reports.told_by?("bank") }
     end
 
+    # What the database says now: the report may have come with another request.
+    def told_by?(source, entry)
+      transaction = Transaction.uncached { Transaction.find_by(id: entry.entryable_id) }
+      transaction.present? && new(transaction).told_by?(source)
+    end
+
     private
       def with_report(account, **data)
         told = Transaction.where("transactions.extra @> ?", { KEY => data }.to_json)

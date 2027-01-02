@@ -581,7 +581,10 @@ phones (Revolut in Russian, Millennium in Polish and English). They stay out of 
 - One payment is one operation, whoever tells of it. Each operation remembers its reports in
   `transactions.extra["quick_entry"]` (`QuickEntry::Reports`):
   - Wallet («Sure Pay») and the bank: same person, amount and currency within 10 minutes. Wallet is
-    normally first; if it is late, it fills in the shop. Two equal payments in a row stay two;
+    normally first; if it is late, it fills in the shop. Two equal payments in a row stay two.
+    One payment gets one message, Wallet's: the answer to the bank waits up to 10 seconds for Wallet
+    and is then empty. «Sure Pay» cannot be the silent one, it shows a notification whatever comes
+    (2027-01-02, the bank came first and both spoke);
   - a regular payment (`QuickEntry::BillPayment`): the same name within 3 days and 25 % of the
     amount, or the very same amount within a day (Apple charges for iCloud). The operation written
     in the morning gets the real amount; a charge that comes before the morning pays the bill;
